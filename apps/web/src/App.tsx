@@ -45,8 +45,9 @@ export function App() {
   const [scene, setScene] = useState<SceneHandle>();
   const [fontReady, setFontReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Null means they failed to load. The globe still works without them.
-  const [satellites, setSatellites] = useState<SatelliteInfo | null>();
+  // "failed" still counts as finished: the page works with a plain globe or without satellites.
+  const [earth, setEarth] = useState<"ready" | "failed">();
+  const [satellites, setSatellites] = useState<SatelliteInfo | "failed">();
   const [loading, setLoading] = useState(true);
   const [pace] = useState(() => (hasVisited() ? RETURN_VISIT : FIRST_VISIT));
 
@@ -64,13 +65,18 @@ export function App() {
         if (cancelled || !canvasRef.current) return;
         handle = createScene(canvasRef.current, createClock(speedFromUrl()));
         setScene(handle);
-        return handle.satellitesReady.then(
-          (info) => {
-            if (!cancelled) setSatellites(info);
-          },
+        handle.earthReady.then(
+          () => !cancelled && setEarth("ready"),
           (error: unknown) => {
             console.error(error);
-            if (!cancelled) setSatellites(null);
+            if (!cancelled) setEarth("failed");
+          },
+        );
+        handle.satellitesReady.then(
+          (info) => !cancelled && setSatellites(info),
+          (error: unknown) => {
+            console.error(error);
+            if (!cancelled) setSatellites("failed");
           },
         );
       })
@@ -90,7 +96,7 @@ export function App() {
     setLoading(false);
   }, []);
 
-  const steps = [fontReady, scene !== undefined, satellites !== undefined];
+  const steps = [fontReady, scene !== undefined, earth !== undefined, satellites !== undefined];
   const loaded = steps.filter(Boolean).length / steps.length;
 
   return (
@@ -117,15 +123,16 @@ export function App() {
           onDone={onDone}
         />
       )}
-      {!loading && satellites && (
+      {!loading && satellites && satellites !== "failed" && (
         <p className="caption">
           <span>{satellites.count.toLocaleString("en")} active satellites</span>
           <span>Orbits from CelesTrak, {dateFormat.format(new Date(satellites.fetchedAt))}</span>
         </p>
       )}
-      {!loading && satellites === null && (
-        <p className="caption" role="alert">
-          The satellites couldn’t load. Refresh the page to try again.
+      {!loading && (satellites === "failed" || earth === "failed") && (
+        <p className="notice" role="alert">
+          {satellites === "failed" ? "The satellites" : "The map of Earth"} couldn’t load. Refresh
+          the page to try again.
         </p>
       )}
     </>

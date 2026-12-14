@@ -68,10 +68,10 @@ button:focus-visible {
   outline-offset: -2px;
 }
 
-.caption {
+.caption,
+.notice {
   position: fixed;
   left: 16px;
-  bottom: 16px;
   display: flex;
   flex-wrap: wrap;
   gap: 0 16px;
@@ -83,6 +83,15 @@ button:focus-visible {
   color: var(--text-quiet);
   font: 400 14px/1.4 var(--font);
   pointer-events: none;
+}
+
+.caption {
+  bottom: 16px;
+}
+
+.notice {
+  top: 16px;
+  color: var(--text);
 }
 
 .visually-hidden {
