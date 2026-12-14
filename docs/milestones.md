@@ -1,0 +1,121 @@
+# Apogee milestones
+
+Apogee is one project, one domain and one page: the satellite globe and the Webb/deep-space views share a single 3D scene. Orbitle (the game) is a separate later project and isn't covered here.
+
+We work through one milestone at a time. Each ends with something that works, and later milestones can change as we learn.
+
+| #   | Milestone               | You end up with                                        | Status      |
+| --- | ----------------------- | ------------------------------------------------------ | ----------- |
+| 1   | Dots on a globe         | Real satellites moving around Earth, on your machine   | In progress |
+| 2   | Live and deployed       | The same globe on a public URL with self-updating data |             |
+| 3   | Explore satellites      | Search, filter, click, share. **Public v1**            |             |
+| 4   | Out to Webb             | The zoom from Earth to L2                              |             |
+| 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              |             |
+| 6   | Rich data and extras    | Photos, stories, more telescopes                       |             |
+
+## Decisions that apply throughout
+
+- **One scene from day one.** Space stays fixed and Earth rotates inside it, with distances measured in Earth radii. The Moon, Sun and L2 can then be added without a rewrite.
+- **One camera controller**, built to handle everything from low orbit to L2 (about 235 Earth radii).
+- **The browser only reads our own storage**, never an upstream API.
+- **Simple repo to start:** a pnpm workspace with the app and the jobs. Split out shared packages when Orbitle needs them.
+
+## Look and feel
+
+**Decided**
+
+- **Apogee has its own identity.** It doesn't reuse the portfolio's theme or fonts.
+- **Mostly greys and blacks**, because it's space.
+- **The page loader is the dictionary definition of "apogee"**: the word, its pronunciation /ˈapədʒiː/ and both meanings. A dot travels along an orbit around it as the page loads and reaches the farthest point, the apogee, at 100%. The text then clears to reveal the globe.
+- **Satellites are shades of grey**, with one accent colour for whatever is selected. Orbit-type colours are an optional toggle.
+
+**Still open**
+
+- Typefaces and the accent colour, to be chosen against the loader on screen
+- Proposed: the full loader on a first visit and a short one after that, with a static version for reduced motion
+
+## 1. Dots on a globe
+
+Runs locally from one saved data file, so there is no backend yet.
+
+- [x] Set up the repo: pnpm, TypeScript, Vite, React, Three.js, linting and CI
+- [ ] Save one CelesTrak snapshot of active satellites (OMM JSON) to develop against
+- [ ] Earth with day/night line, atmosphere glow and stars
+- [ ] Web Worker that calculates position and velocity about once a second (SGP4 via satellite.js)
+- [ ] Draw every satellite as one point cloud, moving smoothly between worker updates on the GPU
+- [ ] Grey satellites, with a toggle to colour by orbit type
+- [ ] Orbit and zoom camera controls
+- [ ] Definition loader, first version, tied to real loading progress
+- [ ] Check the ISS position against a public tracker
+
+**Done when:** every satellite in the snapshot moves smoothly at 60 fps on a laptop and at least 30 fps on a phone, and the ISS is in the right place.
+
+## 2. Live and deployed
+
+- [ ] Choose hosting for the job and storage (check that the plan's cron limits allow a run every 2 hours)
+- [ ] Orbit job: one fetch every 2 hours, stop on any error, keep the last good snapshot
+- [ ] App loads the latest snapshot and shows when it was last updated
+- [ ] Automatic deploys
+- [ ] Put it on its subdomain
+- [ ] Quick experiment: turn one week of Webb's schedule into sky coordinates (de-risks milestone 5)
+
+**Done when:** the public URL has updated itself for two days without help, and a failed fetch leaves the globe working.
+
+## 3. Explore satellites (public v1)
+
+- [ ] Hover and click to select a satellite
+- [ ] Orbit path and ground track for the selected satellite
+- [ ] Daily SATCAT job for launch date, site, owner, type and size
+- [ ] Info panel: live altitude and speed, orbit facts and SATCAT facts
+- [ ] Search by name or NORAD number, with fly-to
+- [ ] Filters by group
+- [ ] Time controls: pause, x10, x100, back to now
+- [ ] Share links (`?sat=25544`)
+- [ ] Design pass, including mobile and reduced motion
+- [ ] About/credits note, README and portfolio card
+
+**Done when:** someone new can find the ISS, see its orbit and share the link without being told how.
+
+## 4. Out to Webb
+
+- [ ] Daily Horizons job for Webb (`-170`) and Roman (`-211`)
+- [ ] Add the Moon, its orbit and the L2 region to the scene
+- [ ] Zoom-out move: satellites fade into a glow as Earth shrinks and L2 fades in
+- [ ] Trigger it by scrolling out, a "Deep space" button or selecting a telescope
+- [ ] Edge-of-screen chips ("JWST · 1.5M km →") that fly you there
+- [ ] Detailed Webb model, compressed and loaded only when needed
+- [ ] Share link that opens on Webb
+
+**Done when:** you can go from the ISS to Webb and back in one unbroken move, on the same page, without a frame-rate drop.
+
+## 5. What Webb is looking at
+
+STScI's schedule lists target name, instrument and start time but no sky coordinates, so those need a separate lookup.
+
+- [ ] Daily job to parse the Webb schedule, skipping calibration run in parallel
+- [ ] Look up target coordinates by programme, using the milestone 2 experiment
+- [ ] Point the Webb model at its target, with the sunshield facing the Sun
+- [ ] Pointing beam and target marker on the sky
+- [ ] Panel: target, type, instrument, start time, what's next
+- [ ] Clear states for "between observations" and "coordinates unknown"
+- [ ] The same for Hubble, after checking its timeline format
+
+**Done when:** the page shows Webb's current scheduled target, labelled as scheduled, and is still honest when data is missing.
+
+## 6. Rich data and extras
+
+A menu rather than a fixed list. Pick what's worth it after milestone 5.
+
+- [ ] Constellation info (Starlink, OneWeb, GPS)
+- [ ] Notable satellites: description, photo, rocket and mission from Wikidata, Wikipedia and Launch Library
+- [ ] More detailed models (Hubble, ISS) and simple shapes for nearby satellites
+- [ ] Observatories mode: all telescopes and their targets, as a mode on the same page
+- [ ] "Over me": what's above you, and the next visible ISS pass
+- [ ] End-of-life notes. Low orbits differ widely: above roughly 1,000 km, natural decay can take centuries
+- [ ] Case study
+
+## Parked
+
+- Orbitle, including its imagery playtest
+- Debris, collision alerts and historical replay
+- UCS Satellite Database: updates are paused and its data ends 1 May 2023

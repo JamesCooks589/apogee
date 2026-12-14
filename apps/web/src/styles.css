@@ -1,0 +1,28 @@
+:root {
+  color-scheme: dark;
+  --space: #08090a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--space);
+}
+
+.scene {
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

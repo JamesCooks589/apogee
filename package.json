@@ -1,0 +1,26 @@
+{
+  "name": "apogee",
+  "version": "0.0.1",
+  "private": true,
+  "description": "A live 3D globe of every active satellite, out to the Webb telescope.",
+  "author": "James Cooks",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.28.0",
+  "scripts": {
+    "dev": "pnpm --filter @apogee/web dev",
+    "build": "pnpm -r build",
+    "preview": "pnpm --filter @apogee/web preview",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "oxlint --deny-warnings",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build"
+  },
+  "devDependencies": {
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2"
+  }
+}
