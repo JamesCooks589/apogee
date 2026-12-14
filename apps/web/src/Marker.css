@@ -1,0 +1,59 @@
+.marker {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ring {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+}
+
+.label {
+  position: absolute;
+  top: -13px;
+  left: 14px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgb(9 10 11 / 80%);
+  color: var(--text);
+  font: 500 14px/18px var(--font);
+  white-space: nowrap;
+}
+
+.flipped .label {
+  right: 14px;
+  left: auto;
+}
+
+.selected .ring {
+  border-color: var(--accent);
+}
+
+.selected .ring::after {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: "";
+}
+
+/* Round the far side of Earth: keep the name in view, but show that it's out of sight. */
+.behind .ring {
+  border-style: dashed;
+}
+
+.behind .ring::after {
+  display: none;
+}
+
+.behind .label {
+  color: var(--text-quiet);
+}

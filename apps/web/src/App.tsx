@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
 import { Caption } from "./Caption";
+import { Marker } from "./Marker";
 import { OrbitKey } from "./OrbitKey";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock } from "./scene/clock";
@@ -49,6 +50,8 @@ export function App() {
   const [earth, setEarth] = useState<"ready" | "failed">();
   const [satellites, setSatellites] = useState<SatelliteInfo | "failed">();
   const [colored, setColored] = useState(false);
+  const [hovered, setHovered] = useState<number>();
+  const [selected, setSelected] = useState<number>();
   const [loading, setLoading] = useState(true);
   const [pace] = useState(() => (hasVisited() ? RETURN_VISIT : FIRST_VISIT));
 
@@ -64,7 +67,10 @@ export function App() {
     import("./scene/createScene")
       .then(({ createScene }) => {
         if (cancelled || !canvasRef.current) return;
-        handle = createScene(canvasRef.current, createClock(speedFromUrl()));
+        handle = createScene(canvasRef.current, createClock(speedFromUrl()), {
+          onHover: setHovered,
+          onPress: setSelected,
+        });
         setScene(handle);
         handle.earthReady.then(
           () => !cancelled && setEarth("ready"),
@@ -96,12 +102,24 @@ export function App() {
     scene?.colorByOrbit(colored);
   }, [scene, colored]);
 
+  useEffect(() => {
+    scene?.showOrbit(selected);
+    if (selected === undefined) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelected(undefined);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [scene, selected]);
+
   const onDone = useCallback(() => {
     markVisited();
     setLoading(false);
   }, []);
 
   const steps = [fontReady, scene !== undefined, earth !== undefined, satellites !== undefined];
+  const names = satellites && satellites !== "failed" ? satellites.names : [];
+  const selectedName = selected === undefined ? undefined : names[selected];
   const loaded = steps.filter(Boolean).length / steps.length;
 
   return (
@@ -117,6 +135,15 @@ export function App() {
           role="application"
           tabIndex={0}
         />
+        {scene && selected !== undefined && selectedName && (
+          <Marker scene={scene} satellite={selected} name={selectedName} selected />
+        )}
+        {scene && hovered !== undefined && hovered !== selected && names[hovered] && (
+          <Marker scene={scene} satellite={hovered} name={names[hovered]} />
+        )}
+        <p className="visually-hidden" role="status">
+          {selectedName && `${selectedName} selected`}
+        </p>
       </main>
       {loading && (
         <Loader
@@ -135,7 +162,7 @@ export function App() {
             colored={colored}
             onToggle={() => setColored(!colored)}
           />
-          <Caption satellites={satellites} />
+          <Caption satellites={satellites} hint={selected === undefined} />
         </>
       )}
       {!loading && (satellites === "failed" || earth === "failed") && (

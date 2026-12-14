@@ -65,6 +65,10 @@ button:focus-visible {
   cursor: grabbing;
 }
 
+.scene.over-satellite {
+  cursor: pointer;
+}
+
 .scene[data-ready] {
   opacity: 1;
 }

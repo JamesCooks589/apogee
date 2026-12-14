@@ -54,7 +54,7 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Choose hosting for the job and storage: Vercel Schedules and Blob, both on the free plan
 - [x] Orbit job: one fetch every 6 hours, stop on any error, keep the last good snapshot. The orbits themselves change only 2 or 3 times a day, and CelesTrak asks people not to fetch more than they need
 - [x] App loads the latest snapshot and shows when it was last updated, with a built-in copy to fall back on
-- [ ] Automatic deploys
+- [x] Automatic deploys
 - [x] Put it on its subdomain: [apogee.jamescooks.dev](https://apogee.jamescooks.dev)
 - [x] Quick experiment: turn Webb's schedule into sky coordinates (de-risks milestone 5, where the results are)
 
@@ -62,8 +62,9 @@ Runs locally from one saved data file, so there is no backend yet.
 
 ## 3. Explore satellites (public v1)
 
-- [ ] Hover and click to select a satellite
-- [ ] Orbit path and ground track for the selected satellite
+- [x] Hover, click or tap to select a satellite
+- [x] Orbit path for the selected satellite
+- [ ] Ground track for the selected satellite
 - [ ] Daily SATCAT job for launch date, site, owner, type and size
 - [ ] Info panel: live altitude and speed, orbit facts and SATCAT facts
 - [ ] Search by name or NORAD number, with fly-to
