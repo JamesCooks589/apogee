@@ -13,12 +13,19 @@ export function timeInLink(href: string): number | undefined {
   return Number.isNaN(time) ? undefined : time;
 }
 
-/** The same address, pointing at this satellite or at none, right now. */
-export function linkTo(href: string, noradId: number | undefined): string {
+/** The group in a link such as ?show=navigation, if there is one. */
+export function groupInLink(href: string): string | undefined {
+  return new URL(href).searchParams.get("show") ?? undefined;
+}
+
+/** The same address, pointing at this satellite and this group or at none, right now. */
+export function linkTo(href: string, noradId: number | undefined, group?: string): string {
   const url = new URL(href);
   url.searchParams.delete("at");
   if (noradId === undefined) url.searchParams.delete("sat");
   else url.searchParams.set("sat", String(noradId));
+  if (group === undefined) url.searchParams.delete("show");
+  else url.searchParams.set("show", group);
   return url.href;
 }
 

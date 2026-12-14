@@ -1,0 +1,168 @@
+.view-controls {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  /* The space around the buttons and lists is still the globe. */
+  pointer-events: none;
+}
+
+.view-controls > * {
+  pointer-events: auto;
+}
+
+/* Over the caption on small phones. */
+.filtering {
+  z-index: 1;
+}
+
+.view-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.view-buttons .active {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--space);
+}
+
+.filters,
+.orbit-key {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(9 10 11 / 88%);
+  color: var(--text);
+  font: 400 14px/1.35 var(--font);
+}
+
+.filters {
+  min-width: 270px;
+  background: var(--space);
+  max-height: calc(100dvh - 84px);
+  padding: 6px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.filters label:hover {
+  background: var(--line);
+}
+
+.filters input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--text);
+}
+
+.filters input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.filters .count {
+  margin-left: auto;
+}
+
+.filters p {
+  margin: 0;
+  padding: 8px 14px;
+  color: var(--text-quiet);
+}
+
+.orbit-key {
+  padding: 12px 14px;
+  list-style: none;
+}
+
+.orbit-key li {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  column-gap: 10px;
+  align-items: baseline;
+}
+
+.orbit-key li + li {
+  margin-top: 9px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.name {
+  font-weight: 500;
+}
+
+.count {
+  padding-left: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  grid-column: 2 / -1;
+  color: var(--text-quiet);
+  font-size: 13px;
+}
+
+/* Not enough room beside the search box for longer labels. */
+@media (max-width: 760px) {
+  .wide-only {
+    display: none;
+  }
+}
+
+/* Both lists only fit on tall screens. */
+@media (max-width: 600px), (max-height: 760px) {
+  .filtering .orbit-key {
+    display: none;
+  }
+}
+
+/* Below the time controls, which sit under these buttons on phones. */
+@media (max-width: 600px) {
+  .view-buttons button {
+    padding: 0 12px;
+  }
+
+  .filters,
+  .orbit-key {
+    margin-top: 52px;
+  }
+
+  .filters {
+    max-height: calc(100dvh - 136px);
+  }
+
+  .filters label {
+    min-height: 44px;
+  }
+
+  .view-controls:has(~ .away) :is(.filters, .orbit-key) {
+    margin-top: 104px;
+  }
+}
+
+/* The explanations would cover the globe. */
+@media (max-width: 600px), (max-height: 480px) {
+  .hint {
+    display: none;
+  }
+}

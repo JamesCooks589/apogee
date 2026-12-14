@@ -51,6 +51,10 @@ export interface Satellites {
   /** Keep drawing this satellite's orbit through onPath, or stop. */
   trackPath: (satellite: number | undefined) => void;
   setOpacity: (opacity: number) => void;
+  /** Show only satellites with a 1 here, or all of them. */
+  setFilter: (shown: Uint8Array<ArrayBuffer> | undefined) => void;
+  /** Which are showing, in the same form. */
+  shown: () => Uint8Array | undefined;
   /** Colour satellites by orbit type, or return them to grey. */
   setColored: (colored: boolean) => void;
   setPixelRatio: (pixelRatio: number) => void;
@@ -62,19 +66,23 @@ const vertexShader = /* glsl */ `
   attribute vec3 nextPosition;
   attribute vec3 nextVelocity;
   attribute float orbit;
+  attribute float shown;
   uniform float progress;
   uniform float pixelRatio;
   uniform vec3 grey;
   uniform vec3 orbitColors[4];
   uniform float colored;
+  uniform float filtered;
+  uniform float dotScale;
   varying float strength;
   varying vec3 color;
 
   void main() {
     color = mix(grey, orbitColors[int(orbit + 0.5)], colored);
 
+    float visibility = mix(1.0, shown, filtered);
     // Zeros mean the orbit couldn't be worked out: put the point outside the view.
-    if (dot(position, position) < 0.5 || dot(nextPosition, nextPosition) < 0.5) {
+    if (visibility < 0.01 || dot(position, position) < 0.5 || dot(nextPosition, nextPosition) < 0.5) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       gl_PointSize = 0.0;
       strength = 0.0;
@@ -94,12 +102,14 @@ const vertexShader = /* glsl */ `
     gl_Position = projectionMatrix * viewPosition;
 
     // From far away the low orbits crowd together, so they fade to keep Earth visible.
+    // With a filter on there are fewer, and they are what the visitor asked to see.
     float far = smoothstep(5.0, 18.0, -viewPosition.z);
     float low = 1.0 - smoothstep(1.4, 2.5, length(current));
-    strength = 1.0 - 0.75 * far * low;
+    strength = visibility * (1.0 - 0.75 * far * low * (1.0 - filtered));
     // The few high satellites need bigger dots for their colour to show.
     float emphasis = 1.0 + 0.7 * colored * step(0.5, orbit);
-    gl_PointSize = clamp(5.0 / -viewPosition.z, 1.7, 5.0) * emphasis * pixelRatio;
+    gl_PointSize = clamp(5.0 / -viewPosition.z, 1.7, 5.0) * emphasis
+      * mix(1.0, dotScale, filtered) * pixelRatio;
   }
 `;
 
@@ -116,6 +126,9 @@ const fragmentShader = /* glsl */ `
     #include <colorspace_fragment>
   }
 `;
+
+/** Groups smaller than this get bigger dots, so they aren't lost against Earth. */
+const SMALL_GROUP = 1000;
 
 /** Orbits slowly turn, so a path is redrawn once the satellite is this share of the way round it. */
 const PATH_REFRESH = 1 / 8;
@@ -140,6 +153,8 @@ export function createSatellites(onPath: (points: Float32Array) => void): Satell
       grey: { value: new Color("#c3c8cc") },
       orbitColors: { value: orbitTypes.map(({ color }) => new Color(color)) },
       colored: { value: 0 },
+      filtered: { value: 0 },
+      dotScale: { value: 1 },
     },
   });
 
@@ -156,6 +171,7 @@ export function createSatellites(onPath: (points: Float32Array) => void): Satell
   let info: SatelliteInfo | undefined;
   let shown = -1;
   let coloredTarget = 0;
+  let shownOnly: Uint8Array<ArrayBuffer> | undefined;
   let lastUpdate = performance.now();
   let wanted = Math.floor(Date.now() / (KEYFRAME_SECONDS * 1000));
 
@@ -217,6 +233,9 @@ export function createSatellites(onPath: (points: Float32Array) => void): Satell
     lastUpdate = now;
     material.uniforms.colored!.value += (coloredTarget - material.uniforms.colored!.value) * fade;
 
+    const { filtered } = material.uniforms;
+    filtered!.value += ((shownOnly ? 1 : 0) - filtered!.value) * fade;
+
     const exact = time / (KEYFRAME_SECONDS * 1000);
     wanted = Math.floor(exact);
     if (wanted !== shown) {
@@ -235,6 +254,8 @@ export function createSatellites(onPath: (points: Float32Array) => void): Satell
       if (data.type === "loaded") {
         const { names, orbits, noradIds, shapes, fetchedAt } = data;
         geometry.setAttribute("orbit", new BufferAttribute(orbits, 1));
+        const everything = new Uint8Array(orbits.length).fill(1);
+        geometry.setAttribute("shown", new BufferAttribute(everything, 1));
         const orbitCounts = orbitTypes.map(
           (_, type) => orbits.filter((orbit) => orbit === type).length,
         );
@@ -294,6 +315,17 @@ export function createSatellites(onPath: (points: Float32Array) => void): Satell
     setOpacity: (opacity) => {
       material.uniforms.opacity!.value = opacity;
     },
+    setFilter: (shown) => {
+      shownOnly = shown;
+      // When a filter is cleared, the old one stays in place for the rest to fade in around.
+      if (!shown) return;
+      const attribute = geometry.getAttribute("shown") as BufferAttribute;
+      attribute.copyArray(shown);
+      attribute.needsUpdate = true;
+      const count = shown.reduce((sum, value) => sum + value, 0);
+      material.uniforms.dotScale!.value = count < SMALL_GROUP ? 1.6 : 1;
+    },
+    shown: () => shownOnly,
     setColored: (colored) => {
       coloredTarget = colored ? 1 : 0;
     },

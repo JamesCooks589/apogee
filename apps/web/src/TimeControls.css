@@ -160,3 +160,15 @@
     width: auto;
   }
 }
+
+@media (max-width: 380px) {
+  .time .when {
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  .speeds button {
+    min-width: 38px;
+    padding: 0 4px;
+  }
+}

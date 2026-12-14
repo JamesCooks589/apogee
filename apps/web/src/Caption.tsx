@@ -14,17 +14,22 @@ const STALE_AFTER = 2 * DAY;
 
 interface CaptionProps {
   satellites: SatelliteInfo;
+  /** How many are showing, with a filter on. */
+  shown: number | undefined;
   /** Say that satellites can be selected. */
   hint: boolean;
 }
 
-export function Caption({ satellites, hint }: CaptionProps) {
+export function Caption({ satellites, shown, hint }: CaptionProps) {
   const fetchedAt = Date.parse(satellites.fetchedAt);
   const [openedAt] = useState(Date.now);
   const age = openedAt - fetchedAt;
   return (
     <p className="caption">
-      <span>{satellites.count.toLocaleString("en")} active satellites</span>
+      <span>
+        {shown !== undefined && `${shown.toLocaleString("en")} of `}
+        {satellites.count.toLocaleString("en")} active satellites
+      </span>
       {hint && <span>Select one to see its orbit</span>}
       {age < STALE_AFTER ? (
         <span>Orbits from CelesTrak, updated {dateFormat.format(fetchedAt)}</span>

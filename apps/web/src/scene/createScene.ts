@@ -10,7 +10,13 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { ScreenCircle } from "../loader/orbit";
 import { createSatellites, type SatelliteInfo } from "../satellites/createSatellites";
-import { behindEarth, pickSatellite, positionAt, velocityAt } from "../satellites/pick";
+import {
+  behindEarth,
+  companionsOf,
+  pickSatellite,
+  positionAt,
+  velocityAt,
+} from "../satellites/pick";
 import { telemetryAt, type Telemetry } from "../satellites/telemetry";
 import type { Clock } from "./clock";
 import { createEarth } from "./createEarth";
@@ -41,6 +47,13 @@ export interface SceneHandle {
   /** Where Earth sits once the page has loaded. */
   restView: () => ScreenCircle;
   colorByOrbit: (colored: boolean) => void;
+  /** Show only satellites with a 1 here, or all of them. */
+  filter: (shown: Uint8Array<ArrayBuffer> | undefined) => void;
+  /**
+   * Zoom so that orbits reaching this far from Earth's centre fit, in Earth radii. It never goes
+   * closer than where the page starts.
+   */
+  fitOrbits: (reach: number) => void;
   /** Draw this satellite's orbit, or none. */
   showOrbit: (satellite: number | undefined) => void;
   /** Move the camera to where a satellite and its orbit can be seen. Dragging or zooming stops it. */
@@ -49,6 +62,8 @@ export interface SceneHandle {
   follow: (satellite: number, onMove: (spot: ScreenSpot | undefined) => void) => () => void;
   /** Where a satellite is and how fast it's going. Undefined if its orbit can't be worked out. */
   measure: (satellite: number) => Telemetry | undefined;
+  /** Other satellites in the same place right now, such as those docked to a space station. */
+  companions: (satellite: number) => number[];
   /** Keep Earth centred between things this tall at the top and bottom of the page. */
   setInsets: (top: number, bottom: number) => void;
   earthReady: Promise<void>;
@@ -60,7 +75,10 @@ export interface SceneHandle {
 const NEAREST = 1.25;
 const FARTHEST = 40;
 
-/** How long it takes to fly to a satellite, in milliseconds. */
+/** Where the camera is going: to a satellite, or straight in or out to fit orbits of some size. */
+type Flight = ({ satellite: number } | { reach: number }) & { from: Spherical; started: number };
+
+/** How long it takes to get there, in milliseconds. */
 const FLIGHT_TIME = 1600;
 
 /**
@@ -119,7 +137,7 @@ export function createScene(
   let shiftTarget = 0;
   let lastRender = performance.now();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let flight: { satellite: number; from: Spherical; started: number } | undefined;
+  let flight: Flight | undefined;
   controls.addEventListener("start", () => {
     moved = true;
     flight = undefined;
@@ -159,16 +177,26 @@ export function createScene(
     else camera.setViewOffset(width, height, 0, shift, width, height);
   };
 
-  const flyTowards = ({ satellite, from, started }: NonNullable<typeof flight>, now: number) => {
-    const moment = satellites.moment();
-    if (!moment || !positionAt(moment, satellite, point)) return;
+  const destination = (going: Flight): Spherical | undefined => {
     // What's left around the info panel on phones.
     const clear = Math.min(width, Math.max(height - insetTop - insetBottom, height * 0.3));
+    if ("reach" in going) {
+      const radius = Math.min(restView().radius, (clear * 0.46) / going.reach);
+      return new Spherical(distanceFor(radius), going.from.phi, going.from.theta);
+    }
+    const moment = satellites.moment();
+    if (!moment || !positionAt(moment, going.satellite, point)) return undefined;
     const halfView = Math.tan(MathUtils.degToRad(camera.fov / 2)) * (clear / height);
-    const velocity = velocityAt(moment, satellite, new Vector3());
-    const start = new Vector3().setFromSpherical(from);
-    // Worked out every frame, because the satellite keeps moving on the way.
-    const to = viewpointFor(point, velocity, start, halfView, distanceFor(clear * 0.4));
+    const velocity = velocityAt(moment, going.satellite, new Vector3());
+    const start = new Vector3().setFromSpherical(going.from);
+    return viewpointFor(point, velocity, start, halfView, distanceFor(clear * 0.4));
+  };
+
+  const flyTowards = (going: Flight, now: number) => {
+    // Worked out every frame, because a satellite keeps moving on the way.
+    const to = destination(going);
+    if (!to) return;
+    const { from, started } = going;
     controls.maxDistance = Math.max(FARTHEST, to.radius);
     const progress = reducedMotion.matches ? 1 : Math.min(1, (now - started) / FLIGHT_TIME);
     camera.position.setFromSpherical(between(from, to, progress));
@@ -184,7 +212,8 @@ export function createScene(
     const moment = satellites.moment();
     if (!moment || !controls.enabled) return undefined;
     const area = { x, y, reach, width, height };
-    return pickSatellite(moment, viewProjection, camera.position, area, point);
+    const shown = satellites.shown();
+    return pickSatellite(moment, viewProjection, camera.position, area, point, shown);
   };
   const pointer = createPointer(canvas, (spot) => {
     if (controls.enabled) onPress(pick(spot));
@@ -286,6 +315,12 @@ export function createScene(
     },
     restView,
     colorByOrbit: satellites.setColored,
+    filter: satellites.setFilter,
+    fitOrbits: (reach) => {
+      moved = true;
+      const from = new Spherical().setFromVector3(camera.position);
+      flight = { reach, from, started: performance.now() };
+    },
     showOrbit: (satellite) => {
       orbitLine.show(undefined);
       satellites.trackPath(satellite);
@@ -303,6 +338,10 @@ export function createScene(
     measure: (satellite) => {
       const moment = satellites.moment();
       return moment && telemetryAt(moment, satellite, clock.now());
+    },
+    companions: (satellite) => {
+      const moment = satellites.moment();
+      return moment ? companionsOf(moment, satellite) : [];
     },
     setInsets: (top, bottom) => {
       insetTop = top;

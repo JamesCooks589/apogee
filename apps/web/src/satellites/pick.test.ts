@@ -1,6 +1,6 @@
 import { Matrix4, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { behindEarth, pickSatellite, positionAt } from "./pick";
+import { behindEarth, companionsOf, pickSatellite, positionAt } from "./pick";
 
 const camera = new PerspectiveCamera(45, 2, 0.01, 1000);
 camera.position.set(0, 0, 5);
@@ -28,6 +28,13 @@ describe("picking a satellite", () => {
     expect(pick(still([0.001, 0, 1.2], [0, 0, 1.2]))).toBe(0);
   });
 
+  it("skips satellites that are filtered out", () => {
+    const moment = still([0, 0, 1.2], [0.05, 0, 1.2]);
+    const point = new Vector3();
+    const { position } = camera;
+    expect(pickSatellite(moment, viewProjection, position, middle, point, [0, 1])).toBe(1);
+  });
+
   it("finds one away from the middle, the right way up", () => {
     const { x, y } = new Vector3(1, 0.8, 1.2).project(camera);
     const area = { ...middle, x: (x + 1) * 400, y: (1 - y) * 200 };
@@ -37,6 +44,16 @@ describe("picking a satellite", () => {
 
   it("ignores satellites out of reach, behind Earth, behind the camera or without a position", () => {
     expect(pick(still([0.5, 0, 1.2], [0, 0, -1.2], [0, 0, 6], [0, 0, 0]))).toBeUndefined();
+  });
+});
+
+describe("companionsOf", () => {
+  it("finds what's within a kilometre, but not the satellite itself", () => {
+    const km = 1 / 6378;
+    const moment = still([1.1, 0, 0], [1.1, 0.5 * km, 0], [1.1, 2 * km, 0], [0, 0, 0], [1.1, 0, 0]);
+    expect(companionsOf(moment, 0)).toEqual([1, 4]);
+    expect(companionsOf(moment, 2)).toEqual([]);
+    expect(companionsOf(moment, 3)).toEqual([]);
   });
 });
 

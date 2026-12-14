@@ -20,6 +20,8 @@ interface InfoPanelProps {
   /** On phones only the top of the panel shows until it's expanded. */
   expanded: boolean;
   onExpand: (expanded: boolean) => void;
+  /** Show one of the other satellites in the same place. */
+  onSwitch: (satellite: number) => void;
   onClose: () => void;
 }
 
@@ -67,10 +69,12 @@ export function InfoPanel({
   catalog,
   expanded,
   onExpand,
+  onSwitch,
   onClose,
 }: InfoPanelProps) {
   const ref = useRef<HTMLElement>(null);
   const now = useTelemetry(scene, selected);
+  const [companions] = useState(() => scene.companions(selected));
   const { name, noradId, meanMotion, eccentricity, inclination, orbit } =
     satellites.details(selected);
   const { perigee, apogee, period } = orbitFacts(meanMotion, eccentricity);
@@ -137,6 +141,23 @@ export function InfoPanel({
         </button>
         <ShareButton name={nickname ?? name} noradId={noradId} clock={clock} />
       </div>
+
+      {companions.length > 0 && (
+        <section className="here" aria-labelledby="here-title">
+          <h3 id="here-title">
+            {companions.length === 1 ? "1 other" : `${companions.length} others`} in the same place
+          </h3>
+          <ul>
+            {companions.map((companion) => (
+              <li key={companion}>
+                <button type="button" onClick={() => onSwitch(companion)}>
+                  {satellites.details(companion).name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <dl className="facts">
         <dt>Above</dt>
