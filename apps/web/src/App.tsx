@@ -4,6 +4,7 @@ import { Caption } from "./Caption";
 import { InfoPanel } from "./InfoPanel";
 import { Marker } from "./Marker";
 import { OrbitKey } from "./OrbitKey";
+import { Search } from "./Search";
 import { readCatalog, type CatalogEntry } from "./satellites/catalog";
 import { loadCatalog } from "./satellites/loadData";
 import type { SatelliteInfo } from "./satellites/createSatellites";
@@ -112,7 +113,7 @@ export function App() {
     scene?.showOrbit(selected);
     if (selected === undefined) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelected(undefined);
+      if (event.key === "Escape" && !event.defaultPrevented) setSelected(undefined);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -194,6 +195,13 @@ export function App() {
             counts={info.orbitCounts}
             colored={colored}
             onToggle={() => setColored(!colored)}
+          />
+          <Search
+            satellites={info}
+            onChoose={(satellite) => {
+              setSelected(satellite);
+              scene?.flyTo(satellite);
+            }}
           />
           <Caption satellites={info} hint={selected === undefined} />
         </>

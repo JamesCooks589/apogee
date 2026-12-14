@@ -3,6 +3,7 @@ import type { CatalogEntry } from "./satellites/catalog";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { orbitFacts } from "./satellites/orbitFacts";
 import { orbitTypes } from "./satellites/orbitTypes";
+import { nicknameOf } from "./satellites/search";
 import type { Telemetry } from "./satellites/telemetry";
 import type { SceneHandle } from "./scene/createScene";
 import "./InfoPanel.css";
@@ -62,6 +63,7 @@ export function InfoPanel({
     satellites.details(selected);
   const { perigee, apogee, period } = orbitFacts(meanMotion, eccentricity);
   const entry = catalog === "failed" ? undefined : catalog?.get(noradId);
+  const nickname = nicknameOf(noradId);
   const host = entry?.dockedTo && satellites.nameOf(entry.dockedTo);
 
   // On phones the panel covers the bottom of the page, so the globe moves up out of its way.
@@ -83,6 +85,7 @@ export function InfoPanel({
     <section ref={ref} className={expanded ? "info expanded" : "info"} aria-labelledby="info-name">
       <header>
         <h2 id="info-name">{name}</h2>
+        {nickname && <p className="nickname">{nickname}</p>}
         <p>{orbitTypes[orbit]?.name} orbit</p>
         <button type="button" className="close" aria-label="Close" onClick={onClose}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
