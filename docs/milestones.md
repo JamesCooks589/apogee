@@ -69,7 +69,7 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Info panel: live height and speed, orbit facts and launch details
 - [x] Search by name, everyday name ("Hubble") or NORAD number, with fly-to
 - [ ] Filters by group
-- [ ] Time controls: pause, x10, x100, back to now
+- [x] Time controls: pause, x10, x100, go to a date and back to now. Dates stop 30 days either side, because low orbits can't be predicted well beyond that
 - [x] Share links (`?sat=25544`)
 - [ ] Preview image for when a link is posted in a chat or on social media
 - [ ] Design pass, including mobile and reduced motion

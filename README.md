@@ -22,8 +22,6 @@ pnpm dev
 
 `pnpm check` runs everything CI does: formatting, lint, types, tests and build.
 
-Real satellites barely seem to move at this scale. Add `?speed=100` to the address to run time 100 times faster.
-
 ## How the orbits stay up to date
 
 Four times a day, a scheduled job downloads the latest orbits from CelesTrak and stores them. A second job does the same once a day for launch and owner details. The site reads only our copy, so visitors never add load to CelesTrak. If a download fails, the last good copy stays in use, and if that can't be reached either, the site falls back to a copy built into it. `pnpm snapshot` refreshes the built-in copies.

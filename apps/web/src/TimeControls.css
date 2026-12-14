@@ -1,0 +1,162 @@
+.time {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  color: var(--text-quiet);
+  font: 400 14px/1.4 var(--font);
+}
+
+.time-row,
+.away-row,
+.chooser-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.away-row span:not(:empty) {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(9 10 11 / 75%);
+}
+
+.time button {
+  flex: none;
+}
+
+.when {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.away .when {
+  border-color: var(--line-bright);
+}
+
+.pause {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+}
+
+.pause path {
+  fill: currentcolor;
+}
+
+.speeds {
+  display: flex;
+}
+
+.speeds button {
+  min-width: 48px;
+  padding: 0 10px;
+  border-radius: 0;
+}
+
+.speeds button + button {
+  margin-left: -1px;
+}
+
+.speeds button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.speeds button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.speeds button:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  position: relative;
+}
+
+/* Opens away from the edge of the page the controls sit on. */
+.chooser {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: 318px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--space);
+}
+
+.chooser label {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+
+.chooser input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--space);
+  color: var(--text);
+  font: 400 16px/1 var(--font);
+}
+
+.chooser input:focus-visible {
+  border-color: var(--text);
+  outline: none;
+}
+
+.chooser p {
+  margin: 10px 0 0;
+}
+
+/* Not enough room beside the caption. */
+@media (max-width: 1080px) {
+  .time {
+    bottom: 60px;
+  }
+}
+
+/* On phones the controls sit under the search box, clear of the info panel. */
+@media (max-width: 600px) {
+  .time {
+    top: 68px;
+    right: 16px;
+    bottom: auto;
+    left: 16px;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .time .when {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+  }
+
+  .seconds {
+    display: none;
+  }
+
+  .speeds button {
+    min-width: 42px;
+    padding: 0 6px;
+  }
+
+  .away-row {
+    justify-content: space-between;
+  }
+
+  .chooser {
+    top: 52px;
+    bottom: auto;
+    left: 0;
+    width: auto;
+  }
+}
