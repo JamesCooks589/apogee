@@ -27,12 +27,9 @@ We work through one milestone at a time. Each ends with something that works, an
 - **Apogee has its own identity.** It doesn't reuse the portfolio's theme or fonts.
 - **Mostly greys and blacks**, because it's space.
 - **The page loader is the dictionary definition of "apogee"**: the word, its pronunciation /ˈapədʒiː/ and both meanings. A dot travels along an orbit around it as the page loads and reaches the farthest point, the apogee, at 100%. The text then clears to reveal the globe.
-- **Satellites are shades of grey**, with one accent colour for whatever is selected. Orbit-type colours are an optional toggle.
-
-**Still open**
-
-- Typefaces and the accent colour, to be chosen against the loader on screen
-- Proposed: the full loader on a first visit and a short one after that, with a static version for reduced motion
+- **Type and colour:** Archivo, set wide and heavy for display, on cool greys and near-black. One accent, launch-suit orange (`#ff6a2b`).
+- **Satellites are shades of grey**, with the accent for whatever is selected. Orbit-type colours are an optional toggle.
+- **Loader timing:** about 5.5 s on a first visit and 2 s after that, with a static version for reduced motion.
 
 ## 1. Dots on a globe
 
@@ -45,7 +42,7 @@ Runs locally from one saved data file, so there is no backend yet.
 - [ ] Draw every satellite as one point cloud, moving smoothly between worker updates on the GPU
 - [ ] Grey satellites, with a toggle to colour by orbit type
 - [ ] Orbit and zoom camera controls
-- [ ] Definition loader, first version, tied to real loading progress
+- [x] Definition loader, first version, tied to real loading progress
 - [ ] Check the ISS position against a public tracker
 
 **Done when:** every satellite in the snapshot moves smoothly at 60 fps on a laptop and at least 30 fps on a phone, and the ISS is in the right place.

@@ -1,0 +1,189 @@
+.loader {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.path,
+.trail {
+  fill: none;
+  stroke-width: 1.25;
+}
+
+.path {
+  stroke: var(--line);
+}
+
+.trail {
+  stroke: var(--line-bright);
+}
+
+.satellite {
+  fill: var(--accent);
+}
+
+.ping {
+  fill: none;
+  stroke: var(--accent);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.entry {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(600px * var(--scale));
+  translate: -44% -52%;
+  color: var(--text);
+  font-family: var(--font);
+}
+
+.word {
+  margin: 0 0 0 -0.04em;
+  font-size: calc(98px * var(--scale));
+  font-weight: 800;
+  font-stretch: 125%;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+
+.say {
+  margin: calc(12px * var(--scale)) 0 calc(26px * var(--scale));
+  color: var(--text-quiet);
+  font-size: max(14px, calc(19px * var(--scale)));
+}
+
+.ipa {
+  margin-right: 0.5em;
+  font-family: var(--font-phonetic);
+  font-size: 1.08em;
+}
+
+.entry ol {
+  margin: 0;
+  padding-left: 1.25em;
+  font-size: max(14px, calc(22px * var(--scale)));
+  line-height: 1.4;
+}
+
+.entry li {
+  text-wrap: balance;
+}
+
+.entry li + li {
+  margin-top: 0.35em;
+}
+
+.entry li::marker {
+  color: var(--text-quiet);
+}
+
+.far {
+  transition: color 400ms ease-out;
+}
+
+[data-phase="arrived"] .far,
+[data-phase="leaving"] .far {
+  color: var(--accent);
+}
+
+/* A phone held upright: the orbit stands on end, so the text sits centred and narrower. */
+[data-tall] .entry {
+  width: calc(400px * var(--scale));
+  translate: -50% -56%;
+}
+
+[data-tall] .word {
+  font-size: calc(90px * var(--scale));
+}
+
+/* The entry waits for its typeface, then each line settles in. */
+.word,
+.say,
+.entry li {
+  opacity: 0;
+}
+
+[data-type-ready] :is(.word, .say, .entry li) {
+  animation: settle 700ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+[data-type-ready] .say {
+  animation-delay: 120ms;
+}
+
+[data-type-ready] li:nth-child(1) {
+  animation-delay: 260ms;
+}
+
+[data-type-ready] li:nth-child(2) {
+  animation-delay: 400ms;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-phase="arrived"] .ping {
+  animation: ping 900ms ease-out;
+}
+
+@keyframes ping {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(7);
+  }
+}
+
+.entry,
+.orbit {
+  transition: opacity 350ms ease-in;
+}
+
+[data-phase="leaving"] :is(.entry, .orbit) {
+  opacity: 0;
+}
+
+.failed {
+  position: absolute;
+  top: calc(100% + 20px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.failed p {
+  margin: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-type-ready] :is(.word, .say, .entry li) {
+    animation: none;
+    opacity: 1;
+  }
+
+  .ping {
+    display: none;
+  }
+}
