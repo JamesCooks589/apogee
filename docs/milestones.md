@@ -55,8 +55,8 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Orbit job: one fetch every 6 hours, stop on any error, keep the last good snapshot. The orbits themselves change only 2 or 3 times a day, and CelesTrak asks people not to fetch more than they need
 - [x] App loads the latest snapshot and shows when it was last updated, with a built-in copy to fall back on
 - [ ] Automatic deploys
-- [ ] Put it on its subdomain
-- [ ] Quick experiment: turn one week of Webb's schedule into sky coordinates (de-risks milestone 5)
+- [x] Put it on its subdomain: [apogee.jamescooks.dev](https://apogee.jamescooks.dev)
+- [x] Quick experiment: turn Webb's schedule into sky coordinates (de-risks milestone 5, where the results are)
 
 **Done when:** the public URL has updated itself for two days without help, and a failed fetch leaves the globe working.
 
@@ -91,8 +91,21 @@ Runs locally from one saved data file, so there is no backend yet.
 
 STScI's schedule lists target name, instrument and start time but no sky coordinates, so those need a separate lookup.
 
+**What the experiment found** (five weekly schedules, 15 Nov to 20 Dec 2026, 287 visits with a start time):
+
+| Visits                                                   | Count | Where the position comes from                               |
+| -------------------------------------------------------- | ----- | ----------------------------------------------------------- |
+| Fixed targets: stars, galaxies, mirror checks            | 246   | The programme's proposal file, matched on target name       |
+| Moving targets: planets, moons, asteroids, comets        | 24    | JPL Horizons, for the visit's start time and seen from Webb |
+| No target listed: untargeted, station keeping, unloading | 17    | None, so show "coordinates unknown"                         |
+
+- **Every visit with a target got a position.** All were between 85° and 135° from the Sun, the range Webb's sunshield allows.
+- **Proposal files:** `https://www.stsci.edu/jwst/phase2-public/{programme}.aptx`, a zip holding one XML file. They averaged under 1 MB, but the largest was 15 MB (64 MB unzipped), so download each programme once and save only its title and targets.
+- **Horizons:** planets and moons need their ID (Europa is `502`), asteroids their number (`322;`) and comets their designation (`DES=10P;CAP`). A visit aimed at part of a planet, or at sky beside a moon, gets the position of the body itself.
+- **The MAST archive isn't needed.** It agreed with the proposal files to within 0.006° on the 76 visits compared, but had no match for 18 of the visits with a target and gave wrong positions for some moving targets.
+
 - [ ] Daily job to parse the Webb schedule, skipping calibration run in parallel
-- [ ] Look up target coordinates by programme, using the milestone 2 experiment
+- [ ] Look up target coordinates from proposal files, and from Horizons for moving targets
 - [ ] Point the Webb model at its target, with the sunshield facing the Sun
 - [ ] Pointing beam and target marker on the sky
 - [ ] Panel: target, type, instrument, start time, what's next
