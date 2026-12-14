@@ -52,10 +52,37 @@ button:focus-visible {
   height: 100vh;
   height: 100dvh;
   opacity: 0;
+  cursor: grab;
+}
+
+.scene:active {
+  cursor: grabbing;
 }
 
 .scene[data-ready] {
   opacity: 1;
+}
+
+.scene:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.caption {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(9 10 11 / 75%);
+  color: var(--text-quiet);
+  font: 400 14px/1.4 var(--font);
+  pointer-events: none;
 }
 
 .visually-hidden {

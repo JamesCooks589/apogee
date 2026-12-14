@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
+import type { SatelliteInfo } from "./satellites/createSatellites";
+import { createClock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
 
 const FIRST_VISIT: Pace = { trip: 3000, rest: 700, flight: 1900 };
@@ -30,11 +32,21 @@ function loadFont(): Promise<unknown> {
   return Promise.race([font, patience]);
 }
 
+/** For development: ?speed=100 runs time at 100x, until there are proper time controls. */
+function speedFromUrl(): number {
+  const speed = Number(new URLSearchParams(window.location.search).get("speed"));
+  return speed > 0 ? Math.min(speed, 1000) : 1;
+}
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
+
 export function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<SceneHandle>();
   const [fontReady, setFontReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Null means they failed to load. The globe still works without them.
+  const [satellites, setSatellites] = useState<SatelliteInfo | null>();
   const [loading, setLoading] = useState(true);
   const [pace] = useState(() => (hasVisited() ? RETURN_VISIT : FIRST_VISIT));
 
@@ -50,8 +62,17 @@ export function App() {
     import("./scene/createScene")
       .then(({ createScene }) => {
         if (cancelled || !canvasRef.current) return;
-        handle = createScene(canvasRef.current);
+        handle = createScene(canvasRef.current, createClock(speedFromUrl()));
         setScene(handle);
+        return handle.satellitesReady.then(
+          (info) => {
+            if (!cancelled) setSatellites(info);
+          },
+          (error: unknown) => {
+            console.error(error);
+            if (!cancelled) setSatellites(null);
+          },
+        );
       })
       .catch((error: unknown) => {
         console.error(error);
@@ -69,6 +90,9 @@ export function App() {
     setLoading(false);
   }, []);
 
+  const steps = [fontReady, scene !== undefined, satellites !== undefined];
+  const loaded = steps.filter(Boolean).length / steps.length;
+
   return (
     <>
       <main>
@@ -78,19 +102,31 @@ export function App() {
           ref={canvasRef}
           className="scene"
           data-ready={scene ? true : undefined}
-          aria-label="3D view of Earth"
-          role="img"
+          aria-label="Earth and its satellites. Arrow keys turn the view, plus and minus zoom."
+          role="application"
+          tabIndex={0}
         />
       </main>
       {loading && (
         <Loader
-          loaded={(Number(fontReady) + Number(scene !== undefined)) / 2}
+          loaded={loaded}
           scene={scene}
           fontReady={fontReady}
           failed={failed}
           pace={pace}
           onDone={onDone}
         />
+      )}
+      {!loading && satellites && (
+        <p className="caption">
+          <span>{satellites.count.toLocaleString("en")} active satellites</span>
+          <span>Orbits from CelesTrak, {dateFormat.format(new Date(satellites.fetchedAt))}</span>
+        </p>
+      )}
+      {!loading && satellites === null && (
+        <p className="caption" role="alert">
+          The satellites couldn’t load. Refresh the page to try again.
+        </p>
       )}
     </>
   );
