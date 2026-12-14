@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
 import { Caption } from "./Caption";
 import { InfoPanel } from "./InfoPanel";
-import { linkTo, satelliteInLink } from "./link";
+import { linkTo, satelliteInLink, timeInLink } from "./link";
 import { Marker } from "./Marker";
 import { OrbitKey } from "./OrbitKey";
+import { TimeControls } from "./TimeControls";
 import { Search } from "./Search";
 import { readCatalog, type CatalogEntry } from "./satellites/catalog";
 import { loadCatalog } from "./satellites/loadData";
 import type { SatelliteInfo } from "./satellites/createSatellites";
-import { createClock } from "./scene/clock";
+import { createClock, isWithinReach } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
 
 const FIRST_VISIT: Pace = { trip: 3000, rest: 700, flight: 1900 };
@@ -40,12 +41,6 @@ function loadFont(): Promise<unknown> {
   return Promise.race([font, patience]);
 }
 
-/** For development: ?speed=100 runs time at 100x, until there are proper time controls. */
-function speedFromUrl(): number {
-  const speed = Number(new URLSearchParams(window.location.search).get("speed"));
-  return speed > 0 ? Math.min(speed, 1000) : 1;
-}
-
 export function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<SceneHandle>();
@@ -62,6 +57,9 @@ export function App() {
   const catalogRequested = useRef(false);
   // The satellite this page was opened on, and the same number if it turns out not to exist.
   const [linkedId] = useState(() => satelliteInLink(window.location.href));
+  const [linkedTime] = useState(() => timeInLink(window.location.href));
+  const [tooFar] = useState(() => linkedTime !== undefined && !isWithinReach(linkedTime));
+  const [clock] = useState(() => createClock(tooFar ? undefined : linkedTime));
   const [missing, setMissing] = useState<number>();
   const [loading, setLoading] = useState(true);
   const [pace] = useState(() => (hasVisited() ? RETURN_VISIT : FIRST_VISIT));
@@ -80,7 +78,7 @@ export function App() {
     import("./scene/createScene")
       .then(({ createScene }) => {
         if (cancelled || !canvasRef.current) return;
-        handle = createScene(canvasRef.current, createClock(speedFromUrl()), {
+        handle = createScene(canvasRef.current, clock, {
           onHover: setHovered,
           onPress: setSelected,
         });
@@ -109,7 +107,7 @@ export function App() {
       cancelled = true;
       handle?.dispose();
     };
-  }, []);
+  }, [clock]);
 
   useEffect(() => {
     scene?.colorByOrbit(colored);
@@ -205,6 +203,7 @@ export function App() {
             <InfoPanel
               key={selected}
               scene={scene}
+              clock={clock}
               satellites={info}
               selected={selected}
               catalog={catalog}
@@ -218,9 +217,21 @@ export function App() {
             colored={colored}
             onToggle={() => setColored(!colored)}
           />
+          <TimeControls
+            clock={clock}
+            onJump={() => {
+              // It's somewhere else by then, often behind Earth.
+              if (selected !== undefined) scene?.flyTo(selected);
+            }}
+          />
           <Search satellites={info} onChoose={goTo} />
           <Caption satellites={info} hint={selected === undefined} />
         </>
+      )}
+      {!loading && tooFar && missing === undefined && (
+        <p className="notice" role="alert">
+          That link’s date is too far away to predict, so this is now.
+        </p>
       )}
       {!loading && missing !== undefined && selected === undefined && (
         <p className="notice" role="alert">

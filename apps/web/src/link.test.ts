@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { linkTo, satelliteInLink, shareLink } from "./link";
+import { linkTo, satelliteInLink, shareLink, timeInLink } from "./link";
 
 const site = "https://apogee.example/";
 
@@ -19,6 +19,25 @@ it("changes only the satellite in the address", () => {
   expect(linkTo(`${site}?speed=100`, 25544)).toBe(`${site}?speed=100&sat=25544`);
   expect(linkTo(`${site}?sat=25544&speed=100`, 20580)).toBe(`${site}?sat=20580&speed=100`);
   expect(linkTo(`${site}?sat=25544`, undefined)).toBe(site);
+});
+
+it("links to a moment, and reads it back", () => {
+  const time = Date.parse("2027-01-01T12:30:15Z");
+  const link = shareLink(site, 20580, time);
+  expect(link).toBe(`${site}?sat=20580&at=2027-01-01T12:30:15Z`);
+  expect(timeInLink(link)).toBe(time);
+  expect(linkTo(link, 20580)).toBe(`${site}?sat=20580`);
+});
+
+it.each([
+  "",
+  "?at=",
+  "?at=tomorrow",
+  "?at=2027-01-01",
+  "?at=2027-01-01T12:00",
+  "?at=2027-13-01T00:00Z",
+])("has no moment in %s", (search) => {
+  expect(timeInLink(site + search)).toBeUndefined();
 });
 
 it("shares a clean link", () => {

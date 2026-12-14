@@ -1,10 +1,20 @@
 import { useEffect, useState } from "react";
 import { shareLink } from "./link";
+import type { Clock } from "./scene/clock";
 
 const MESSAGE_TIME = 2500;
 
-/** Opens the share menu on phones and tablets, and copies the link everywhere else. */
-export function ShareButton({ name, noradId }: { name: string; noradId: number }) {
+interface ShareButtonProps {
+  name: string;
+  noradId: number;
+  clock: Clock;
+}
+
+/**
+ * Opens the share menu on phones and tablets, and copies the link everywhere else. If the scene is
+ * showing another time, the link does too.
+ */
+export function ShareButton({ name, noradId, clock }: ShareButtonProps) {
   const [message, setMessage] = useState<string>();
 
   useEffect(() => {
@@ -14,7 +24,7 @@ export function ShareButton({ name, noradId }: { name: string; noradId: number }
   }, [message]);
 
   const share = async () => {
-    const url = shareLink(window.location.href, noradId);
+    const url = shareLink(window.location.href, noradId, clock.isLive() ? undefined : clock.now());
     const touch = window.matchMedia("(pointer: coarse)").matches;
     if (touch && "share" in navigator) {
       // Rejects when the menu is closed without choosing anything, which needs no message.

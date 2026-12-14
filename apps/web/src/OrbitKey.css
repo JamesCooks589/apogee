@@ -53,6 +53,16 @@
 }
 
 /* On phones the explanations would cover the globe. */
+@media (max-width: 600px) {
+  .orbit-key ul {
+    margin-top: 52px;
+  }
+
+  .orbit-key:has(~ .away) ul {
+    margin-top: 104px;
+  }
+}
+
 @media (max-width: 600px), (max-height: 480px) {
   .hint {
     display: none;

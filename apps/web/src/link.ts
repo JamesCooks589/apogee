@@ -4,16 +4,28 @@ export function satelliteInLink(href: string): number | undefined {
   return value && /^\d{1,9}$/.test(value) ? Number(value) : undefined;
 }
 
-/** The same address, pointing at this satellite or at none. */
+/** The moment in a link such as ?at=2027-01-01T12:00:00Z, in milliseconds since 1970. */
+export function timeInLink(href: string): number | undefined {
+  const value = new URL(href).searchParams.get("at");
+  // Only full dates with a time zone, so a link means the same moment everywhere.
+  if (!value || !/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/.test(value)) return undefined;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? undefined : time;
+}
+
+/** The same address, pointing at this satellite or at none, right now. */
 export function linkTo(href: string, noradId: number | undefined): string {
   const url = new URL(href);
+  url.searchParams.delete("at");
   if (noradId === undefined) url.searchParams.delete("sat");
   else url.searchParams.set("sat", String(noradId));
   return url.href;
 }
 
-/** A clean link to send to someone, without development settings such as ?speed. */
-export function shareLink(href: string, noradId: number): string {
+/** A link to send to someone, to see this satellite live or at one moment. */
+export function shareLink(href: string, noradId: number, time?: number): string {
   const { origin, pathname } = new URL(href);
-  return linkTo(origin + pathname, noradId);
+  const link = linkTo(origin + pathname, noradId);
+  if (time === undefined) return link;
+  return `${link}&at=${new Date(time).toISOString().slice(0, 19)}Z`;
 }

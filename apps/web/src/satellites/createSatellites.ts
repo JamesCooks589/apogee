@@ -46,6 +46,8 @@ export interface Satellites {
   update: (time: number) => void;
   /** The keyframes on screen now, for working out where a satellite is drawn. */
   moment: () => Moment | undefined;
+  /** Whether those cover this time. They briefly don't after moving to another date. */
+  isCaughtUp: (time: number) => boolean;
   /** Keep drawing this satellite's orbit through onPath, or stop. */
   trackPath: (satellite: number | undefined) => void;
   setOpacity: (opacity: number) => void;
@@ -283,6 +285,7 @@ export function createSatellites(onPath: (points: Float32Array) => void): Satell
       if (!from || !to) return undefined;
       return { from: from.array, to: to.array, progress: material.uniforms.progress!.value };
     },
+    isCaughtUp: (time) => Math.floor(time / (KEYFRAME_SECONDS * 1000)) === shown,
     trackPath: (satellite) => {
       tracked = satellite;
       pathRequested = false;

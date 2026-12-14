@@ -5,12 +5,14 @@ import { orbitFacts } from "./satellites/orbitFacts";
 import { orbitTypes } from "./satellites/orbitTypes";
 import { nicknameOf } from "./satellites/search";
 import type { Telemetry } from "./satellites/telemetry";
+import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
 import { ShareButton } from "./ShareButton";
 import "./InfoPanel.css";
 
 interface InfoPanelProps {
   scene: SceneHandle;
+  clock: Clock;
   satellites: SatelliteInfo;
   selected: number;
   /** Undefined while it loads. */
@@ -21,7 +23,10 @@ interface InfoPanelProps {
   onClose: () => void;
 }
 
-const UPDATE_EVERY = 500;
+const UPDATE_EVERY = 250;
+
+/** On phones, the search box and time controls at the top take up this much, in pixels. */
+const CONTROLS_HEIGHT = 112;
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
@@ -51,6 +56,7 @@ function useTelemetry(scene: SceneHandle, satellite: number): Telemetry | undefi
 /** Everything known about the selected satellite. Give it a key so it starts fresh for each one. */
 export function InfoPanel({
   scene,
+  clock,
   satellites,
   selected,
   catalog,
@@ -73,12 +79,13 @@ export function InfoPanel({
     if (!panel) return;
     const observer = new ResizeObserver(() => {
       const acrossPage = panel.offsetWidth === document.documentElement.clientWidth;
-      scene.setBottomInset(acrossPage ? panel.offsetHeight : 0);
+      if (acrossPage) scene.setInsets(CONTROLS_HEIGHT, panel.offsetHeight);
+      else scene.setInsets(0, 0);
     });
     observer.observe(panel);
     return () => {
       observer.disconnect();
-      scene.setBottomInset(0);
+      scene.setInsets(0, 0);
     };
   }, [scene]);
 
@@ -115,7 +122,7 @@ export function InfoPanel({
         >
           {expanded ? "Fewer details" : "Details"}
         </button>
-        <ShareButton name={nickname ?? name} noradId={noradId} />
+        <ShareButton name={nickname ?? name} noradId={noradId} clock={clock} />
       </div>
 
       <dl className="facts">

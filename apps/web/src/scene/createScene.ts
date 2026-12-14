@@ -49,8 +49,8 @@ export interface SceneHandle {
   follow: (satellite: number, onMove: (spot: ScreenSpot | undefined) => void) => () => void;
   /** Where a satellite is and how fast it's going. Undefined if its orbit can't be worked out. */
   measure: (satellite: number) => Telemetry | undefined;
-  /** Keep Earth centred in the space above something this tall at the bottom of the page. */
-  setBottomInset: (inset: number) => void;
+  /** Keep Earth centred between things this tall at the top and bottom of the page. */
+  setInsets: (top: number, bottom: number) => void;
   earthReady: Promise<void>;
   satellitesReady: Promise<SatelliteInfo>;
   dispose: () => void;
@@ -112,8 +112,11 @@ export function createScene(
   let height = 0;
   let view: ScreenCircle | undefined;
   let moved = false;
-  let insetTarget = 0;
-  let inset = 0;
+  let insetTop = 0;
+  let insetBottom = 0;
+  /** How far up Earth is moved to make room, and how far it should be. */
+  let shift = 0;
+  let shiftTarget = 0;
   let lastRender = performance.now();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let flight: { satellite: number; from: Spherical; started: number } | undefined;
@@ -144,23 +147,23 @@ export function createScene(
     stars.setOpacity(arrival);
   };
 
-  const applyInset = (elapsed: number) => {
-    if (inset === insetTarget) return;
+  const applyShift = (elapsed: number) => {
+    if (shift === shiftTarget) return;
     const step = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 110);
-    inset += (insetTarget - inset) * step;
-    if (Math.abs(inset - insetTarget) < 0.5) inset = insetTarget;
+    shift += (shiftTarget - shift) * step;
+    if (Math.abs(shift - shiftTarget) < 0.5) shift = shiftTarget;
     shiftView();
   };
   const shiftView = () => {
-    if (inset === 0) camera.clearViewOffset();
-    else camera.setViewOffset(width, height, 0, inset / 2, width, height);
+    if (shift === 0) camera.clearViewOffset();
+    else camera.setViewOffset(width, height, 0, shift, width, height);
   };
 
   const flyTowards = ({ satellite, from, started }: NonNullable<typeof flight>, now: number) => {
     const moment = satellites.moment();
     if (!moment || !positionAt(moment, satellite, point)) return;
-    // What's left beside or above the info panel on phones.
-    const clear = Math.min(width, height - insetTarget);
+    // What's left around the info panel on phones.
+    const clear = Math.min(width, Math.max(height - insetTop - insetBottom, height * 0.3));
     const halfView = Math.tan(MathUtils.degToRad(camera.fov / 2)) * (clear / height);
     const velocity = velocityAt(moment, satellite, new Vector3());
     const start = new Vector3().setFromSpherical(from);
@@ -169,7 +172,7 @@ export function createScene(
     controls.maxDistance = Math.max(FARTHEST, to.radius);
     const progress = reducedMotion.matches ? 1 : Math.min(1, (now - started) / FLIGHT_TIME);
     camera.position.setFromSpherical(between(from, to, progress));
-    if (progress === 1) flight = undefined;
+    if (progress === 1 && satellites.isCaughtUp(clock.now())) flight = undefined;
   };
 
   const viewProjection = new Matrix4();
@@ -219,7 +222,7 @@ export function createScene(
       controls.rotateSpeed = closeness;
       if (flight) flyTowards(flight, now);
       controls.update();
-      applyInset(elapsed);
+      applyShift(elapsed);
     }
     const time = clock.now();
     earth.update(time);
@@ -301,7 +304,11 @@ export function createScene(
       const moment = satellites.moment();
       return moment && telemetryAt(moment, satellite, clock.now());
     },
-    setBottomInset: (next) => (insetTarget = next),
+    setInsets: (top, bottom) => {
+      insetTop = top;
+      insetBottom = bottom;
+      shiftTarget = (bottom - top) / 2;
+    },
     earthReady: earth.ready,
     satellitesReady: satellites.ready,
     dispose: () => {
