@@ -12,13 +12,20 @@ const DAY = 24 * 60 * 60 * 1000;
 /** Low orbits drift by several kilometres a day once their data stops being refreshed. */
 const STALE_AFTER = 2 * DAY;
 
-export function Caption({ satellites }: { satellites: SatelliteInfo }) {
+interface CaptionProps {
+  satellites: SatelliteInfo;
+  /** Say that satellites can be selected. */
+  hint: boolean;
+}
+
+export function Caption({ satellites, hint }: CaptionProps) {
   const fetchedAt = Date.parse(satellites.fetchedAt);
   const [openedAt] = useState(Date.now);
   const age = openedAt - fetchedAt;
   return (
     <p className="caption">
       <span>{satellites.count.toLocaleString("en")} active satellites</span>
+      {hint && <span>Select one to see its orbit</span>}
       {age < STALE_AFTER ? (
         <span>Orbits from CelesTrak, updated {dateFormat.format(fetchedAt)}</span>
       ) : (

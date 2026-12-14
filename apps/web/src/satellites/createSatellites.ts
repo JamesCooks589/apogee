@@ -10,12 +10,14 @@ import {
 } from "three";
 import { KEYFRAME_SECONDS, KEYFRAME_STRIDE } from "./keyframe";
 import { orbitTypes } from "./orbitTypes";
-import type { KeyframeRequest, WorkerMessage } from "./worker";
+import type { Moment } from "./pick";
+import type { WorkerMessage, WorkerRequest } from "./worker";
 
 export interface SatelliteInfo {
   count: number;
   /** How many satellites have each orbit type, in the order of orbitTypes. */
   orbitCounts: number[];
+  names: string[];
   fetchedAt: string;
 }
 
@@ -25,6 +27,10 @@ export interface Satellites {
   ready: Promise<SatelliteInfo>;
   /** Move every satellite to where it is at this time, in milliseconds since 1970. */
   update: (time: number) => void;
+  /** The keyframes on screen now, for working out where a satellite is drawn. */
+  moment: () => Moment | undefined;
+  /** Keep drawing this satellite's orbit through onPath, or stop. */
+  trackPath: (satellite: number | undefined) => void;
   setOpacity: (opacity: number) => void;
   /** Colour satellites by orbit type, or return them to grey. */
   setColored: (colored: boolean) => void;
@@ -92,8 +98,14 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Every satellite as one point cloud, with the orbit maths done in a worker. */
-export function createSatellites(): Satellites {
+/** Orbits slowly turn, so a path is redrawn once the satellite is this share of the way round it. */
+const PATH_REFRESH = 1 / 8;
+
+/**
+ * Every satellite as one point cloud, with the orbit maths done in a worker. onPath gets the orbit of
+ * the satellite given to trackPath, as x, y, z points.
+ */
+export function createSatellites(onPath: (points: Float32Array) => void): Satellites {
   const geometry = new BufferGeometry();
   geometry.setDrawRange(0, 0);
 
@@ -117,7 +129,7 @@ export function createSatellites(): Satellites {
   points.visible = false;
 
   const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
-  const request = (index: number) => worker.postMessage({ index } satisfies KeyframeRequest);
+  const request = (message: WorkerRequest) => worker.postMessage(message);
 
   // Current keyframe, the one after it, and one in reserve. Their GPU buffers are reused in turn.
   const slots: { index: number; buffer: InterleavedBuffer }[] = [];
@@ -136,8 +148,20 @@ export function createSatellites(): Satellites {
     for (let index = wanted; index <= wanted + 2; index++) {
       if (requested.has(index) || find(index)) continue;
       requested.add(index);
-      request(index);
+      request({ type: "keyframe", index });
     }
+  };
+
+  let tracked: number | undefined;
+  let pathTime = 0;
+  let pathExpires = 0;
+  let pathRequested = false;
+
+  const refreshPath = (time: number) => {
+    if (tracked === undefined || pathRequested) return;
+    if (Math.abs(time - pathTime) < pathExpires) return;
+    pathRequested = true;
+    request({ type: "path", satellite: tracked, time });
   };
 
   const store = (index: number, data: Float32Array<ArrayBuffer>) => {
@@ -182,6 +206,7 @@ export function createSatellites(): Satellites {
       if (from && to) show(wanted, from, to);
     }
     requestMissing();
+    refreshPath(time);
     // If the worker falls behind, satellites wait at the end of their last known stretch.
     material.uniforms.progress!.value = Math.min(1, Math.max(0, exact - shown));
   };
@@ -189,12 +214,19 @@ export function createSatellites(): Satellites {
   const ready = new Promise<SatelliteInfo>((resolve, reject) => {
     worker.addEventListener("message", ({ data }: MessageEvent<WorkerMessage>) => {
       if (data.type === "loaded") {
-        const { orbits, fetchedAt } = data;
+        const { orbits, names, fetchedAt } = data;
         geometry.setAttribute("orbit", new BufferAttribute(orbits, 1));
         const orbitCounts = orbitTypes.map(
           (_, type) => orbits.filter((orbit) => orbit === type).length,
         );
-        info = { count: orbits.length, orbitCounts, fetchedAt };
+        info = { count: orbits.length, orbitCounts, names, fetchedAt };
+      }
+      // Ignore an orbit that arrives after a different satellite was selected.
+      if (data.type === "path" && data.satellite === tracked) {
+        pathRequested = false;
+        pathTime = data.time;
+        pathExpires = data.period * PATH_REFRESH;
+        onPath(data.points);
       }
       if (data.type === "failed") reject(new Error(data.reason));
       if (data.type === "keyframe") {
@@ -211,6 +243,17 @@ export function createSatellites(): Satellites {
     points,
     ready,
     update,
+    moment: () => {
+      const from = find(shown);
+      const to = find(shown + 1);
+      if (!from || !to) return undefined;
+      return { from: from.array, to: to.array, progress: material.uniforms.progress!.value };
+    },
+    trackPath: (satellite) => {
+      tracked = satellite;
+      pathRequested = false;
+      pathExpires = 0;
+    },
     setOpacity: (opacity) => {
       material.uniforms.opacity!.value = opacity;
     },

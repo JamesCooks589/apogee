@@ -1,11 +1,37 @@
-import { MathUtils, PerspectiveCamera, Scene, Spherical, Vector3, WebGLRenderer } from "three";
+import {
+  MathUtils,
+  Matrix4,
+  PerspectiveCamera,
+  Scene,
+  Spherical,
+  Vector3,
+  WebGLRenderer,
+} from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { ScreenCircle } from "../loader/orbit";
 import { createSatellites, type SatelliteInfo } from "../satellites/createSatellites";
+import { behindEarth, pickSatellite, positionAt } from "../satellites/pick";
 import type { Clock } from "./clock";
 import { createEarth } from "./createEarth";
+import { createOrbitLine } from "./createOrbitLine";
+import { createPointer, type PointerSpot } from "./createPointer";
 import { createStars } from "./createStars";
 import { sunDirection } from "./sky";
+
+/** Where a satellite appears on screen, in CSS pixels. */
+export interface ScreenSpot {
+  x: number;
+  y: number;
+  /** On the far side of Earth, so it can't be seen. */
+  behind: boolean;
+}
+
+export interface SceneEvents {
+  /** The mouse is now over this satellite, or over none. */
+  onHover: (satellite: number | undefined) => void;
+  /** This satellite was clicked or tapped, or empty space was. */
+  onPress: (satellite: number | undefined) => void;
+}
 
 export interface SceneHandle {
   /** Place Earth at a spot and size on screen. Undefined hands the camera to the visitor. */
@@ -13,6 +39,10 @@ export interface SceneHandle {
   /** Where Earth sits once the page has loaded. */
   restView: () => ScreenCircle;
   colorByOrbit: (colored: boolean) => void;
+  /** Draw this satellite's orbit, or none. */
+  showOrbit: (satellite: number | undefined) => void;
+  /** Report where a satellite is on every frame, or undefined when it's out of view. */
+  follow: (satellite: number, onMove: (spot: ScreenSpot | undefined) => void) => () => void;
   earthReady: Promise<void>;
   satellitesReady: Promise<SatelliteInfo>;
   dispose: () => void;
@@ -39,7 +69,11 @@ function startDirection(time: number): Vector3 {
  * One scene holds everything from low Earth orbit out to L2.
  * Distances are in Earth radii, and space stays fixed while Earth turns inside it.
  */
-export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandle {
+export function createScene(
+  canvas: HTMLCanvasElement,
+  clock: Clock,
+  { onHover, onPress }: SceneEvents,
+): SceneHandle {
   // Transparent, so the page's own background shows through as space.
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
 
@@ -47,9 +81,10 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
   const camera = new PerspectiveCamera(45, 1, 0.01, 1000);
 
   const earth = createEarth(renderer);
-  const satellites = createSatellites();
+  const satellites = createSatellites((points) => orbitLine.show(points));
+  const orbitLine = createOrbitLine();
   const stars = createStars();
-  scene.add(earth.object, satellites.points, stars.points);
+  scene.add(earth.object, satellites.points, orbitLine.object, stars.points);
 
   const start = startDirection(clock.now());
 
@@ -59,6 +94,8 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
   controls.enableDamping = true;
   controls.minDistance = NEAREST;
   controls.maxDistance = FARTHEST;
+  // The controls put their own cursor on the canvas, which would override the stylesheet's.
+  canvas.style.cursor = "";
 
   let width = 0;
   let height = 0;
@@ -88,6 +125,40 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
     stars.setOpacity(arrival);
   };
 
+  const viewProjection = new Matrix4();
+  const point = new Vector3();
+  const followers = new Set<() => void>();
+  let hovered: number | undefined;
+
+  const pick = ({ x, y, reach }: PointerSpot) => {
+    const moment = satellites.moment();
+    if (!moment || !controls.enabled) return undefined;
+    const area = { x, y, reach, width, height };
+    return pickSatellite(moment, viewProjection, camera.position, area, point);
+  };
+  const pointer = createPointer(canvas, (spot) => {
+    if (controls.enabled) onPress(pick(spot));
+  });
+
+  /** Runs every frame, because satellites move under a mouse that is still. */
+  const updateHover = () => {
+    const spot = pointer.hovering();
+    const next = spot && pick(spot);
+    if (next === hovered) return;
+    hovered = next;
+    canvas.classList.toggle("over-satellite", next !== undefined);
+    onHover(next);
+  };
+
+  const locate = (satellite: number): ScreenSpot | undefined => {
+    const moment = satellites.moment();
+    if (!moment || !positionAt(moment, satellite, point)) return undefined;
+    const behind = behindEarth(camera.position, point);
+    point.applyMatrix4(viewProjection);
+    if (point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) return undefined;
+    return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height, behind };
+  };
+
   const render = () => {
     if (width === 0 || height === 0) return;
     if (view) {
@@ -102,6 +173,10 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
     earth.update(time);
     satellites.update(time);
     stars.follow(camera);
+    camera.updateMatrixWorld();
+    viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    updateHover();
+    for (const follower of followers) follower();
     renderer.render(scene, camera);
   };
 
@@ -155,15 +230,26 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
     },
     restView,
     colorByOrbit: satellites.setColored,
+    showOrbit: (satellite) => {
+      orbitLine.show(undefined);
+      satellites.trackPath(satellite);
+    },
+    follow: (satellite, onMove) => {
+      const follower = () => onMove(locate(satellite));
+      followers.add(follower);
+      return () => followers.delete(follower);
+    },
     earthReady: earth.ready,
     satellitesReady: satellites.ready,
     dispose: () => {
       renderer.setAnimationLoop(null);
       observer.disconnect();
       canvas.removeEventListener("keydown", onKeyDown);
+      pointer.dispose();
       controls.dispose();
       earth.dispose();
       satellites.dispose();
+      orbitLine.dispose();
       stars.dispose();
       renderer.dispose();
     },
