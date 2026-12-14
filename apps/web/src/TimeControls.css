@@ -116,10 +116,10 @@
   margin: 10px 0 0;
 }
 
-/* Not enough room beside the caption. */
+/* Not enough room beside the caption, which can be two lines. */
 @media (max-width: 1080px) {
   .time {
-    bottom: 60px;
+    bottom: 76px;
   }
 }
 

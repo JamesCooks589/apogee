@@ -1,10 +1,10 @@
-/* Under the search box. */
+/* Under the search box, and clear of a caption two lines long. */
 .info {
   position: fixed;
   top: 68px;
   left: 16px;
   width: 308px;
-  max-height: calc(100dvh - 132px);
+  max-height: calc(100dvh - 144px);
   display: flex;
   flex-direction: column;
   overflow-y: auto;

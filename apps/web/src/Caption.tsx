@@ -16,11 +16,11 @@ interface CaptionProps {
   satellites: SatelliteInfo;
   /** How many are showing, with a filter on. */
   shown: number | undefined;
-  /** Say that satellites can be selected. */
-  hint: boolean;
+  /** Whether a satellite is selected, so its lines need explaining. */
+  selected: boolean;
 }
 
-export function Caption({ satellites, shown, hint }: CaptionProps) {
+export function Caption({ satellites, shown, selected }: CaptionProps) {
   const fetchedAt = Date.parse(satellites.fetchedAt);
   const [openedAt] = useState(Date.now);
   const age = openedAt - fetchedAt;
@@ -30,13 +30,18 @@ export function Caption({ satellites, shown, hint }: CaptionProps) {
         {shown !== undefined && `${shown.toLocaleString("en")} of `}
         {satellites.count.toLocaleString("en")} active satellites
       </span>
-      {hint && <span>Select one to see its orbit</span>}
-      {age < STALE_AFTER ? (
-        <span>Orbits from CelesTrak, updated {dateFormat.format(fetchedAt)}</span>
-      ) : (
+      <span>
+        {selected
+          ? "The pale band is the ground it passes over next"
+          : "Select one to see its orbit"}
+      </span>
+      {age >= STALE_AFTER ? (
         <span className="stale">
           Orbits from CelesTrak are {Math.floor(age / DAY)} days old, so positions may be off
         </span>
+      ) : (
+        // The info panel credits CelesTrak, and there isn't room for both.
+        !selected && <span>Orbits from CelesTrak, updated {dateFormat.format(fetchedAt)}</span>
       )}
     </p>
   );

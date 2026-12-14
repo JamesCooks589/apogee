@@ -20,6 +20,7 @@ import {
 import { telemetryAt, type Telemetry } from "../satellites/telemetry";
 import type { Clock } from "./clock";
 import { createEarth } from "./createEarth";
+import { createGroundTrack } from "./createGroundTrack";
 import { createOrbitLine } from "./createOrbitLine";
 import { createPointer, type PointerSpot } from "./createPointer";
 import { createStars } from "./createStars";
@@ -54,7 +55,7 @@ export interface SceneHandle {
    * closer than where the page starts.
    */
   fitOrbits: (reach: number) => void;
-  /** Draw this satellite's orbit, or none. */
+  /** Draw this satellite's orbit and the ground it's about to pass over, or none. */
   showOrbit: (satellite: number | undefined) => void;
   /** Move the camera to where a satellite and its orbit can be seen. Dragging or zooming stops it. */
   flyTo: (satellite: number) => void;
@@ -110,10 +111,14 @@ export function createScene(
   const camera = new PerspectiveCamera(45, 1, 0.01, 1000);
 
   const earth = createEarth(renderer);
-  const satellites = createSatellites((points) => orbitLine.show(points));
   const orbitLine = createOrbitLine();
+  const groundTrack = createGroundTrack();
+  const satellites = createSatellites((points, track) => {
+    orbitLine.show(points);
+    groundTrack.show(track);
+  });
   const stars = createStars();
-  scene.add(earth.object, satellites.points, orbitLine.object, stars.points);
+  scene.add(earth.object, groundTrack.object, satellites.points, orbitLine.object, stars.points);
 
   const start = startDirection(clock.now());
 
@@ -256,6 +261,7 @@ export function createScene(
     const time = clock.now();
     earth.update(time);
     satellites.update(time);
+    groundTrack.update(time, camera);
     stars.follow(camera);
     camera.updateMatrixWorld();
     viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -323,6 +329,7 @@ export function createScene(
     },
     showOrbit: (satellite) => {
       orbitLine.show(undefined);
+      groundTrack.show(undefined);
       satellites.trackPath(satellite);
     },
     flyTo: (satellite) => {
@@ -359,6 +366,7 @@ export function createScene(
       earth.dispose();
       satellites.dispose();
       orbitLine.dispose();
+      groundTrack.dispose();
       stars.dispose();
       renderer.dispose();
     },

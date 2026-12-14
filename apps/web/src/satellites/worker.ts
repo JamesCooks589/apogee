@@ -1,4 +1,5 @@
 import type { SatRec } from "satellite.js";
+import { computeGroundTrack, trackSpan } from "./groundTrack";
 import { computeKeyframe, KEYFRAME_SECONDS } from "./keyframe";
 import { computeOrbitPath, orbitPeriod } from "./orbitPath";
 import { classifyOrbit } from "./orbitTypes";
@@ -8,7 +9,7 @@ import { toSatrec } from "./snapshot";
 export type WorkerRequest =
   /** The keyframe with this index, counted in keyframe lengths since 1970. */
   | { type: "keyframe"; index: number }
-  /** One satellite's whole orbit around this time, in milliseconds since 1970. */
+  /** One satellite's whole orbit and the ground it passes over, around this time, in milliseconds since 1970. */
   | { type: "path"; satellite: number; time: number };
 
 export type WorkerMessage =
@@ -29,6 +30,9 @@ export type WorkerMessage =
       time: number;
       period: number;
       points: Float32Array<ArrayBuffer>;
+      /** How much of the ground track to show, in milliseconds, and its points. */
+      span: number;
+      track: Float32Array<ArrayBuffer>;
     }
   | { type: "failed"; reason: string };
 
@@ -59,7 +63,12 @@ self.addEventListener("message", async ({ data: request }: MessageEvent<WorkerRe
     const orbit = satellites[satellite];
     if (!orbit) return;
     const points = computeOrbitPath(orbit, time);
-    send({ type: "path", satellite, time, period: orbitPeriod(orbit), points }, [points.buffer]);
+    const track = computeGroundTrack(orbit, time);
+    const [period, span] = [orbitPeriod(orbit), trackSpan(orbit)];
+    send({ type: "path", satellite, time, period, points, span, track }, [
+      points.buffer,
+      track.buffer,
+    ]);
     return;
   }
   const { index } = request;
