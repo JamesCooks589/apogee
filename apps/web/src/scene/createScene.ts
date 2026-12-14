@@ -1,25 +1,18 @@
-import {
-  DirectionalLight,
-  MathUtils,
-  Mesh,
-  MeshStandardMaterial,
-  PerspectiveCamera,
-  Scene,
-  SphereGeometry,
-  Spherical,
-  Vector3,
-  WebGLRenderer,
-} from "three";
+import { MathUtils, PerspectiveCamera, Scene, Spherical, Vector3, WebGLRenderer } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { ScreenCircle } from "../loader/orbit";
 import { createSatellites, type SatelliteInfo } from "../satellites/createSatellites";
 import type { Clock } from "./clock";
+import { createEarth } from "./createEarth";
+import { createStars } from "./createStars";
+import { sunDirection } from "./sky";
 
 export interface SceneHandle {
   /** Place Earth at a spot and size on screen. Undefined hands the camera to the visitor. */
   setView: (view: ScreenCircle | undefined) => void;
   /** Where Earth sits once the page has loaded. */
   restView: () => ScreenCircle;
+  earthReady: Promise<void>;
   satellitesReady: Promise<SatelliteInfo>;
   dispose: () => void;
 }
@@ -28,8 +21,18 @@ export interface SceneHandle {
 const NEAREST = 1.25;
 const FARTHEST = 40;
 
-/** Slightly above the equator, so the geostationary ring reads as a ring. */
-const START_DIRECTION = new Vector3(0, 0.35, 1).normalize();
+/**
+ * Where the camera starts: off to one side of the Sun, so day, night and the line between them are
+ * all in view, and slightly above the equator, so the geostationary ring reads as a ring.
+ */
+function startDirection(time: number): Vector3 {
+  const sun = new Spherical().setFromVector3(sunDirection(time));
+  return new Vector3().setFromSphericalCoords(
+    1,
+    MathUtils.degToRad(71),
+    sun.theta + MathUtils.degToRad(72),
+  );
+}
 
 /**
  * One scene holds everything from low Earth orbit out to L2.
@@ -42,17 +45,12 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
   const scene = new Scene();
   const camera = new PerspectiveCamera(45, 1, 0.01, 1000);
 
-  // Placeholder Earth until the textured one lands.
-  const geometry = new SphereGeometry(1, 96, 64);
-  const material = new MeshStandardMaterial({ color: "#55585d", roughness: 1 });
-  scene.add(new Mesh(geometry, material));
-
-  const sun = new DirectionalLight("#ffffff", 3);
-  sun.position.set(-5, 2, 3);
-  scene.add(sun);
-
+  const earth = createEarth(renderer);
   const satellites = createSatellites();
-  scene.add(satellites.points);
+  const stars = createStars();
+  scene.add(earth.object, satellites.points, stars.points);
+
+  const start = startDirection(clock.now());
 
   const controls = new OrbitControls(camera, canvas);
   controls.enabled = false;
@@ -80,11 +78,13 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
   };
 
   const frameEarth = ({ x, y, radius }: ScreenCircle) => {
-    camera.position.copy(START_DIRECTION).multiplyScalar(distanceFor(radius));
+    camera.position.copy(start).multiplyScalar(distanceFor(radius));
     camera.lookAt(0, 0, 0);
     camera.setViewOffset(width, height, width / 2 - x, height / 2 - y, width, height);
-    // Satellites appear over the second half of the approach, clear of the loader's text.
-    satellites.setOpacity(MathUtils.smoothstep(radius / restView().radius, 0.45, 1));
+    // The sky fills in over the second half of the approach, clear of the loader's text.
+    const arrival = MathUtils.smoothstep(radius / restView().radius, 0.45, 1);
+    satellites.setOpacity(arrival);
+    stars.setOpacity(arrival);
   };
 
   const render = () => {
@@ -97,7 +97,10 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
       controls.rotateSpeed = closeness;
       controls.update();
     }
-    satellites.update(clock.now());
+    const time = clock.now();
+    earth.update(time);
+    satellites.update(time);
+    stars.follow(camera);
     renderer.render(scene, camera);
   };
 
@@ -109,6 +112,7 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
     satellites.setPixelRatio(pixelRatio);
+    stars.setPixelRatio(pixelRatio);
     camera.aspect = width / height;
     if (!view && !moved) camera.position.setLength(distanceFor(restView().radius));
     camera.clearViewOffset();
@@ -132,7 +136,7 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
   };
   canvas.addEventListener("keydown", onKeyDown);
 
-  camera.position.copy(START_DIRECTION);
+  camera.position.copy(start);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   resize();
@@ -149,15 +153,16 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
       }
     },
     restView,
+    earthReady: earth.ready,
     satellitesReady: satellites.ready,
     dispose: () => {
       renderer.setAnimationLoop(null);
       observer.disconnect();
       canvas.removeEventListener("keydown", onKeyDown);
       controls.dispose();
+      earth.dispose();
       satellites.dispose();
-      geometry.dispose();
-      material.dispose();
+      stars.dispose();
       renderer.dispose();
     },
   };
