@@ -1,9 +1,10 @@
+/* Under the search box. */
 .info {
   position: fixed;
-  top: 16px;
+  top: 68px;
   left: 16px;
   width: 308px;
-  max-height: calc(100dvh - 80px);
+  max-height: calc(100dvh - 132px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 18px 18px 16px;
@@ -33,6 +34,10 @@
 .info .pending {
   margin: 0;
   color: var(--text-quiet);
+}
+
+.info header .nickname {
+  color: var(--text);
 }
 
 .info dl,

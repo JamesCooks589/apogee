@@ -67,7 +67,7 @@ Runs locally from one saved data file, so there is no backend yet.
 - [ ] Ground track for the selected satellite
 - [x] Daily catalogue (SATCAT) job for launch date, site, owner and status. Type and size were dropped: almost every entry is just "payload", and size is blank for 95% of them
 - [x] Info panel: live height and speed, orbit facts and launch details
-- [ ] Search by name or NORAD number, with fly-to
+- [x] Search by name, everyday name ("Hubble") or NORAD number, with fly-to
 - [ ] Filters by group
 - [ ] Time controls: pause, x10, x100, back to now
 - [ ] Share links (`?sat=25544`)

@@ -11,6 +11,7 @@ import {
 import { KEYFRAME_SECONDS, KEYFRAME_STRIDE } from "./keyframe";
 import { orbitTypes } from "./orbitTypes";
 import type { Moment } from "./pick";
+import { createSearch, type SearchResult } from "./search";
 import type { WorkerMessage, WorkerRequest } from "./worker";
 
 export interface SatelliteInfo {
@@ -21,6 +22,7 @@ export interface SatelliteInfo {
   details: (satellite: number) => SatelliteDetails;
   /** The name of the satellite with this catalogue number, if it's here. */
   nameOf: (noradId: number) => string | undefined;
+  search: (text: string) => SearchResult;
 }
 
 export interface SatelliteDetails {
@@ -247,6 +249,7 @@ export function createSatellites(onPath: (points: Float32Array) => void): Satell
             orbit: orbits[satellite]!,
           }),
           nameOf: (noradId) => names[noradIds.indexOf(noradId)],
+          search: createSearch(names, noradIds),
         };
       }
       // Ignore an orbit that arrives after a different satellite was selected.

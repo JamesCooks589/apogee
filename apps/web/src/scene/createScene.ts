@@ -10,13 +10,14 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { ScreenCircle } from "../loader/orbit";
 import { createSatellites, type SatelliteInfo } from "../satellites/createSatellites";
-import { behindEarth, pickSatellite, positionAt } from "../satellites/pick";
+import { behindEarth, pickSatellite, positionAt, velocityAt } from "../satellites/pick";
 import { telemetryAt, type Telemetry } from "../satellites/telemetry";
 import type { Clock } from "./clock";
 import { createEarth } from "./createEarth";
 import { createOrbitLine } from "./createOrbitLine";
 import { createPointer, type PointerSpot } from "./createPointer";
 import { createStars } from "./createStars";
+import { between, viewpointFor } from "./flight";
 import { sunDirection } from "./sky";
 
 /** Where a satellite appears on screen, in CSS pixels. */
@@ -42,6 +43,8 @@ export interface SceneHandle {
   colorByOrbit: (colored: boolean) => void;
   /** Draw this satellite's orbit, or none. */
   showOrbit: (satellite: number | undefined) => void;
+  /** Move the camera to where a satellite and its orbit can be seen. Dragging or zooming stops it. */
+  flyTo: (satellite: number) => void;
   /** Report where a satellite is on every frame, or undefined when it's out of view. */
   follow: (satellite: number, onMove: (spot: ScreenSpot | undefined) => void) => () => void;
   /** Where a satellite is and how fast it's going. Undefined if its orbit can't be worked out. */
@@ -56,6 +59,9 @@ export interface SceneHandle {
 /** Camera distances from Earth's centre, in Earth radii. The far limit is well past geostationary. */
 const NEAREST = 1.25;
 const FARTHEST = 40;
+
+/** How long it takes to fly to a satellite, in milliseconds. */
+const FLIGHT_TIME = 1600;
 
 /**
  * Where the camera starts: off to one side of the Sun, so day, night and the line between them are
@@ -110,7 +116,11 @@ export function createScene(
   let inset = 0;
   let lastRender = performance.now();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  controls.addEventListener("start", () => (moved = true));
+  let flight: { satellite: number; from: Spherical; started: number } | undefined;
+  controls.addEventListener("start", () => {
+    moved = true;
+    flight = undefined;
+  });
 
   const restView = (): ScreenCircle => ({
     x: width / 2,
@@ -144,6 +154,22 @@ export function createScene(
   const shiftView = () => {
     if (inset === 0) camera.clearViewOffset();
     else camera.setViewOffset(width, height, 0, inset / 2, width, height);
+  };
+
+  const flyTowards = ({ satellite, from, started }: NonNullable<typeof flight>, now: number) => {
+    const moment = satellites.moment();
+    if (!moment || !positionAt(moment, satellite, point)) return;
+    // What's left beside or above the info panel on phones.
+    const clear = Math.min(width, height - insetTarget);
+    const halfView = Math.tan(MathUtils.degToRad(camera.fov / 2)) * (clear / height);
+    const velocity = velocityAt(moment, satellite, new Vector3());
+    const start = new Vector3().setFromSpherical(from);
+    // Worked out every frame, because the satellite keeps moving on the way.
+    const to = viewpointFor(point, velocity, start, halfView, distanceFor(clear * 0.4));
+    controls.maxDistance = Math.max(FARTHEST, to.radius);
+    const progress = reducedMotion.matches ? 1 : Math.min(1, (now - started) / FLIGHT_TIME);
+    camera.position.setFromSpherical(between(from, to, progress));
+    if (progress === 1) flight = undefined;
   };
 
   const viewProjection = new Matrix4();
@@ -191,6 +217,7 @@ export function createScene(
       // Slow down near the surface, where the same drag would otherwise fling you round the world.
       const closeness = MathUtils.clamp((camera.position.length() - 1) / 3, 0.08, 1);
       controls.rotateSpeed = closeness;
+      if (flight) flyTowards(flight, now);
       controls.update();
       applyInset(elapsed);
     }
@@ -233,6 +260,7 @@ export function createScene(
     else return;
     event.preventDefault();
     moved = true;
+    flight = undefined;
     camera.position.setFromSpherical(orbit.makeSafe());
   };
   canvas.addEventListener("keydown", onKeyDown);
@@ -258,6 +286,11 @@ export function createScene(
     showOrbit: (satellite) => {
       orbitLine.show(undefined);
       satellites.trackPath(satellite);
+    },
+    flyTo: (satellite) => {
+      moved = true;
+      const from = new Spherical().setFromVector3(camera.position);
+      flight = { satellite, from, started: performance.now() };
     },
     follow: (satellite, onMove) => {
       const follower = () => onMove(locate(satellite));
