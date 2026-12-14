@@ -12,6 +12,7 @@ export interface SceneHandle {
   setView: (view: ScreenCircle | undefined) => void;
   /** Where Earth sits once the page has loaded. */
   restView: () => ScreenCircle;
+  colorByOrbit: (colored: boolean) => void;
   earthReady: Promise<void>;
   satellitesReady: Promise<SatelliteInfo>;
   dispose: () => void;
@@ -153,6 +154,7 @@ export function createScene(canvas: HTMLCanvasElement, clock: Clock): SceneHandl
       }
     },
     restView,
+    colorByOrbit: satellites.setColored,
     earthReady: earth.ready,
     satellitesReady: satellites.ready,
     dispose: () => {

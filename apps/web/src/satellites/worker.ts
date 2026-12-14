@@ -1,5 +1,6 @@
 import type { SatRec } from "satellite.js";
 import { computeKeyframe, KEYFRAME_SECONDS } from "./keyframe";
+import { classifyOrbit } from "./orbitTypes";
 import { toSatrec, type Snapshot } from "./snapshot";
 
 /** Asks for the keyframe with this index, counted in keyframe lengths since 1970. */
@@ -8,7 +9,7 @@ export interface KeyframeRequest {
 }
 
 export type WorkerMessage =
-  | { type: "loaded"; count: number; fetchedAt: string }
+  | { type: "loaded"; fetchedAt: string; orbits: Uint8Array<ArrayBuffer> }
   | { type: "keyframe"; index: number; data: Float32Array<ArrayBuffer> }
   | { type: "failed"; reason: string };
 
@@ -20,7 +21,8 @@ async function load(): Promise<SatRec[]> {
   if (!response.ok) throw new Error(`Satellite data answered ${response.status}`);
   const snapshot = (await response.json()) as Snapshot;
   const satellites = snapshot.satellites.map(toSatrec);
-  send({ type: "loaded", count: satellites.length, fetchedAt: snapshot.fetchedAt });
+  const orbits = Uint8Array.from(snapshot.satellites, (row) => classifyOrbit(row[4], row[5]));
+  send({ type: "loaded", fetchedAt: snapshot.fetchedAt, orbits });
   return satellites;
 }
 

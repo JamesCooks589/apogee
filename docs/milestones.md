@@ -4,14 +4,14 @@ Apogee is one project, one domain and one page: the satellite globe and the Webb
 
 We work through one milestone at a time. Each ends with something that works, and later milestones can change as we learn.
 
-| #   | Milestone               | You end up with                                        | Status      |
-| --- | ----------------------- | ------------------------------------------------------ | ----------- |
-| 1   | Dots on a globe         | Real satellites moving around Earth, on your machine   | In progress |
-| 2   | Live and deployed       | The same globe on a public URL with self-updating data |             |
-| 3   | Explore satellites      | Search, filter, click, share. **Public v1**            |             |
-| 4   | Out to Webb             | The zoom from Earth to L2                              |             |
-| 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              |             |
-| 6   | Rich data and extras    | Photos, stories, more telescopes                       |             |
+| #   | Milestone               | You end up with                                        | Status |
+| --- | ----------------------- | ------------------------------------------------------ | ------ |
+| 1   | Dots on a globe         | Real satellites moving around Earth, on your machine   | Done   |
+| 2   | Live and deployed       | The same globe on a public URL with self-updating data |        |
+| 3   | Explore satellites      | Search, filter, click, share. **Public v1**            |        |
+| 4   | Out to Webb             | The zoom from Earth to L2                              |        |
+| 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              |        |
+| 6   | Rich data and extras    | Photos, stories, more telescopes                       |        |
 
 ## Decisions that apply throughout
 
@@ -41,7 +41,7 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Web Worker that calculates position and velocity once per simulated minute (SGP4 via satellite.js)
 - [x] Draw every satellite as one point cloud, moving smoothly between worker updates on the GPU
 - [x] Grey satellites
-- [ ] Toggle to colour by orbit type
+- [x] Toggle to colour by orbit type
 - [x] Orbit and zoom camera controls (drag, scroll, pinch and keyboard)
 - [x] Definition loader, first version, tied to real loading progress
 - [x] Check the ISS position against a public tracker (0.6 km apart on 14 Dec 2026)
