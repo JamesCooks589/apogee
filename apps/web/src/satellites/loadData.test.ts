@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { loadSnapshot } from "./loadSnapshot";
+import { loadSnapshot } from "./loadData";
 
 const snapshot = (fetchedAt: string) => ({ fetchedAt, satellites: [[25544]] });
 

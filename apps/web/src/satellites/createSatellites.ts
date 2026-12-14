@@ -17,8 +17,23 @@ export interface SatelliteInfo {
   count: number;
   /** How many satellites have each orbit type, in the order of orbitTypes. */
   orbitCounts: number[];
-  names: string[];
   fetchedAt: string;
+  details: (satellite: number) => SatelliteDetails;
+  /** The name of the satellite with this catalogue number, if it's here. */
+  nameOf: (noradId: number) => string | undefined;
+}
+
+export interface SatelliteDetails {
+  name: string;
+  noradId: number;
+  /** Orbits per day. */
+  meanMotion: number;
+  /** How stretched the orbit is. 0 is a circle. */
+  eccentricity: number;
+  /** Tilt to the equator, in degrees. */
+  inclination: number;
+  /** Index into orbitTypes. */
+  orbit: number;
 }
 
 export interface Satellites {
@@ -214,12 +229,25 @@ export function createSatellites(onPath: (points: Float32Array) => void): Satell
   const ready = new Promise<SatelliteInfo>((resolve, reject) => {
     worker.addEventListener("message", ({ data }: MessageEvent<WorkerMessage>) => {
       if (data.type === "loaded") {
-        const { orbits, names, fetchedAt } = data;
+        const { names, orbits, noradIds, shapes, fetchedAt } = data;
         geometry.setAttribute("orbit", new BufferAttribute(orbits, 1));
         const orbitCounts = orbitTypes.map(
           (_, type) => orbits.filter((orbit) => orbit === type).length,
         );
-        info = { count: orbits.length, orbitCounts, names, fetchedAt };
+        info = {
+          count: orbits.length,
+          orbitCounts,
+          fetchedAt,
+          details: (satellite) => ({
+            name: names[satellite]!,
+            noradId: noradIds[satellite]!,
+            meanMotion: shapes[satellite * 3]!,
+            eccentricity: shapes[satellite * 3 + 1]!,
+            inclination: shapes[satellite * 3 + 2]!,
+            orbit: orbits[satellite]!,
+          }),
+          nameOf: (noradId) => names[noradIds.indexOf(noradId)],
+        };
       }
       // Ignore an orbit that arrives after a different satellite was selected.
       if (data.type === "path" && data.satellite === tracked) {

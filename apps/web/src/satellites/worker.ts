@@ -2,7 +2,7 @@ import type { SatRec } from "satellite.js";
 import { computeKeyframe, KEYFRAME_SECONDS } from "./keyframe";
 import { computeOrbitPath, orbitPeriod } from "./orbitPath";
 import { classifyOrbit } from "./orbitTypes";
-import { loadSnapshot } from "./loadSnapshot";
+import { loadSnapshot } from "./loadData";
 import { toSatrec } from "./snapshot";
 
 export type WorkerRequest =
@@ -12,7 +12,16 @@ export type WorkerRequest =
   | { type: "path"; satellite: number; time: number };
 
 export type WorkerMessage =
-  | { type: "loaded"; fetchedAt: string; orbits: Uint8Array<ArrayBuffer>; names: string[] }
+  | {
+      type: "loaded";
+      fetchedAt: string;
+      names: string[];
+      /** Index into orbitTypes. */
+      orbits: Uint8Array<ArrayBuffer>;
+      noradIds: Int32Array<ArrayBuffer>;
+      /** Orbits per day, eccentricity and inclination in degrees, in turn for each satellite. */
+      shapes: Float64Array<ArrayBuffer>;
+    }
   | { type: "keyframe"; index: number; data: Float32Array<ArrayBuffer> }
   | {
       type: "path";
@@ -31,7 +40,11 @@ async function load(): Promise<SatRec[]> {
   const satellites = snapshot.satellites.map(toSatrec);
   const orbits = Uint8Array.from(snapshot.satellites, (row) => classifyOrbit(row[4], row[5]));
   const names = snapshot.satellites.map((row) => row[1]);
-  send({ type: "loaded", fetchedAt: snapshot.fetchedAt, orbits, names });
+  const noradIds = Int32Array.from(snapshot.satellites, (row) => row[0]);
+  const shapes = Float64Array.from(
+    snapshot.satellites.flatMap((row) => row.slice(4, 7) as number[]),
+  );
+  send({ type: "loaded", fetchedAt: snapshot.fetchedAt, names, orbits, noradIds, shapes });
   return satellites;
 }
 

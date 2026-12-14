@@ -39,6 +39,16 @@ export function positionAt({ from, to, progress: t }: Moment, index: number, out
   return true;
 }
 
+/** How fast and which way one satellite is moving along that curve, in Earth radii per keyframe. */
+export function velocityAt({ from, to, progress: t }: Moment, index: number, out: Vector3) {
+  const i = index * KEYFRAME_STRIDE;
+  const a = 6 * t * t - 6 * t;
+  const b = 3 * t * t - 4 * t + 1;
+  const d = 3 * t * t - 2 * t;
+  const along = (j: number) => a * (from[j]! - to[j]!) + b * from[j + 3]! + d * to[j + 3]!;
+  return out.set(along(i), along(i + 1), along(i + 2));
+}
+
 /** Whether Earth is between the camera and this point. */
 export function behindEarth(camera: Vector3, point: Vector3): boolean {
   const x = point.x - camera.x;
@@ -48,6 +58,12 @@ export function behindEarth(camera: Vector3, point: Vector3): boolean {
   if (along <= 0 || along >= 1) return false;
   return Math.hypot(camera.x + along * x, camera.y + along * y, camera.z + along * z) < 1;
 }
+
+/**
+ * Satellites this close together on screen, in pixels, are as good as in the same place. The first
+ * one wins, which for a space station is the station rather than the spacecraft docked to it.
+ */
+const SAME_PLACE = 1;
 
 /** The visible satellite closest to a spot on screen, or undefined if none is within reach. */
 export function pickSatellite(
@@ -60,7 +76,7 @@ export function pickSatellite(
   const m = viewProjection.elements;
   const count = moment.from.length / KEYFRAME_STRIDE;
   let best: number | undefined;
-  let bestDistance = area.reach * area.reach;
+  let bestDistance = area.reach + SAME_PLACE;
 
   for (let index = 0; index < count; index++) {
     if (!positionAt(moment, index, point)) continue;
@@ -69,8 +85,8 @@ export function pickSatellite(
     if (w <= 0) continue;
     const screenX = (((m[0]! * x + m[4]! * y + m[8]! * z + m[12]!) / w + 1) / 2) * area.width;
     const screenY = ((1 - (m[1]! * x + m[5]! * y + m[9]! * z + m[13]!) / w) / 2) * area.height;
-    const distance = (screenX - area.x) ** 2 + (screenY - area.y) ** 2;
-    if (distance >= bestDistance || behindEarth(camera, point)) continue;
+    const distance = Math.hypot(screenX - area.x, screenY - area.y);
+    if (distance > bestDistance - SAME_PLACE || behindEarth(camera, point)) continue;
     best = index;
     bestDistance = distance;
   }

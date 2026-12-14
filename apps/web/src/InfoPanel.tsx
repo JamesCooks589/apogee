@@ -1,0 +1,155 @@
+import { useEffect, useRef, useState } from "react";
+import type { CatalogEntry } from "./satellites/catalog";
+import type { SatelliteInfo } from "./satellites/createSatellites";
+import { orbitFacts } from "./satellites/orbitFacts";
+import { orbitTypes } from "./satellites/orbitTypes";
+import type { Telemetry } from "./satellites/telemetry";
+import type { SceneHandle } from "./scene/createScene";
+import "./InfoPanel.css";
+
+interface InfoPanelProps {
+  scene: SceneHandle;
+  satellites: SatelliteInfo;
+  selected: number;
+  /** Undefined while it loads. */
+  catalog: Map<number, CatalogEntry> | "failed" | undefined;
+  /** On phones only the top of the panel shows until it's expanded. */
+  expanded: boolean;
+  onExpand: (expanded: boolean) => void;
+  onClose: () => void;
+}
+
+const UPDATE_EVERY = 500;
+
+const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+
+const kilometres = (value: number) => `${whole.format(value)} km`;
+
+function duration(minutes: number): string {
+  // Round first, so 59.6 minutes past the hour doesn't become "60 min".
+  const total = Math.round(minutes);
+  if (total < 120) return `${total} min`;
+  if (total >= 48 * 60) return `${(total / 1440).toFixed(1)} days`;
+  return `${Math.floor(total / 60)} h ${total % 60} min`;
+}
+
+const degrees = (value: number, positive: string, negative: string) =>
+  `${Math.abs(value).toFixed(1)}° ${value < 0 ? negative : positive}`;
+
+function useTelemetry(scene: SceneHandle, satellite: number): Telemetry | undefined {
+  const [telemetry, setTelemetry] = useState(() => scene.measure(satellite));
+  useEffect(() => {
+    const timer = setInterval(() => setTelemetry(scene.measure(satellite)), UPDATE_EVERY);
+    return () => clearInterval(timer);
+  }, [scene, satellite]);
+  return telemetry;
+}
+
+/** Everything known about the selected satellite. Give it a key so it starts fresh for each one. */
+export function InfoPanel({
+  scene,
+  satellites,
+  selected,
+  catalog,
+  expanded,
+  onExpand,
+  onClose,
+}: InfoPanelProps) {
+  const ref = useRef<HTMLElement>(null);
+  const now = useTelemetry(scene, selected);
+  const { name, noradId, meanMotion, eccentricity, inclination, orbit } =
+    satellites.details(selected);
+  const { perigee, apogee, period } = orbitFacts(meanMotion, eccentricity);
+  const entry = catalog === "failed" ? undefined : catalog?.get(noradId);
+  const host = entry?.dockedTo && satellites.nameOf(entry.dockedTo);
+
+  // On phones the panel covers the bottom of the page, so the globe moves up out of its way.
+  useEffect(() => {
+    const panel = ref.current;
+    if (!panel) return;
+    const observer = new ResizeObserver(() => {
+      const acrossPage = panel.offsetWidth === document.documentElement.clientWidth;
+      scene.setBottomInset(acrossPage ? panel.offsetHeight : 0);
+    });
+    observer.observe(panel);
+    return () => {
+      observer.disconnect();
+      scene.setBottomInset(0);
+    };
+  }, [scene]);
+
+  return (
+    <section ref={ref} className={expanded ? "info expanded" : "info"} aria-labelledby="info-name">
+      <header>
+        <h2 id="info-name">{name}</h2>
+        <p>{orbitTypes[orbit]?.name} orbit</p>
+        <button type="button" className="close" aria-label="Close" onClick={onClose}>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <path d="M3 3l10 10M13 3L3 13" />
+          </svg>
+        </button>
+      </header>
+
+      <dl className="live">
+        <div>
+          <dt>Height</dt>
+          <dd>{now ? kilometres(now.height) : "–"}</dd>
+        </div>
+        <div>
+          <dt>Speed</dt>
+          <dd>{now ? `${whole.format(Math.round(now.speed / 10) * 10)} km/h` : "–"}</dd>
+        </div>
+      </dl>
+
+      <button
+        type="button"
+        className="more"
+        aria-expanded={expanded}
+        onClick={() => onExpand(!expanded)}
+      >
+        {expanded ? "Fewer details" : "Details"}
+      </button>
+
+      <dl className="facts">
+        <dt>Above</dt>
+        <dd>
+          {now
+            ? `${degrees(now.latitude, "N", "S")}, ${degrees(now.longitude, "E", "W")}`
+            : "Unknown"}
+        </dd>
+        <dt>Apogee</dt>
+        <dd>{kilometres(apogee)}</dd>
+        <dt>Perigee</dt>
+        <dd>{kilometres(perigee)}</dd>
+        <dt>One orbit</dt>
+        <dd>{duration(period)}</dd>
+        <dt>Tilt</dt>
+        <dd>{inclination.toFixed(1)}° to the equator</dd>
+      </dl>
+
+      {entry ? (
+        <dl className="facts">
+          <dt>Launched</dt>
+          <dd>{entry.launchDate ? dateFormat.format(Date.parse(entry.launchDate)) : "Unknown"}</dd>
+          <dt>From</dt>
+          <dd>{entry.launchSite ?? "Unknown"}</dd>
+          <dt>Owner</dt>
+          <dd>{entry.owner ?? "Unknown"}</dd>
+          <dt>Status</dt>
+          <dd>{host ? `Docked to ${host}` : (entry.status ?? "Unknown")}</dd>
+          <dt>NORAD no.</dt>
+          <dd>{noradId}</dd>
+        </dl>
+      ) : (
+        <p className="pending">
+          {catalog === undefined
+            ? "Loading launch details…"
+            : catalog === "failed"
+              ? "Launch details couldn’t load. Select another satellite to try again."
+              : "Launch details aren’t in the catalogue yet."}
+        </p>
+      )}
+    </section>
+  );
+}

@@ -1,17 +1,22 @@
-// Refreshes the copy of the orbits that is built into the site. The app uses it during development,
-// and as a fallback whenever the live orbits can't be reached.
+// Refreshes the copies of CelesTrak's data that are built into the site. The app uses them during
+// development, and as a fallback whenever the live copies can't be reached.
 // Usage: pnpm snapshot
 import { readFile, writeFile } from "node:fs/promises";
-import { downloadOrbits, packSnapshot, UPDATE_CYCLE } from "../apps/web/server/celestrak.ts";
+import { catalog, download, orbits } from "../apps/web/server/celestrak.ts";
 
-const OUTPUT = new URL("../apps/web/public/data/satellites.json", import.meta.url);
+const files = [
+  ["satellites.json", orbits],
+  ["catalog.json", catalog],
+];
 
-const current = JSON.parse(await readFile(OUTPUT, "utf8"));
-const age = Date.now() - Date.parse(current.fetchedAt);
-if (age < UPDATE_CYCLE) {
-  console.error(`The snapshot is ${Math.round(age / 60000)} min old. Wait until it's two hours.`);
-  process.exit(1);
+for (const [name, source] of files) {
+  const path = new URL(`../apps/web/public/data/${name}`, import.meta.url);
+  const { fetchedAt } = JSON.parse(await readFile(path, "utf8"));
+  const hours = (Date.now() - Date.parse(fetchedAt)) / 3_600_000;
+  if (hours * 3_600_000 < source.minAge) {
+    console.log(`Skipped ${name}: it's only ${hours.toFixed(1)} hours old.`);
+    continue;
+  }
+  await writeFile(path, source.pack(await download(source), new Date()));
+  console.log(`Saved ${name}.`);
 }
-
-await writeFile(OUTPUT, packSnapshot(await downloadOrbits(), new Date()));
-console.log("Saved.");
