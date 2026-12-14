@@ -1,7 +1,8 @@
 import type { SatRec } from "satellite.js";
 import { computeKeyframe, KEYFRAME_SECONDS } from "./keyframe";
 import { classifyOrbit } from "./orbitTypes";
-import { toSatrec, type Snapshot } from "./snapshot";
+import { loadSnapshot } from "./loadSnapshot";
+import { toSatrec } from "./snapshot";
 
 /** Asks for the keyframe with this index, counted in keyframe lengths since 1970. */
 export interface KeyframeRequest {
@@ -17,9 +18,7 @@ const send = (message: WorkerMessage, transfer: Transferable[] = []) =>
   self.postMessage(message, { transfer });
 
 async function load(): Promise<SatRec[]> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/satellites.json`);
-  if (!response.ok) throw new Error(`Satellite data answered ${response.status}`);
-  const snapshot = (await response.json()) as Snapshot;
+  const snapshot = await loadSnapshot(import.meta.env.BASE_URL);
   const satellites = snapshot.satellites.map(toSatrec);
   const orbits = Uint8Array.from(snapshot.satellites, (row) => classifyOrbit(row[4], row[5]));
   send({ type: "loaded", fetchedAt: snapshot.fetchedAt, orbits });

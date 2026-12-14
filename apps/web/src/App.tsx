@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
+import { Caption } from "./Caption";
 import { OrbitKey } from "./OrbitKey";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock } from "./scene/clock";
@@ -38,8 +39,6 @@ function speedFromUrl(): number {
   const speed = Number(new URLSearchParams(window.location.search).get("speed"));
   return speed > 0 ? Math.min(speed, 1000) : 1;
 }
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
 export function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -136,10 +135,7 @@ export function App() {
             colored={colored}
             onToggle={() => setColored(!colored)}
           />
-          <p className="caption">
-            <span>{satellites.count.toLocaleString("en")} active satellites</span>
-            <span>Orbits from CelesTrak, {dateFormat.format(new Date(satellites.fetchedAt))}</span>
-          </p>
+          <Caption satellites={satellites} />
         </>
       )}
       {!loading && (satellites === "failed" || earth === "failed") && (

@@ -95,6 +95,10 @@ button:focus-visible {
   bottom: 16px;
 }
 
+.stale {
+  color: var(--text);
+}
+
 .notice {
   top: 16px;
   color: var(--text);
