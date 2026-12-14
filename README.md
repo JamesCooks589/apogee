@@ -9,7 +9,7 @@
 
 A live 3D globe of every active satellite, with one continuous zoom from low Earth orbit out to the James Webb Space Telescope, 1.5 million km away.
 
-**Status:** early days. The project is set up and the globe is a placeholder. See the [milestones](docs/milestones.md) for what's planned and what's next.
+**Status:** early days. Every active satellite moves in its real position around a placeholder Earth. See the [milestones](docs/milestones.md) for what's planned and what's next.
 
 ## Running it
 
@@ -20,8 +20,10 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm check` runs everything CI does: formatting, lint, types and build.
+`pnpm check` runs everything CI does: formatting, lint, types, tests and build.
+
+Real satellites barely seem to move at this scale. Add `?speed=100` to the address to run time 100 times faster.
 
 ## Built with
 
-TypeScript, React, Three.js and Vite.
+TypeScript, React, Three.js, satellite.js and Vite. Orbits come from [CelesTrak](https://celestrak.org).

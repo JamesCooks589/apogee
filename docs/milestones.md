@@ -36,14 +36,16 @@ We work through one milestone at a time. Each ends with something that works, an
 Runs locally from one saved data file, so there is no backend yet.
 
 - [x] Set up the repo: pnpm, TypeScript, Vite, React, Three.js, linting and CI
-- [ ] Save one CelesTrak snapshot of active satellites (OMM JSON) to develop against
+- [x] Save one CelesTrak snapshot of active satellites (OMM JSON) to develop against (`pnpm snapshot`)
 - [ ] Earth with day/night line, atmosphere glow and stars
-- [ ] Web Worker that calculates position and velocity about once a second (SGP4 via satellite.js)
-- [ ] Draw every satellite as one point cloud, moving smoothly between worker updates on the GPU
-- [ ] Grey satellites, with a toggle to colour by orbit type
-- [ ] Orbit and zoom camera controls
+- [x] Web Worker that calculates position and velocity once per simulated minute (SGP4 via satellite.js)
+- [x] Draw every satellite as one point cloud, moving smoothly between worker updates on the GPU
+- [x] Grey satellites
+- [ ] Toggle to colour by orbit type
+- [x] Orbit and zoom camera controls (drag, scroll, pinch and keyboard)
 - [x] Definition loader, first version, tied to real loading progress
-- [ ] Check the ISS position against a public tracker
+- [x] Check the ISS position against a public tracker (0.6 km apart on 14 Dec 2026)
+- [ ] Check the frame rate on a real phone
 
 **Done when:** every satellite in the snapshot moves smoothly at 60 fps on a laptop and at least 30 fps on a phone, and the ISS is in the right place.
 

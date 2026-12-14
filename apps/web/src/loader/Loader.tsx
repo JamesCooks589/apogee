@@ -150,8 +150,8 @@ export function Loader(props: LoaderProps) {
       <svg className="orbit" viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
         <defs>
           <radialGradient id="loader-earth" cx="0.2" cy="0.35" r="0.75">
-            <stop offset="0" stopColor="#8b8e94" />
-            <stop offset="0.6" stopColor="#66696e" />
+            <stop offset="0" stopColor="#55585d" />
+            <stop offset="0.6" stopColor="#3f4145" />
             <stop offset="1" stopColor="#000" />
           </radialGradient>
         </defs>
