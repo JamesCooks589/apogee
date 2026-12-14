@@ -9,6 +9,7 @@ import {
   ShaderMaterial,
 } from "three";
 import { KEYFRAME_SECONDS, KEYFRAME_STRIDE } from "./keyframe";
+import type { Track } from "../scene/createGroundTrack";
 import { orbitTypes } from "./orbitTypes";
 import type { Moment } from "./pick";
 import { createSearch, type SearchResult } from "./search";
@@ -130,14 +131,17 @@ const fragmentShader = /* glsl */ `
 /** Groups smaller than this get bigger dots, so they aren't lost against Earth. */
 const SMALL_GROUP = 1000;
 
-/** Orbits slowly turn, so a path is redrawn once the satellite is this share of the way round it. */
+/**
+ * Orbits slowly turn, so a path is redrawn once the satellite is this share of the way round it. The
+ * same goes for the span of its ground track. Must be less than TRACK_MARGIN.
+ */
 const PATH_REFRESH = 1 / 8;
 
 /**
  * Every satellite as one point cloud, with the orbit maths done in a worker. onPath gets the orbit of
- * the satellite given to trackPath, as x, y, z points.
+ * the satellite given to trackPath, as x, y, z points, and its ground track.
  */
-export function createSatellites(onPath: (points: Float32Array) => void): Satellites {
+export function createSatellites(onPath: (points: Float32Array, track: Track) => void): Satellites {
   const geometry = new BufferGeometry();
   geometry.setDrawRange(0, 0);
 
@@ -282,8 +286,8 @@ export function createSatellites(onPath: (points: Float32Array) => void): Satell
       if (data.type === "path" && data.satellite === tracked) {
         pathRequested = false;
         pathTime = data.time;
-        pathExpires = data.period * PATH_REFRESH;
-        onPath(data.points);
+        pathExpires = Math.min(data.period, data.span) * PATH_REFRESH;
+        onPath(data.points, { points: data.track, time: data.time, span: data.span });
       }
       if (data.type === "failed") reject(new Error(data.reason));
       if (data.type === "keyframe") {

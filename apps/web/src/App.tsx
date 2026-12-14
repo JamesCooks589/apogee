@@ -278,7 +278,7 @@ export function App() {
             }}
           />
           <Search satellites={info} onChoose={goTo} />
-          <Caption satellites={info} shown={filter?.count} hint={selected === undefined} />
+          <Caption satellites={info} shown={filter?.count} selected={selected !== undefined} />
         </>
       )}
       {!loading && tooFar && missing === undefined && (

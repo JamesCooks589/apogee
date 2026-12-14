@@ -109,6 +109,13 @@ button:focus-visible {
   bottom: 16px;
 }
 
+/* Wrap rather than run under the time controls beside it. */
+@media (min-width: 1081px) {
+  .caption {
+    max-width: calc(100vw - 450px);
+  }
+}
+
 .stale {
   color: var(--text);
 }
