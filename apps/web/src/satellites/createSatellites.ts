@@ -20,8 +20,8 @@ export interface SatelliteInfo {
   orbitCounts: number[];
   fetchedAt: string;
   details: (satellite: number) => SatelliteDetails;
-  /** The name of the satellite with this catalogue number, if it's here. */
-  nameOf: (noradId: number) => string | undefined;
+  /** The satellite with this catalogue number, if it's here. */
+  find: (noradId: number) => number | undefined;
   search: (text: string) => SearchResult;
 }
 
@@ -248,7 +248,10 @@ export function createSatellites(onPath: (points: Float32Array) => void): Satell
             inclination: shapes[satellite * 3 + 2]!,
             orbit: orbits[satellite]!,
           }),
-          nameOf: (noradId) => names[noradIds.indexOf(noradId)],
+          find: (noradId) => {
+            const satellite = noradIds.indexOf(noradId);
+            return satellite === -1 ? undefined : satellite;
+          },
           search: createSearch(names, noradIds),
         };
       }
