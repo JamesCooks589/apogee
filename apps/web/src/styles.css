@@ -1,6 +1,20 @@
+@import "@fontsource-variable/stix-two-text/wght.css";
+@import "@fontsource-variable/archivo/wdth.css";
+
 :root {
   color-scheme: dark;
-  --space: #08090a;
+
+  /* Cool greys on near-black, with one accent: the orange of launch suits. */
+  --space: #090a0b;
+  --text: #e4e7e9;
+  --text-quiet: #8e959b;
+  --line: #2d3236;
+  --line-bright: #98a0a6;
+  --accent: #ff6a2b;
+
+  --font: "Archivo Variable", "Arial Black", sans-serif;
+  /* Archivo is missing some phonetic letters. */
+  --font-phonetic: "STIX Two Text Variable", serif;
 }
 
 * {
@@ -12,10 +26,36 @@ body {
   background: var(--space);
 }
 
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--space);
+  color: var(--text);
+  font: 500 15px/1 var(--font);
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--text-quiet);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .scene {
   display: block;
   width: 100vw;
+  height: 100vh;
   height: 100dvh;
+  opacity: 0;
+}
+
+.scene[data-ready] {
+  opacity: 1;
 }
 
 .visually-hidden {
