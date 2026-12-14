@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { nicknameOf, purposeByName } from "./satellites/about";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { orbitTypes } from "./satellites/orbitTypes";
-import { nicknameOf } from "./satellites/search";
 import "./Search.css";
 
 interface SearchProps {
@@ -103,7 +103,9 @@ export function Search({ satellites, onChoose }: SearchProps) {
                 >
                   <span className="result-name">{name}</span>
                   <span className="result-hint">
-                    {nicknameOf(noradId) ?? `${orbitTypes[orbit]?.name} orbit`}
+                    {nicknameOf(noradId) ??
+                      purposeByName(noradId, name) ??
+                      `${orbitTypes[orbit]?.name} orbit`}
                   </span>
                 </li>
               );

@@ -1,15 +1,4 @@
-/** What people call satellites whose catalogue name doesn't say. Keyed by catalogue number. */
-const nicknames: Record<number, string> = {
-  20580: "Hubble Space Telescope",
-  25544: "International Space Station",
-  25867: "Chandra X-ray Observatory",
-  33053: "Fermi Gamma-ray Space Telescope",
-  48274: "Tiangong space station",
-};
-
-export function nicknameOf(noradId: number): string | undefined {
-  return nicknames[noradId];
-}
+import { nicknameOf } from "./about";
 
 export interface SearchResult {
   /** The best matches, best first. */
@@ -42,7 +31,7 @@ export function createSearch(names: string[], noradIds: ArrayLike<number>) {
   const entries = names.map((name, satellite) => {
     const id = noradIds[satellite]!;
     // CelesTrak lists GPS satellites by their older name.
-    const also = nicknames[id] ?? (name.startsWith("NAVSTAR") ? `GPS ${name}` : undefined);
+    const also = nicknameOf(id) ?? (name.startsWith("NAVSTAR") ? `GPS ${name}` : undefined);
     return { id: String(id), name: simplify(name), also: also && simplify(also) };
   });
 

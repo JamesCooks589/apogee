@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { describe, nicknameOf } from "./satellites/about";
 import type { CatalogEntry } from "./satellites/catalog";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { orbitFacts } from "./satellites/orbitFacts";
 import { orbitTypes } from "./satellites/orbitTypes";
-import { nicknameOf } from "./satellites/search";
 import type { Telemetry } from "./satellites/telemetry";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
@@ -30,6 +30,11 @@ const CONTROLS_HEIGHT = 112;
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+
+/** These stand for a whole station, but the catalogue only weighs their first module. */
+const STATIONS = new Set([25544, 48274]);
+
+const weight = new Intl.NumberFormat("en", { maximumSignificantDigits: 3 });
 
 const kilometres = (value: number) => `${whole.format(value)} km`;
 
@@ -71,6 +76,8 @@ export function InfoPanel({
   const { perigee, apogee, period } = orbitFacts(meanMotion, eccentricity);
   const entry = catalog === "failed" ? undefined : catalog?.get(noradId);
   const nickname = nicknameOf(noradId);
+  const about = describe(noradId, name, entry);
+  const orbitName = `${orbitTypes[orbit]?.name} orbit`;
   const host = entry?.dockedTo ? satellites.find(entry.dockedTo) : undefined;
 
   // On phones the panel covers the bottom of the page, so the globe moves up out of its way.
@@ -94,13 +101,19 @@ export function InfoPanel({
       <header>
         <h2 id="info-name">{name}</h2>
         {nickname && <p className="nickname">{nickname}</p>}
-        <p>{orbitTypes[orbit]?.name} orbit</p>
+        <p>{about ? `${about.purpose}, ${orbitName.toLowerCase()}` : orbitName}</p>
         <button type="button" className="close" aria-label="Close" onClick={onClose}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
             <path d="M3 3l10 10M13 3L3 13" />
           </svg>
         </button>
       </header>
+
+      {about ? (
+        <p className="about">{about.text}</p>
+      ) : (
+        entry && <p className="about">The catalogues don’t say what this one is for.</p>
+      )}
 
       <dl className="live">
         <div>
@@ -148,8 +161,30 @@ export function InfoPanel({
           <dd>{entry.launchDate ? dateFormat.format(Date.parse(entry.launchDate)) : "Unknown"}</dd>
           <dt>From</dt>
           <dd>{entry.launchSite ?? "Unknown"}</dd>
-          <dt>Owner</dt>
-          <dd>{entry.owner ?? "Unknown"}</dd>
+          {entry.operator && (
+            <>
+              <dt>Run by</dt>
+              <dd>{entry.operator}</dd>
+            </>
+          )}
+          {entry.country && (
+            <>
+              <dt>Country</dt>
+              <dd>{entry.country}</dd>
+            </>
+          )}
+          {entry.maker && (
+            <>
+              <dt>Built by</dt>
+              <dd>{entry.maker}</dd>
+            </>
+          )}
+          {entry.mass && !STATIONS.has(noradId) && (
+            <>
+              <dt>Weight</dt>
+              <dd>About {weight.format(entry.mass)} kg</dd>
+            </>
+          )}
           <dt>Status</dt>
           <dd>
             {host === undefined
@@ -168,6 +203,10 @@ export function InfoPanel({
               : "Launch details aren’t in the catalogue yet."}
         </p>
       )}
+      <p className="sources">
+        Details from <a href="https://celestrak.org">CelesTrak</a> and Jonathan McDowell’s{" "}
+        <a href="https://planet4589.org/space/gcat">GCAT</a> (CC BY 4.0)
+      </p>
     </section>
   );
 }
