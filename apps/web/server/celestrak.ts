@@ -1,6 +1,8 @@
+import { ACTIVE_URL, ORGS_URL, readGcat } from "./gcat.js";
+
 /**
- * Downloads from CelesTrak, packed into the formats the app reads. Used by the scheduled jobs and by
- * `pnpm snapshot`.
+ * Downloads packed into the formats the app reads, mostly from CelesTrak. Used by the scheduled
+ * jobs and by `pnpm snapshot`.
  *
  * CelesTrak's usage policy (https://celestrak.org/usage-policy.php) asks for CSV, at most one
  * download per update, and no repeat requests after an error. Breaking it gets us blocked.
@@ -12,33 +14,42 @@ const HOUR = 60 * 60 * 1000;
 const FEWEST_EXPECTED = 10_000;
 
 export interface Source {
-  url: string;
   /** Don't download again until the last copy is at least this old, in milliseconds. */
   minAge: number;
-  /** Turns CelesTrak's CSV into the app's JSON, or throws if it doesn't look right. */
-  pack: (csv: string, fetchedAt: Date, fewest?: number) => string;
+  /** Downloads everything and turns it into the app's JSON, or throws if it doesn't look right. */
+  build: () => Promise<string>;
 }
 
 /** Every active satellite's orbit. CelesTrak checks for new ones every two hours. */
 export const orbits: Source = {
-  url: "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv",
   minAge: 2 * HOUR,
-  pack: packOrbits,
+  build: async () => {
+    const csv = await download(
+      "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FORMAT=csv",
+    );
+    return packOrbits(csv, new Date());
+  },
 };
 
-/** Who owns each active satellite, and when and where it was launched. Updated daily. */
+/** What each active satellite is for, who runs it, and its launch. The sources change daily. */
 export const catalog: Source = {
-  url: "https://celestrak.org/satcat/records.php?GROUP=active&FORMAT=CSV",
   minAge: 20 * HOUR,
-  pack: packCatalog,
+  build: async () => {
+    const [csv, active, orgs] = await Promise.all([
+      download("https://celestrak.org/satcat/records.php?GROUP=active&FORMAT=CSV"),
+      download(ACTIVE_URL),
+      download(ORGS_URL),
+    ]);
+    return packCatalog(csv, active, orgs, new Date());
+  },
 };
 
 /** One request, with no retries or redirects. Anything but a clean answer is an error. */
-export async function download({ url }: Source): Promise<string> {
+async function download(url: string): Promise<string> {
   const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(45_000) });
   const body = await response.text();
   if (response.status !== 200) {
-    throw new Error(`CelesTrak answered ${response.status}: ${body.slice(0, 300)}`);
+    throw new Error(`${url} answered ${response.status}: ${body.slice(0, 300)}`);
   }
   return body;
 }
@@ -96,7 +107,8 @@ const ORBIT_FIELDS = [
 ];
 const ORBIT_TEXT = new Set(["OBJECT_NAME", "OBJECT_ID", "EPOCH"]);
 
-function packOrbits(csv: string, fetchedAt: Date, fewest = FEWEST_EXPECTED): string {
+/** Turns CelesTrak's orbits into the app's JSON, or throws if they don't look right. */
+export function packOrbits(csv: string, fetchedAt: Date, fewest = FEWEST_EXPECTED): string {
   const rows = readColumns(csv, ORBIT_FIELDS, fewest).map((row) =>
     row.map((cell, column) => {
       if (!ORBIT_TEXT.has(ORBIT_FIELDS[column]!)) return toNumber(cell, row);
@@ -118,11 +130,31 @@ const CATALOG_FIELDS = [
   "ORBIT_CENTER",
 ];
 
-/** Gaps are fine here: the app leaves out what isn't known. */
-function packCatalog(csv: string, fetchedAt: Date, fewest = FEWEST_EXPECTED): string {
-  const rows = readColumns(csv, CATALOG_FIELDS, fewest).map((row) => [
-    toNumber(row[0]!, row),
-    ...row.slice(1),
-  ]);
-  return toJson(fetchedAt, CATALOG_FIELDS, rows);
+/** Added after those, from GCAT. */
+const GCAT_FIELDS = ["OPERATOR", "MAKER", "MASS_KG", "CATEGORY", "CLASS"];
+
+/** Adds GCAT's details to CelesTrak's. Gaps are fine: the app leaves out what isn't known. */
+export function packCatalog(
+  csv: string,
+  active: string,
+  orgs: string,
+  fetchedAt: Date,
+  fewest = FEWEST_EXPECTED,
+): string {
+  const details = readGcat(active, orgs);
+  if (details.size < fewest) throw new Error(`Only ${details.size} satellites in GCAT`);
+  const rows = readColumns(csv, CATALOG_FIELDS, fewest).map((row) => {
+    const id = toNumber(row[0]!, row);
+    const more = details.get(id);
+    return [
+      id,
+      ...row.slice(1),
+      more?.operator ?? "",
+      more?.maker ?? "",
+      more?.mass ?? 0,
+      more?.category ?? "",
+      more?.operatorClass ?? "",
+    ];
+  });
+  return toJson(fetchedAt, [...CATALOG_FIELDS, ...GCAT_FIELDS], rows);
 }

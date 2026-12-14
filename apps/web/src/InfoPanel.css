@@ -42,6 +42,22 @@
   color: var(--text);
 }
 
+.info .about {
+  margin: 12px 0 0;
+  text-wrap: pretty;
+}
+
+.info .sources {
+  order: 2;
+  margin: 14px 0 0;
+  color: var(--text-quiet);
+  font-size: 12px;
+}
+
+.info .sources a {
+  color: inherit;
+}
+
 .info dl,
 .info dd {
   margin: 0;
@@ -150,7 +166,7 @@
     display: block;
   }
 
-  .info:not(.expanded) :is(.facts, .pending) {
+  .info:not(.expanded) :is(.facts, .pending, .sources) {
     display: none;
   }
 

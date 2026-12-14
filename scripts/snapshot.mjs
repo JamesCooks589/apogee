@@ -1,8 +1,20 @@
-// Refreshes the copies of CelesTrak's data that are built into the site. The app uses them during
+// Refreshes the copies of the satellite data that are built into the site. The app uses them during
 // development, and as a fallback whenever the live copies can't be reached.
 // Usage: pnpm snapshot
 import { readFile, writeFile } from "node:fs/promises";
-import { catalog, download, orbits } from "../apps/web/server/celestrak.ts";
+import { registerHooks } from "node:module";
+
+// The server's files import each other as .js, which Vercel needs, but here they're still .ts.
+registerHooks({
+  resolve: (specifier, context, next) =>
+    next(
+      context.parentURL?.includes("/apps/web/server/")
+        ? specifier.replace(/^(\..*)\.js$/, "$1.ts")
+        : specifier,
+      context,
+    ),
+});
+const { catalog, orbits } = await import("../apps/web/server/celestrak.ts");
 
 const files = [
   ["satellites.json", orbits],
@@ -17,6 +29,6 @@ for (const [name, source] of files) {
     console.log(`Skipped ${name}: it's only ${hours.toFixed(1)} hours old.`);
     continue;
   }
-  await writeFile(path, source.pack(await download(source), new Date()));
+  await writeFile(path, await source.build());
   console.log(`Saved ${name}.`);
 }

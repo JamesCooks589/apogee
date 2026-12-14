@@ -68,7 +68,8 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Daily catalogue (SATCAT) job for launch date, site, owner and status. Type and size were dropped: almost every entry is just "payload", and size is blank for 95% of them
 - [x] Info panel: live height and speed, orbit facts and launch details
 - [x] Search by name, everyday name ("Hubble") or NORAD number, with fly-to
-- [ ] Filters by group
+- [x] What each satellite is for, in plain English, plus who runs it, who built it and its weight (from GCAT). Moved up from milestone 6
+- [ ] Filters by purpose
 - [x] Time controls: pause, x10, x100, go to a date and back to now. Dates stop 30 days either side, because low orbits can't be predicted well beyond that
 - [x] Share links (`?sat=25544`)
 - [ ] Preview image for when a link is posted in a chat or on social media
@@ -120,8 +121,7 @@ STScI's schedule lists target name, instrument and start time but no sky coordin
 
 A menu rather than a fixed list. Pick what's worth it after milestone 5.
 
-- [ ] Constellation info (Starlink, OneWeb, GPS)
-- [ ] Notable satellites: description, photo, rocket and mission from Wikidata, Wikipedia and Launch Library
+- [ ] Notable satellites: photo, rocket and mission from Wikidata, Wikipedia and Launch Library
 - [ ] More detailed models (Hubble, ISS) and simple shapes for nearby satellites
 - [ ] Observatories mode: all telescopes and their targets, as a mode on the same page
 - [ ] "Over me": what's above you, and the next visible ISS pass

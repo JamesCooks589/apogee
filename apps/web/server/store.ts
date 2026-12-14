@@ -1,5 +1,5 @@
 import { get, put } from "@vercel/blob";
-import { download, type Source } from "./celestrak.js";
+import type { Source } from "./celestrak.js";
 
 /** The files we keep in Vercel's storage. */
 type SavedFile = "orbits.json" | "catalog.json";
@@ -25,7 +25,7 @@ export async function refresh(file: SavedFile, source: Source) {
     return;
   }
 
-  const json = source.pack(await download(source), new Date());
+  const json = await source.build();
   await put(file, json, {
     access: "private",
     allowOverwrite: true,

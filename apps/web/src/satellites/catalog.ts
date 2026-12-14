@@ -6,6 +6,11 @@ export type CatalogRow = [
   owner: string,
   status: string,
   orbitCenter: string,
+  operator: string,
+  maker: string,
+  mass: number,
+  category: string,
+  operatorClass: string,
 ];
 
 export interface CatalogFile {
@@ -17,7 +22,16 @@ export interface CatalogEntry {
   /** Such as 2024-03-14. */
   launchDate: string | undefined;
   launchSite: string | undefined;
-  owner: string | undefined;
+  /** The country it belongs to. Missing when the catalogue names a company instead. */
+  country: string | undefined;
+  operator: string | undefined;
+  maker: string | undefined;
+  /** At launch, in kilograms. */
+  mass: number | undefined;
+  /** What it's for, as one or two of the codes in about.ts. */
+  categories: string[];
+  /** A for amateur, B for business, C for civil and D for defence. */
+  operatorClass: string;
   status: string | undefined;
   /** The catalogue number of the spacecraft this one is docked to. */
   dockedTo: number | undefined;
@@ -206,6 +220,13 @@ const owners: Record<string, string> = {
   ZWE: "Zimbabwe",
 };
 
+/** Owners in that list that aren't countries. */
+const organisations = new Set(
+  "AB ABS AC ESA ESRO EUME EUTE GLOB IM IRID ISRO ISS ITSO NATO NICO O3B ORB RASC SEAL SES TBD".split(
+    " ",
+  ),
+);
+
 const statuses: Record<string, string> = {
   "+": "Operational",
   "-": "Not operational",
@@ -221,17 +242,25 @@ function nameFor(names: Record<string, string>, code: string): string | undefine
   return names[code] ?? (code === "UNK" || code === "?" ? undefined : code || undefined);
 }
 
+function readRow(row: CatalogRow): CatalogEntry {
+  const [, launchDate, site, owner, status, center, operator, maker, mass, category, kind] = row;
+  const ownerName = nameFor(owners, owner);
+  const isCountry = !organisations.has(owner);
+  return {
+    launchDate: launchDate || undefined,
+    launchSite: nameFor(launchSites, site),
+    country: isCountry ? ownerName : undefined,
+    // The space station is shared, whoever runs the module in question.
+    operator: owner === "ISS" ? ownerName : operator || (isCountry ? undefined : ownerName),
+    maker: maker || undefined,
+    mass: mass || undefined,
+    categories: category ? category.split("/") : [],
+    operatorClass: kind,
+    status: nameFor(statuses, status),
+    dockedTo: /^\d+$/.test(center) ? Number(center) : undefined,
+  };
+}
+
 export function readCatalog({ satellites }: CatalogFile): Map<number, CatalogEntry> {
-  return new Map(
-    satellites.map(([id, launchDate, site, owner, status, center]) => [
-      id,
-      {
-        launchDate: launchDate || undefined,
-        launchSite: nameFor(launchSites, site),
-        owner: nameFor(owners, owner),
-        status: nameFor(statuses, status),
-        dockedTo: /^\d+$/.test(center) ? Number(center) : undefined,
-      },
-    ]),
-  );
+  return new Map(satellites.map((row) => [row[0], readRow(row)]));
 }
