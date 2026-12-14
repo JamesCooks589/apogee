@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
 import { Caption } from "./Caption";
 import { InfoPanel } from "./InfoPanel";
+import { linkTo, satelliteInLink } from "./link";
 import { Marker } from "./Marker";
 import { OrbitKey } from "./OrbitKey";
 import { Search } from "./Search";
@@ -59,8 +60,13 @@ export function App() {
   const [catalog, setCatalog] = useState<Map<number, CatalogEntry> | "failed">();
   const [expanded, setExpanded] = useState(false);
   const catalogRequested = useRef(false);
+  // The satellite this page was opened on, and the same number if it turns out not to exist.
+  const [linkedId] = useState(() => satelliteInLink(window.location.href));
+  const [missing, setMissing] = useState<number>();
   const [loading, setLoading] = useState(true);
   const [pace] = useState(() => (hasVisited() ? RETURN_VISIT : FIRST_VISIT));
+
+  const info = satellites === "failed" ? undefined : satellites;
 
   useEffect(() => {
     let cancelled = false;
@@ -134,13 +140,29 @@ export function App() {
     );
   }, [selected]);
 
-  const onDone = useCallback(() => {
+  // Keeps the address pointing at what's selected, so it can be copied or bookmarked.
+  useEffect(() => {
+    if (loading) return;
+    const details = selected === undefined ? undefined : info?.details(selected);
+    const href = linkTo(window.location.href, details?.noradId);
+    if (href !== window.location.href) window.history.replaceState(null, "", href);
+    document.title = details ? `${details.name} · Apogee` : "Apogee";
+  }, [loading, selected, info]);
+
+  const goTo = (satellite: number) => {
+    setSelected(satellite);
+    scene?.flyTo(satellite);
+  };
+
+  const onDone = () => {
     markVisited();
     setLoading(false);
-  }, []);
+    const linked = linkedId === undefined ? undefined : info?.find(linkedId);
+    if (linked !== undefined) goTo(linked);
+    else if (info) setMissing(linkedId);
+  };
 
   const steps = [fontReady, scene !== undefined, earth !== undefined, satellites !== undefined];
-  const info = satellites === "failed" ? undefined : satellites;
   const selectedName = selected === undefined ? undefined : info?.details(selected).name;
   const loaded = steps.filter(Boolean).length / steps.length;
 
@@ -196,15 +218,15 @@ export function App() {
             colored={colored}
             onToggle={() => setColored(!colored)}
           />
-          <Search
-            satellites={info}
-            onChoose={(satellite) => {
-              setSelected(satellite);
-              scene?.flyTo(satellite);
-            }}
-          />
+          <Search satellites={info} onChoose={goTo} />
           <Caption satellites={info} hint={selected === undefined} />
         </>
+      )}
+      {!loading && missing !== undefined && selected === undefined && (
+        <p className="notice" role="alert">
+          Satellite {missing} isn’t on the active list. It may have stopped working, come down or
+          have no public orbit.
+        </p>
       )}
       {!loading && (satellites === "failed" || earth === "failed") && (
         <p className="notice" role="alert">

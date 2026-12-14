@@ -24,6 +24,8 @@
 body {
   margin: 0;
   background: var(--space);
+  /* Phones flash their own blue over anything tapped. Buttons have their own pressed look. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 button {
@@ -39,6 +41,10 @@ button {
 
 button:hover {
   border-color: var(--text-quiet);
+}
+
+button:active {
+  background: var(--line);
 }
 
 button[aria-pressed="true"] {
@@ -107,8 +113,9 @@ button:focus-visible {
   color: var(--text);
 }
 
+/* Above the caption. */
 .notice {
-  top: 16px;
+  bottom: 76px;
   color: var(--text);
 }
 

@@ -70,7 +70,8 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Search by name, everyday name ("Hubble") or NORAD number, with fly-to
 - [ ] Filters by group
 - [ ] Time controls: pause, x10, x100, back to now
-- [ ] Share links (`?sat=25544`)
+- [x] Share links (`?sat=25544`)
+- [ ] Preview image for when a link is posted in a chat or on social media
 - [ ] Design pass, including mobile and reduced motion
 - [ ] About/credits note, README and portfolio card
 

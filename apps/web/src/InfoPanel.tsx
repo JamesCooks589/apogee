@@ -6,6 +6,7 @@ import { orbitTypes } from "./satellites/orbitTypes";
 import { nicknameOf } from "./satellites/search";
 import type { Telemetry } from "./satellites/telemetry";
 import type { SceneHandle } from "./scene/createScene";
+import { ShareButton } from "./ShareButton";
 import "./InfoPanel.css";
 
 interface InfoPanelProps {
@@ -64,7 +65,7 @@ export function InfoPanel({
   const { perigee, apogee, period } = orbitFacts(meanMotion, eccentricity);
   const entry = catalog === "failed" ? undefined : catalog?.get(noradId);
   const nickname = nicknameOf(noradId);
-  const host = entry?.dockedTo && satellites.nameOf(entry.dockedTo);
+  const host = entry?.dockedTo ? satellites.find(entry.dockedTo) : undefined;
 
   // On phones the panel covers the bottom of the page, so the globe moves up out of its way.
   useEffect(() => {
@@ -105,14 +106,17 @@ export function InfoPanel({
         </div>
       </dl>
 
-      <button
-        type="button"
-        className="more"
-        aria-expanded={expanded}
-        onClick={() => onExpand(!expanded)}
-      >
-        {expanded ? "Fewer details" : "Details"}
-      </button>
+      <div className="actions">
+        <button
+          type="button"
+          className="more"
+          aria-expanded={expanded}
+          onClick={() => onExpand(!expanded)}
+        >
+          {expanded ? "Fewer details" : "Details"}
+        </button>
+        <ShareButton name={nickname ?? name} noradId={noradId} />
+      </div>
 
       <dl className="facts">
         <dt>Above</dt>
@@ -140,7 +144,11 @@ export function InfoPanel({
           <dt>Owner</dt>
           <dd>{entry.owner ?? "Unknown"}</dd>
           <dt>Status</dt>
-          <dd>{host ? `Docked to ${host}` : (entry.status ?? "Unknown")}</dd>
+          <dd>
+            {host === undefined
+              ? (entry.status ?? "Unknown")
+              : `Docked to ${satellites.details(host).name}`}
+          </dd>
           <dt>NORAD no.</dt>
           <dd>{noradId}</dd>
         </dl>

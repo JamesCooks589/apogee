@@ -5,6 +5,8 @@
   left: 16px;
   width: 308px;
   max-height: calc(100dvh - 132px);
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 18px 18px 16px;
@@ -96,7 +98,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.info .more + .facts,
+.info .actions + .facts,
 .info .facts + .facts,
 .info .pending {
   margin-top: 14px;
@@ -104,7 +106,19 @@
   border-top: 1px solid var(--line);
 }
 
-.info .more {
+.info .actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  order: 1;
+  margin-top: 16px;
+}
+
+.info .actions button {
+  flex: 1;
+}
+
+.info .actions .more {
   display: none;
 }
 
@@ -127,10 +141,13 @@
     margin-top: 12px;
   }
 
-  .info .more {
-    display: block;
-    width: 100%;
+  .info .actions {
+    order: 0;
     margin-top: 14px;
+  }
+
+  .info .actions .more {
+    display: block;
   }
 
   .info:not(.expanded) :is(.facts, .pending) {
