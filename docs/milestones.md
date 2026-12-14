@@ -7,7 +7,7 @@ We work through one milestone at a time. Each ends with something that works, an
 | #   | Milestone               | You end up with                                        | Status |
 | --- | ----------------------- | ------------------------------------------------------ | ------ |
 | 1   | Dots on a globe         | Real satellites moving around Earth, on your machine   | Done   |
-| 2   | Live and deployed       | The same globe on a public URL with self-updating data |        |
+| 2   | Live and deployed       | The same globe on a public URL with self-updating data | Next   |
 | 3   | Explore satellites      | Search, filter, click, share. **Public v1**            |        |
 | 4   | Out to Webb             | The zoom from Earth to L2                              |        |
 | 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              |        |
@@ -51,9 +51,9 @@ Runs locally from one saved data file, so there is no backend yet.
 
 ## 2. Live and deployed
 
-- [ ] Choose hosting for the job and storage (check that the plan's cron limits allow a run every 2 hours)
-- [ ] Orbit job: one fetch every 2 hours, stop on any error, keep the last good snapshot
-- [ ] App loads the latest snapshot and shows when it was last updated
+- [x] Choose hosting for the job and storage: Vercel Schedules and Blob, both on the free plan
+- [x] Orbit job: one fetch every 6 hours, stop on any error, keep the last good snapshot. The orbits themselves change only 2 or 3 times a day, and CelesTrak asks people not to fetch more than they need
+- [x] App loads the latest snapshot and shows when it was last updated, with a built-in copy to fall back on
 - [ ] Automatic deploys
 - [ ] Put it on its subdomain
 - [ ] Quick experiment: turn one week of Webb's schedule into sky coordinates (de-risks milestone 5)

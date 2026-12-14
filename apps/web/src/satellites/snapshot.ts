@@ -1,6 +1,6 @@
 import { json2satrec, type OMMJsonObject, type SatRec } from "satellite.js";
 
-/** One satellite's orbit, in the column order written by scripts/snapshot.mjs. */
+/** One satellite's orbit, in the column order written by server/celestrak.ts. */
 type SnapshotRow = [
   noradId: number,
   name: string,

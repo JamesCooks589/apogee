@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "schedules": {
+    "refresh-orbits": {
+      "schedule": "20 1,7,13,19 * * *",
+      "function": "api/refresh-orbits"
+    }
+  },
+  "functions": {
+    "api/refresh-orbits.ts": {
+      "maxDuration": 60,
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "headers": [
+    {
+      "source": "/(earth/.*|stars.bin)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+    }
+  ]
+}
