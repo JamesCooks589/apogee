@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
+import { OrbitKey } from "./OrbitKey";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
@@ -48,6 +49,7 @@ export function App() {
   // "failed" still counts as finished: the page works with a plain globe or without satellites.
   const [earth, setEarth] = useState<"ready" | "failed">();
   const [satellites, setSatellites] = useState<SatelliteInfo | "failed">();
+  const [colored, setColored] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pace] = useState(() => (hasVisited() ? RETURN_VISIT : FIRST_VISIT));
 
@@ -91,6 +93,10 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    scene?.colorByOrbit(colored);
+  }, [scene, colored]);
+
   const onDone = useCallback(() => {
     markVisited();
     setLoading(false);
@@ -124,10 +130,17 @@ export function App() {
         />
       )}
       {!loading && satellites && satellites !== "failed" && (
-        <p className="caption">
-          <span>{satellites.count.toLocaleString("en")} active satellites</span>
-          <span>Orbits from CelesTrak, {dateFormat.format(new Date(satellites.fetchedAt))}</span>
-        </p>
+        <>
+          <OrbitKey
+            counts={satellites.orbitCounts}
+            colored={colored}
+            onToggle={() => setColored(!colored)}
+          />
+          <p className="caption">
+            <span>{satellites.count.toLocaleString("en")} active satellites</span>
+            <span>Orbits from CelesTrak, {dateFormat.format(new Date(satellites.fetchedAt))}</span>
+          </p>
+        </>
       )}
       {!loading && (satellites === "failed" || earth === "failed") && (
         <p className="notice" role="alert">

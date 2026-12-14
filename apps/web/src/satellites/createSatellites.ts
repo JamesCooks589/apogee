@@ -1,4 +1,5 @@
 import {
+  BufferAttribute,
   BufferGeometry,
   Color,
   DynamicDrawUsage,
@@ -8,10 +9,13 @@ import {
   ShaderMaterial,
 } from "three";
 import { KEYFRAME_SECONDS, KEYFRAME_STRIDE } from "./keyframe";
+import { orbitTypes } from "./orbitTypes";
 import type { KeyframeRequest, WorkerMessage } from "./worker";
 
 export interface SatelliteInfo {
   count: number;
+  /** How many satellites have each orbit type, in the order of orbitTypes. */
+  orbitCounts: number[];
   fetchedAt: string;
 }
 
@@ -22,6 +26,8 @@ export interface Satellites {
   /** Move every satellite to where it is at this time, in milliseconds since 1970. */
   update: (time: number) => void;
   setOpacity: (opacity: number) => void;
+  /** Colour satellites by orbit type, or return them to grey. */
+  setColored: (colored: boolean) => void;
   setPixelRatio: (pixelRatio: number) => void;
   dispose: () => void;
 }
@@ -30,11 +36,18 @@ const vertexShader = /* glsl */ `
   attribute vec3 velocity;
   attribute vec3 nextPosition;
   attribute vec3 nextVelocity;
+  attribute float orbit;
   uniform float progress;
   uniform float pixelRatio;
+  uniform vec3 grey;
+  uniform vec3 orbitColors[4];
+  uniform float colored;
   varying float strength;
+  varying vec3 color;
 
   void main() {
+    color = mix(grey, orbitColors[int(orbit + 0.5)], colored);
+
     // Zeros mean the orbit couldn't be worked out: put the point outside the view.
     if (dot(position, position) < 0.5 || dot(nextPosition, nextPosition) < 0.5) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -59,12 +72,14 @@ const vertexShader = /* glsl */ `
     float far = smoothstep(5.0, 18.0, -viewPosition.z);
     float low = 1.0 - smoothstep(1.4, 2.5, length(current));
     strength = 1.0 - 0.75 * far * low;
-    gl_PointSize = clamp(5.0 / -viewPosition.z, 1.7, 5.0) * pixelRatio;
+    // The few high satellites need bigger dots for their colour to show.
+    float emphasis = 1.0 + 0.7 * colored * step(0.5, orbit);
+    gl_PointSize = clamp(5.0 / -viewPosition.z, 1.7, 5.0) * emphasis * pixelRatio;
   }
 `;
 
 const fragmentShader = /* glsl */ `
-  uniform vec3 color;
+  varying vec3 color;
   uniform float opacity;
   varying float strength;
 
@@ -91,7 +106,9 @@ export function createSatellites(): Satellites {
       progress: { value: 0 },
       pixelRatio: { value: 1 },
       opacity: { value: 1 },
-      color: { value: new Color("#c3c8cc") },
+      grey: { value: new Color("#c3c8cc") },
+      orbitColors: { value: orbitTypes.map(({ color }) => new Color(color)) },
+      colored: { value: 0 },
     },
   });
 
@@ -107,6 +124,8 @@ export function createSatellites(): Satellites {
   const requested = new Set<number>();
   let info: SatelliteInfo | undefined;
   let shown = -1;
+  let coloredTarget = 0;
+  let lastUpdate = performance.now();
   let wanted = Math.floor(Date.now() / (KEYFRAME_SECONDS * 1000));
 
   const isWanted = (index: number) => index >= wanted && index <= wanted + 2;
@@ -150,6 +169,11 @@ export function createSatellites(): Satellites {
   };
 
   const update = (time: number) => {
+    const now = performance.now();
+    const fade = 1 - Math.exp(-(now - lastUpdate) / 120);
+    lastUpdate = now;
+    material.uniforms.colored!.value += (coloredTarget - material.uniforms.colored!.value) * fade;
+
     const exact = time / (KEYFRAME_SECONDS * 1000);
     wanted = Math.floor(exact);
     if (wanted !== shown) {
@@ -164,7 +188,14 @@ export function createSatellites(): Satellites {
 
   const ready = new Promise<SatelliteInfo>((resolve, reject) => {
     worker.addEventListener("message", ({ data }: MessageEvent<WorkerMessage>) => {
-      if (data.type === "loaded") info = data;
+      if (data.type === "loaded") {
+        const { orbits, fetchedAt } = data;
+        geometry.setAttribute("orbit", new BufferAttribute(orbits, 1));
+        const orbitCounts = orbitTypes.map(
+          (_, type) => orbits.filter((orbit) => orbit === type).length,
+        );
+        info = { count: orbits.length, orbitCounts, fetchedAt };
+      }
       if (data.type === "failed") reject(new Error(data.reason));
       if (data.type === "keyframe") {
         store(data.index, data.data);
@@ -182,6 +213,9 @@ export function createSatellites(): Satellites {
     update,
     setOpacity: (opacity) => {
       material.uniforms.opacity!.value = opacity;
+    },
+    setColored: (colored) => {
+      coloredTarget = colored ? 1 : 0;
     },
     setPixelRatio: (pixelRatio) => {
       material.uniforms.pixelRatio!.value = pixelRatio;
