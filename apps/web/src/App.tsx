@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
 import { Caption } from "./Caption";
+import { InfoPanel } from "./InfoPanel";
 import { Marker } from "./Marker";
 import { OrbitKey } from "./OrbitKey";
+import { readCatalog, type CatalogEntry } from "./satellites/catalog";
+import { loadCatalog } from "./satellites/loadData";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
@@ -52,6 +55,9 @@ export function App() {
   const [colored, setColored] = useState(false);
   const [hovered, setHovered] = useState<number>();
   const [selected, setSelected] = useState<number>();
+  const [catalog, setCatalog] = useState<Map<number, CatalogEntry> | "failed">();
+  const [expanded, setExpanded] = useState(false);
+  const catalogRequested = useRef(false);
   const [loading, setLoading] = useState(true);
   const [pace] = useState(() => (hasVisited() ? RETURN_VISIT : FIRST_VISIT));
 
@@ -112,14 +118,29 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [scene, selected]);
 
+  // Launch details only load once someone asks for them. A failed load is tried again next time.
+  useEffect(() => {
+    if (selected === undefined || catalogRequested.current) return;
+    catalogRequested.current = true;
+    setCatalog(undefined);
+    loadCatalog(import.meta.env.BASE_URL).then(
+      (file) => setCatalog(readCatalog(file)),
+      (error: unknown) => {
+        console.error(error);
+        catalogRequested.current = false;
+        setCatalog("failed");
+      },
+    );
+  }, [selected]);
+
   const onDone = useCallback(() => {
     markVisited();
     setLoading(false);
   }, []);
 
   const steps = [fontReady, scene !== undefined, earth !== undefined, satellites !== undefined];
-  const names = satellites && satellites !== "failed" ? satellites.names : [];
-  const selectedName = selected === undefined ? undefined : names[selected];
+  const info = satellites === "failed" ? undefined : satellites;
+  const selectedName = selected === undefined ? undefined : info?.details(selected).name;
   const loaded = steps.filter(Boolean).length / steps.length;
 
   return (
@@ -138,8 +159,8 @@ export function App() {
         {scene && selected !== undefined && selectedName && (
           <Marker scene={scene} satellite={selected} name={selectedName} selected />
         )}
-        {scene && hovered !== undefined && hovered !== selected && names[hovered] && (
-          <Marker scene={scene} satellite={hovered} name={names[hovered]} />
+        {scene && hovered !== undefined && hovered !== selected && info && (
+          <Marker scene={scene} satellite={hovered} name={info.details(hovered).name} />
         )}
         <p className="visually-hidden" role="status">
           {selectedName && `${selectedName} selected`}
@@ -155,14 +176,26 @@ export function App() {
           onDone={onDone}
         />
       )}
-      {!loading && satellites && satellites !== "failed" && (
+      {!loading && info && (
         <>
+          {scene && selected !== undefined && (
+            <InfoPanel
+              key={selected}
+              scene={scene}
+              satellites={info}
+              selected={selected}
+              catalog={catalog}
+              expanded={expanded}
+              onExpand={setExpanded}
+              onClose={() => setSelected(undefined)}
+            />
+          )}
           <OrbitKey
-            counts={satellites.orbitCounts}
+            counts={info.orbitCounts}
             colored={colored}
             onToggle={() => setColored(!colored)}
           />
-          <Caption satellites={satellites} hint={selected === undefined} />
+          <Caption satellites={info} hint={selected === undefined} />
         </>
       )}
       {!loading && (satellites === "failed" || earth === "failed") && (

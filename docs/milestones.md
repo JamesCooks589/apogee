@@ -65,8 +65,8 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Hover, click or tap to select a satellite
 - [x] Orbit path for the selected satellite
 - [ ] Ground track for the selected satellite
-- [ ] Daily SATCAT job for launch date, site, owner, type and size
-- [ ] Info panel: live altitude and speed, orbit facts and SATCAT facts
+- [x] Daily catalogue (SATCAT) job for launch date, site, owner and status. Type and size were dropped: almost every entry is just "payload", and size is blank for 95% of them
+- [x] Info panel: live height and speed, orbit facts and launch details
 - [ ] Search by name or NORAD number, with fly-to
 - [ ] Filters by group
 - [ ] Time controls: pause, x10, x100, back to now

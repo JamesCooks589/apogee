@@ -5,10 +5,18 @@
     "refresh-orbits": {
       "schedule": "20 1,7,13,19 * * *",
       "function": "api/refresh-orbits"
+    },
+    "refresh-catalog": {
+      "schedule": "50 3 * * *",
+      "function": "api/refresh-catalog"
     }
   },
   "functions": {
     "api/refresh-orbits.ts": {
+      "maxDuration": 60,
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    },
+    "api/refresh-catalog.ts": {
       "maxDuration": 60,
       "experimentalTriggers": [{ "type": "schedule/v1beta" }]
     }

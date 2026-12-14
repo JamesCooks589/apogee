@@ -52,7 +52,11 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* Fixed, like everything drawn over it, so the two can never slide apart. */
 .scene {
+  position: fixed;
+  top: 0;
+  left: 0;
   display: block;
   width: 100vw;
   height: 100vh;
@@ -110,6 +114,9 @@ button:focus-visible {
 
 .visually-hidden {
   position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;

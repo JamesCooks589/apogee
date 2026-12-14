@@ -1,0 +1,147 @@
+.info {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  width: 308px;
+  max-height: calc(100dvh - 80px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(9 10 11 / 88%);
+  color: var(--text);
+  font: 400 14px/1.45 var(--font);
+}
+
+.info header {
+  position: relative;
+  padding-right: 36px;
+}
+
+.info h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 750;
+  font-stretch: 118%;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.info header p,
+.info .pending {
+  margin: 0;
+  color: var(--text-quiet);
+}
+
+.info dl,
+.info dd {
+  margin: 0;
+}
+
+.info dt {
+  color: var(--text-quiet);
+}
+
+.info .close {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--text-quiet);
+}
+
+.info .close:hover {
+  color: var(--text);
+}
+
+.close path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+.info .live {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 16px;
+}
+
+.live dd {
+  font-size: 21px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 4px 12px;
+}
+
+.facts dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.info .more + .facts,
+.info .facts + .facts,
+.info .pending {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.info .more {
+  display: none;
+}
+
+/* On phones the panel sits along the bottom, in place of the caption. */
+@media (max-width: 600px) {
+  .info {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 56dvh;
+    padding: 16px 18px max(16px, env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: rgb(9 10 11 / 94%);
+  }
+
+  .info .live {
+    margin-top: 12px;
+  }
+
+  .info .more {
+    display: block;
+    width: 100%;
+    margin-top: 14px;
+  }
+
+  .info:not(.expanded) :is(.facts, .pending) {
+    display: none;
+  }
+
+  .info .facts {
+    grid-template-columns: 96px 1fr;
+  }
+
+  .info ~ .caption {
+    display: none;
+  }
+
+  /* The panel already has the name. */
+  .marker.selected .label {
+    display: none;
+  }
+}

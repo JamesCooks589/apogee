@@ -11,6 +11,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { ScreenCircle } from "../loader/orbit";
 import { createSatellites, type SatelliteInfo } from "../satellites/createSatellites";
 import { behindEarth, pickSatellite, positionAt } from "../satellites/pick";
+import { telemetryAt, type Telemetry } from "../satellites/telemetry";
 import type { Clock } from "./clock";
 import { createEarth } from "./createEarth";
 import { createOrbitLine } from "./createOrbitLine";
@@ -43,6 +44,10 @@ export interface SceneHandle {
   showOrbit: (satellite: number | undefined) => void;
   /** Report where a satellite is on every frame, or undefined when it's out of view. */
   follow: (satellite: number, onMove: (spot: ScreenSpot | undefined) => void) => () => void;
+  /** Where a satellite is and how fast it's going. Undefined if its orbit can't be worked out. */
+  measure: (satellite: number) => Telemetry | undefined;
+  /** Keep Earth centred in the space above something this tall at the bottom of the page. */
+  setBottomInset: (inset: number) => void;
   earthReady: Promise<void>;
   satellitesReady: Promise<SatelliteInfo>;
   dispose: () => void;
@@ -101,6 +106,10 @@ export function createScene(
   let height = 0;
   let view: ScreenCircle | undefined;
   let moved = false;
+  let insetTarget = 0;
+  let inset = 0;
+  let lastRender = performance.now();
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   controls.addEventListener("start", () => (moved = true));
 
   const restView = (): ScreenCircle => ({
@@ -123,6 +132,18 @@ export function createScene(
     const arrival = MathUtils.smoothstep(radius / restView().radius, 0.45, 1);
     satellites.setOpacity(arrival);
     stars.setOpacity(arrival);
+  };
+
+  const applyInset = (elapsed: number) => {
+    if (inset === insetTarget) return;
+    const step = reducedMotion.matches ? 1 : 1 - Math.exp(-elapsed / 110);
+    inset += (insetTarget - inset) * step;
+    if (Math.abs(inset - insetTarget) < 0.5) inset = insetTarget;
+    shiftView();
+  };
+  const shiftView = () => {
+    if (inset === 0) camera.clearViewOffset();
+    else camera.setViewOffset(width, height, 0, inset / 2, width, height);
   };
 
   const viewProjection = new Matrix4();
@@ -161,6 +182,9 @@ export function createScene(
 
   const render = () => {
     if (width === 0 || height === 0) return;
+    const now = performance.now();
+    const elapsed = now - lastRender;
+    lastRender = now;
     if (view) {
       frameEarth(view);
     } else if (controls.enabled) {
@@ -168,6 +192,7 @@ export function createScene(
       const closeness = MathUtils.clamp((camera.position.length() - 1) / 3, 0.08, 1);
       controls.rotateSpeed = closeness;
       controls.update();
+      applyInset(elapsed);
     }
     const time = clock.now();
     earth.update(time);
@@ -191,7 +216,7 @@ export function createScene(
     stars.setPixelRatio(pixelRatio);
     camera.aspect = width / height;
     if (!view && !moved) camera.position.setLength(distanceFor(restView().radius));
-    camera.clearViewOffset();
+    shiftView();
     render();
   };
 
@@ -239,6 +264,11 @@ export function createScene(
       followers.add(follower);
       return () => followers.delete(follower);
     },
+    measure: (satellite) => {
+      const moment = satellites.moment();
+      return moment && telemetryAt(moment, satellite, clock.now());
+    },
+    setBottomInset: (next) => (insetTarget = next),
     earthReady: earth.ready,
     satellitesReady: satellites.ready,
     dispose: () => {

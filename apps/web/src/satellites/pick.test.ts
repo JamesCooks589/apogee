@@ -24,6 +24,10 @@ describe("picking a satellite", () => {
     expect(pick(still([0.06, 0, 1.2], [0.02, 0, 1.2], [0, 0.05, 1.2]))).toBe(1);
   });
 
+  it("takes the first of several in the same place", () => {
+    expect(pick(still([0.001, 0, 1.2], [0, 0, 1.2]))).toBe(0);
+  });
+
   it("finds one away from the middle, the right way up", () => {
     const { x, y } = new Vector3(1, 0.8, 1.2).project(camera);
     const area = { ...middle, x: (x + 1) * 400, y: (1 - y) * 200 };
