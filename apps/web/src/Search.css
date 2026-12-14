@@ -91,10 +91,10 @@
   border-top: 1px solid var(--line);
 }
 
-/* Beside the orbit button, with results across the whole width. */
+/* Beside the view buttons, with results across the whole width. */
 @media (max-width: 600px) {
   .search {
-    width: calc(100vw - 32px - 133px - 8px);
+    width: calc(100vw - 32px - 140px - 8px);
   }
 
   .results {

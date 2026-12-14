@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { linkTo, satelliteInLink, shareLink, timeInLink } from "./link";
+import { groupInLink, linkTo, satelliteInLink, shareLink, timeInLink } from "./link";
 
 const site = "https://apogee.example/";
 
@@ -19,6 +19,14 @@ it("changes only the satellite in the address", () => {
   expect(linkTo(`${site}?speed=100`, 25544)).toBe(`${site}?speed=100&sat=25544`);
   expect(linkTo(`${site}?sat=25544&speed=100`, 20580)).toBe(`${site}?sat=20580&speed=100`);
   expect(linkTo(`${site}?sat=25544`, undefined)).toBe(site);
+});
+
+it("keeps the group in the address, but not in a shared link", () => {
+  const link = linkTo(`${site}?show=weather`, 25544, "navigation");
+  expect(link).toBe(`${site}?show=navigation&sat=25544`);
+  expect(groupInLink(link)).toBe("navigation");
+  expect(linkTo(link, undefined)).toBe(site);
+  expect(shareLink(link, 25544)).toBe(`${site}?sat=25544`);
 });
 
 it("links to a moment, and reads it back", () => {

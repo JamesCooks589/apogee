@@ -114,12 +114,34 @@
   font-variant-numeric: tabular-nums;
 }
 
-.info .actions + .facts,
+.info .here,
+.info :is(.actions, .here) + .facts,
 .info .facts + .facts,
 .info .pending {
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid var(--line);
+}
+
+.here h3 {
+  margin: 0;
+  color: var(--text-quiet);
+  font: inherit;
+}
+
+.here ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.here button {
+  min-height: 30px;
+  padding: 0 9px;
+  font-size: 13px;
 }
 
 .info .actions {
@@ -166,8 +188,13 @@
     display: block;
   }
 
-  .info:not(.expanded) :is(.facts, .pending, .sources) {
+  .info:not(.expanded) :is(.facts, .pending, .sources, .here ul) {
     display: none;
+  }
+
+  .here button {
+    min-height: 40px;
+    padding: 0 12px;
   }
 
   .info .facts {

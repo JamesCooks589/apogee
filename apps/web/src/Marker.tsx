@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SceneHandle } from "./scene/createScene";
 import "./Marker.css";
 
@@ -10,9 +10,10 @@ interface MarkerProps {
   selected?: boolean;
 }
 
-/** A ring and name that stay on a satellite as it moves. */
+/** A ring and name that stay on a satellite as it moves. Give it a key, so it starts fresh. */
 export function Marker({ scene, satellite, name, selected = false }: MarkerProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const [others] = useState(() => scene.companions(satellite).length);
 
   useEffect(
     () =>
@@ -33,7 +34,10 @@ export function Marker({ scene, satellite, name, selected = false }: MarkerProps
   return (
     <div ref={ref} className={selected ? "marker selected" : "marker"} aria-hidden="true" hidden>
       <span className="ring" />
-      <span className="label">{name}</span>
+      <span className="label">
+        {name}
+        {others > 0 && ` +${others}`}
+      </span>
     </div>
   );
 }

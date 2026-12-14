@@ -1,5 +1,5 @@
-import type { Matrix4, Vector3 } from "three";
-import { KEYFRAME_STRIDE } from "./keyframe";
+import { Vector3, type Matrix4 } from "three";
+import { EARTH_RADIUS_KM, KEYFRAME_STRIDE } from "./keyframe";
 
 /** Two neighbouring keyframes and how far time has moved from one to the other, 0 to 1. */
 export interface Moment {
@@ -49,6 +49,23 @@ export function velocityAt({ from, to, progress: t }: Moment, index: number, out
   return out.set(along(i), along(i + 1), along(i + 2));
 }
 
+/** Closer than this, satellites share one dot however far you zoom in. In Earth radii, about 1 km. */
+const TOGETHER = 1 / EARTH_RADIUS_KM;
+
+/** Other satellites in the same place as this one, such as everything docked to a space station. */
+export function companionsOf(moment: Moment, satellite: number): number[] {
+  const here = new Vector3();
+  const point = new Vector3();
+  const companions: number[] = [];
+  if (!positionAt(moment, satellite, here)) return companions;
+  const count = moment.from.length / KEYFRAME_STRIDE;
+  for (let index = 0; index < count; index++) {
+    if (index === satellite || !positionAt(moment, index, point)) continue;
+    if (point.distanceTo(here) < TOGETHER) companions.push(index);
+  }
+  return companions;
+}
+
 /** Whether Earth is between the camera and this point. */
 export function behindEarth(camera: Vector3, point: Vector3): boolean {
   const x = point.x - camera.x;
@@ -65,13 +82,17 @@ export function behindEarth(camera: Vector3, point: Vector3): boolean {
  */
 const SAME_PLACE = 1;
 
-/** The visible satellite closest to a spot on screen, or undefined if none is within reach. */
+/**
+ * The visible satellite closest to a spot on screen, or undefined if none is within reach. With a
+ * filter on, shown has a 0 for each satellite to ignore.
+ */
 export function pickSatellite(
   moment: Moment,
   viewProjection: Matrix4,
   camera: Vector3,
   area: PickArea,
   point: Vector3,
+  shown?: ArrayLike<number>,
 ): number | undefined {
   const m = viewProjection.elements;
   const count = moment.from.length / KEYFRAME_STRIDE;
@@ -79,7 +100,7 @@ export function pickSatellite(
   let bestDistance = area.reach + SAME_PLACE;
 
   for (let index = 0; index < count; index++) {
-    if (!positionAt(moment, index, point)) continue;
+    if (shown?.[index] === 0 || !positionAt(moment, index, point)) continue;
     const { x, y, z } = point;
     const w = m[3]! * x + m[7]! * y + m[11]! * z + m[15]!;
     if (w <= 0) continue;

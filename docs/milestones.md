@@ -69,9 +69,9 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Info panel: live height and speed, orbit facts and launch details
 - [x] Search by name, everyday name ("Hubble") or NORAD number, with fly-to
 - [x] What each satellite is for, in plain English, plus who runs it, who built it and its weight (from GCAT). Moved up from milestone 6
-- [ ] Filters by purpose
+- [x] Filters by purpose, in nine groups, with the camera moving to fit each one
 - [x] Time controls: pause, x10, x100, go to a date and back to now. Dates stop 30 days either side, because low orbits can't be predicted well beyond that
-- [x] Share links (`?sat=25544`)
+- [x] Share links (`?sat=25544`), and the filter in the address (`?show=navigation`)
 - [ ] Preview image for when a link is posted in a chat or on social media
 - [ ] Design pass, including mobile and reduced motion
 - [ ] About/credits note, README and portfolio card

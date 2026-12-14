@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
 import { Caption } from "./Caption";
 import { InfoPanel } from "./InfoPanel";
-import { linkTo, satelliteInLink, timeInLink } from "./link";
+import { groupInLink, linkTo, satelliteInLink, timeInLink } from "./link";
 import { Marker } from "./Marker";
-import { OrbitKey } from "./OrbitKey";
 import { TimeControls } from "./TimeControls";
+import { ViewControls } from "./ViewControls";
 import { Search } from "./Search";
 import { readCatalog, type CatalogEntry } from "./satellites/catalog";
+import { countOrbits, groups, groupSatellites, reachOf } from "./satellites/groups";
 import { loadCatalog } from "./satellites/loadData";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock, isWithinReach } from "./scene/clock";
@@ -16,6 +17,8 @@ import type { SceneHandle } from "./scene/createScene";
 const FIRST_VISIT: Pace = { trip: 3000, rest: 700, flight: 1900 };
 const RETURN_VISIT: Pace = { trip: 800, rest: 200, flight: 1100 };
 const FONT_PATIENCE = 1500;
+/** A group this small could all be behind Earth. */
+const TINY_GROUP = 50;
 const VISITED_KEY = "apogee:visited";
 
 function hasVisited(): boolean {
@@ -55,6 +58,14 @@ export function App() {
   const [catalog, setCatalog] = useState<Map<number, CatalogEntry> | "failed">();
   const [expanded, setExpanded] = useState(false);
   const catalogRequested = useRef(false);
+  /** How many times the list of groups has been opened. */
+  const [filterOpened, setFilterOpened] = useState(0);
+  /** The group being shown, as an index into groups. */
+  const [group, setGroup] = useState(() => {
+    const linked = groups.findIndex(({ id }) => id === groupInLink(window.location.href));
+    return linked === -1 ? undefined : linked;
+  });
+  const fittedGroup = useRef<number>(undefined);
   // The satellite this page was opened on, and the same number if it turns out not to exist.
   const [linkedId] = useState(() => satelliteInLink(window.location.href));
   const [linkedTime] = useState(() => timeInLink(window.location.href));
@@ -65,6 +76,16 @@ export function App() {
   const [pace] = useState(() => (hasVisited() ? RETURN_VISIT : FIRST_VISIT));
 
   const info = satellites === "failed" ? undefined : satellites;
+  const wantsGroups = group !== undefined || filterOpened > 0;
+  const grouping = useMemo(() => {
+    if (!wantsGroups || !info || !catalog || catalog === "failed") return undefined;
+    return groupSatellites(info, catalog);
+  }, [wantsGroups, info, catalog]);
+  const filter = useMemo(() => {
+    if (!info || !grouping || group === undefined) return undefined;
+    const shown = grouping.members(group);
+    return { shown, count: grouping.counts[group]!, orbitCounts: countOrbits(info, shown) };
+  }, [info, grouping, group]);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,6 +135,20 @@ export function App() {
   }, [scene, colored]);
 
   useEffect(() => {
+    scene?.filter(filter?.shown);
+  }, [scene, filter]);
+
+  // Some groups are far beyond the usual view. With a satellite selected, the view stays on that.
+  useEffect(() => {
+    if (loading || !scene || !info || group === fittedGroup.current) return;
+    if (group !== undefined && !filter) return;
+    fittedGroup.current = group;
+    if (selected !== undefined) return;
+    if (filter && filter.count < TINY_GROUP) scene.flyTo(filter.shown.indexOf(1));
+    else scene.fitOrbits(filter ? reachOf(info, filter.shown) : 1);
+  }, [loading, scene, info, group, filter, selected]);
+
+  useEffect(() => {
     scene?.showOrbit(selected);
     if (selected === undefined) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -123,9 +158,9 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [scene, selected]);
 
-  // Launch details only load once someone asks for them. A failed load is tried again next time.
+  // The catalogue only loads once someone asks for something in it. A failed load is tried again next time.
   useEffect(() => {
-    if (selected === undefined || catalogRequested.current) return;
+    if ((selected === undefined && !wantsGroups) || catalogRequested.current) return;
     catalogRequested.current = true;
     setCatalog(undefined);
     loadCatalog(import.meta.env.BASE_URL).then(
@@ -136,16 +171,17 @@ export function App() {
         setCatalog("failed");
       },
     );
-  }, [selected]);
+  }, [selected, wantsGroups, filterOpened]);
 
-  // Keeps the address pointing at what's selected, so it can be copied or bookmarked.
+  // Keeps the address pointing at what's shown, so it can be copied or bookmarked.
   useEffect(() => {
     if (loading) return;
     const details = selected === undefined ? undefined : info?.details(selected);
-    const href = linkTo(window.location.href, details?.noradId);
+    const groupId = group === undefined ? undefined : groups[group]!.id;
+    const href = linkTo(window.location.href, details?.noradId, groupId);
     if (href !== window.location.href) window.history.replaceState(null, "", href);
     document.title = details ? `${details.name} · Apogee` : "Apogee";
-  }, [loading, selected, info]);
+  }, [loading, selected, info, group]);
 
   const goTo = (satellite: number) => {
     setSelected(satellite);
@@ -178,10 +214,21 @@ export function App() {
           tabIndex={0}
         />
         {scene && selected !== undefined && selectedName && (
-          <Marker scene={scene} satellite={selected} name={selectedName} selected />
+          <Marker
+            key={`selected-${selected}`}
+            scene={scene}
+            satellite={selected}
+            name={selectedName}
+            selected
+          />
         )}
         {scene && hovered !== undefined && hovered !== selected && info && (
-          <Marker scene={scene} satellite={hovered} name={info.details(hovered).name} />
+          <Marker
+            key={hovered}
+            scene={scene}
+            satellite={hovered}
+            name={info.details(hovered).name}
+          />
         )}
         <p className="visually-hidden" role="status">
           {selectedName && `${selectedName} selected`}
@@ -209,13 +256,19 @@ export function App() {
               catalog={catalog}
               expanded={expanded}
               onExpand={setExpanded}
+              onSwitch={setSelected}
               onClose={() => setSelected(undefined)}
             />
           )}
-          <OrbitKey
-            counts={info.orbitCounts}
+          <ViewControls
+            total={info.count}
+            groupCounts={catalog === "failed" ? catalog : grouping?.counts}
+            group={group}
+            onGroup={setGroup}
+            onOpen={() => setFilterOpened((times) => times + 1)}
+            orbitCounts={filter?.orbitCounts ?? info.orbitCounts}
             colored={colored}
-            onToggle={() => setColored(!colored)}
+            onColor={() => setColored(!colored)}
           />
           <TimeControls
             clock={clock}
@@ -225,7 +278,7 @@ export function App() {
             }}
           />
           <Search satellites={info} onChoose={goTo} />
-          <Caption satellites={info} hint={selected === undefined} />
+          <Caption satellites={info} shown={filter?.count} hint={selected === undefined} />
         </>
       )}
       {!loading && tooFar && missing === undefined && (

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { loadSnapshot } from "./loadData";
+import { loadCatalog, loadSnapshot } from "./loadData";
 
 const snapshot = (fetchedAt: string) => ({ fetchedAt, satellites: [[25544]] });
 
@@ -32,4 +32,16 @@ it.each([
 ])("falls back to the built-in orbits when %s", async (_, respond) => {
   serve({ ...builtIn, ...(respond && { "/api/orbits": respond }) });
   expect((await loadSnapshot("/")).fetchedAt).toBe("built in");
+});
+
+it("only uses a live catalogue that says what satellites are for", async () => {
+  const copy =
+    (fetchedAt: string, ...fields: string[]) =>
+    () =>
+      Response.json({ ...snapshot(fetchedAt), fields });
+  const files = { "/data/catalog.json": copy("built in", "OWNER", "CATEGORY") };
+  serve({ ...files, "/api/catalog": copy("live", "OWNER") });
+  expect((await loadCatalog("/")).fetchedAt).toBe("built in");
+  serve({ ...files, "/api/catalog": copy("live", "OWNER", "CATEGORY") });
+  expect((await loadCatalog("/")).fetchedAt).toBe("live");
 });
