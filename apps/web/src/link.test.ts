@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { craftInLink, groupInLink, linkTo, satelliteInLink, shareLink, timeInLink } from "./link";
+import {
+  craftInLink,
+  groupInLink,
+  isCloseInLink,
+  linkTo,
+  satelliteInLink,
+  shareLink,
+  timeInLink,
+} from "./link";
 
 const site = "https://apogee.example/";
 
@@ -59,4 +67,12 @@ it("links to a spacecraft instead of a satellite", () => {
   expect(linkTo(link, 25544)).toBe(`${site}?sat=25544`);
   expect(linkTo(link, undefined)).toBe(site);
   expect(shareLink(link, "aditya-l1")).toBe(`${site}?craft=aditya-l1`);
+});
+
+it("links to a close look at a spacecraft", () => {
+  const link = shareLink(site, "webb", undefined, true);
+  expect(link).toBe(`${site}?craft=webb&view=close`);
+  expect(isCloseInLink(link)).toBe(true);
+  expect(linkTo(link, "webb")).toBe(`${site}?craft=webb`);
+  expect(isCloseInLink(`${site}?craft=webb`)).toBe(false);
 });

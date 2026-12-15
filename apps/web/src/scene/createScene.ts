@@ -3,15 +3,26 @@ import {
   MathUtils,
   Matrix4,
   PerspectiveCamera,
+  Quaternion,
   Scene,
   Spherical,
   Vector3,
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import {
+  apartAt,
+  boostAt,
+  homingAt,
+  METRE,
+  rollAt,
+  turnBetween,
+  webbAxes,
+} from "../deepspace/approach";
 import { createDeepSpace, type DeepSpace, type Landmark } from "../deepspace/createDeepSpace";
 import { depthAt, fadesAt, frame, type Framing } from "../deepspace/depth";
-import type { Region } from "../deepspace/crafts";
+import { craftById, type Region } from "../deepspace/crafts";
+import type { CraftModel } from "../deepspace/loadCraftModel";
 import { L_DISTANCE, sunAxes, type DeepSpaceFile } from "../deepspace/positions";
 import type { ScreenCircle } from "../loader/orbit";
 import { EARTH_RADIUS_KM } from "../satellites/keyframe";
@@ -67,6 +78,8 @@ export interface SceneEvents {
   onPress: (satellite: number | undefined) => void;
   /** The view has moved out past the Moon, or back to the satellites. */
   onDepth: (deep: boolean) => void;
+  /** The view has gone in to look at one spacecraft, or left it. */
+  onClose: (close: boolean) => void;
 }
 
 export interface SceneHandle {
@@ -90,7 +103,14 @@ export interface SceneHandle {
   followLandmarks: (
     onMove: (locate: (id: Landmark["id"]) => LandmarkSpot | undefined) => void,
   ) => () => void;
-  /** Make a spacecraft's path stand out, or none. */
+  /**
+   * Go in to look at a spacecraft that has a model. Waits for the model, and rejects if it can't
+   * be loaded.
+   */
+  approach: (craft: number) => Promise<void>;
+  /** Back out from that to everything around L1 or L2. */
+  leave: () => void;
+  /** Make a spacecraft's path stand out, or none. If it has a model, zooming in now leads to it. */
   selectCraft: (craft: number | undefined) => void;
   /** How far a spacecraft is from Earth's centre, in kilometres, if that's known. */
   craftDistance: (craft: number) => number | undefined;
@@ -113,6 +133,8 @@ export interface SceneHandle {
   dispose: () => void;
 }
 
+const NORTH = new Vector3(0, 1, 0);
+
 /** Camera distances from Earth's centre, in Earth radii. The far limit is well past geostationary. */
 const NEAREST = 1.25;
 const FARTHEST = 40;
@@ -129,9 +151,20 @@ const VIEWPOINT = new Vector3(-0.5, 0.3, 0.8);
 /** The same for tall screens: from behind Earth and well above, so L2 is up the screen. */
 const VIEWPOINT_TALL = new Vector3(-0.68, 0.68, 0.28);
 
-/** Where the camera is going: to a satellite, to L1 or L2, or straight in or out to fit some orbits. */
-type Flight = ({ satellite: number } | { reach: number } | { region: Region; stage: Framing }) & {
+/**
+ * Where the camera is going: to a satellite, to L1 or L2, straight in or out to fit some orbits, or
+ * in to one spacecraft and back out again.
+ */
+type Destination =
+  | { satellite: number }
+  | { reach: number }
+  | { region: Region }
+  | { craft: number; leaving: boolean };
+type Flight = Destination & {
+  /** Where it started, and how L1 or L2 was seen then. */
   from: Spherical;
+  direction: Vector3;
+  stage: Framing;
   started: number;
 };
 
@@ -140,6 +173,16 @@ const FLIGHT_TIME = 1600;
 const REGION_FLIGHT_TIME = 4200;
 /** To a slightly different view of the same place. */
 const SETTLE_TIME = 900;
+const APPROACH_TIME = 5500;
+const LEAVE_TIME = 4000;
+
+/** Where to look at a spacecraft from, in the model's axes: in front, to one side and above. */
+const CLOSE_VIEWPOINT = new Vector3(0.78, 0.42, 0.72).normalize();
+/** About how far a model reaches from its centre in that view, and the closest to go, both in metres. */
+const MODEL_REACH = 9.2;
+const CLOSEST = 13;
+/** Closer than this, the view is of one spacecraft rather than of everything around it. */
+const CLOSE = 1;
 
 /**
  * Where the camera starts: off to one side of the Sun, so day, night and the line between them are
@@ -161,7 +204,7 @@ function startDirection(time: number): Vector3 {
 export function createScene(
   canvas: HTMLCanvasElement,
   clock: Clock,
-  { onHover, onPress, onDepth }: SceneEvents,
+  { onHover, onPress, onDepth, onClose }: SceneEvents,
 ): SceneHandle {
   // Transparent, so the page's own background shows through as space.
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -205,6 +248,22 @@ export function createScene(
   let lastRender = performance.now();
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let flight: Flight | undefined;
+  /** Where to go once that's done. */
+  let next: Destination | undefined;
+  const stopFlying = () => {
+    flight = undefined;
+    next = undefined;
+  };
+  /** The selected spacecraft, when it has a model. */
+  let subject: number | undefined;
+  /** The spacecraft zooming in leads to, from when all of L1 or L2 was last in view. */
+  let homing: number | undefined;
+  let model: CraftModel | undefined;
+  let modelLoading: Promise<void> | undefined;
+  let isClose = false;
+  let disposed = false;
+  /** From the scene's axes to ones where the camera's up is up. */
+  const roll = new Quaternion();
   /** Where the zoom out to L1 or L2 begins and how far along it the camera is, from 0 to 1. */
   let deepFrom = DEEP_FROM;
   let depth = 0;
@@ -213,7 +272,7 @@ export function createScene(
   let arrival = 1;
   controls.addEventListener("start", () => {
     moved = true;
-    flight = undefined;
+    stopFlying();
   });
 
   const restView = (): ScreenCircle => ({
@@ -268,7 +327,47 @@ export function createScene(
 
   /** Where the camera is, seen from whatever it's turning around. */
   const cameraOffset = () =>
-    new Spherical().setFromVector3(new Vector3().subVectors(camera.position, controls.target));
+    new Spherical().setFromVector3(
+      new Vector3().subVectors(camera.position, controls.target).applyQuaternion(roll),
+    );
+  const setCameraOffset = (offset: Spherical) => {
+    camera.position.setFromSpherical(offset).applyQuaternion(roll.clone().invert());
+    camera.position.add(controls.target);
+  };
+
+  const setUp = (up: Vector3) => {
+    camera.up.copy(up);
+    roll.setFromUnitVectors(up, NORTH);
+    // The controls only work this out once, when they're created.
+    const turning = controls as unknown as { _quat: Quaternion; _quatInverse: Quaternion };
+    turning._quat.copy(roll);
+    turning._quatInverse.copy(roll).invert();
+  };
+
+  const modelAxes = new Matrix4();
+  /** Square to the Sun, along the plane of Earth's orbit. Webb can look at anything near enough. */
+  const turnModel = (time: number) => {
+    const looking = new Vector3().setFromMatrixColumn(sunAxes(time, modelAxes), 2);
+    return webbAxes(sunDirection(time), looking, modelAxes);
+  };
+
+  const loadModel = (craft: number) => {
+    modelLoading ??= import("../deepspace/loadCraftModel")
+      .then(({ loadCraftModel }) =>
+        loadCraftModel(import.meta.env.BASE_URL + craftById(craft)!.model, renderer),
+      )
+      .then((loaded) => {
+        if (disposed) return loaded.dispose();
+        model = loaded;
+        scene.add(model.object);
+      })
+      .catch((error: unknown) => {
+        // So that it's tried again next time.
+        modelLoading = undefined;
+        throw error;
+      });
+    return modelLoading;
+  };
 
   /**
    * Near Earth the camera turns around Earth's centre. Going out, that point slides towards L1 or L2, so
@@ -276,12 +375,28 @@ export function createScene(
    */
   const slideTarget = (time: number) => {
     const distance = camera.position.distanceTo(controls.target);
+    const isWhole = distance >= stage.distance * 0.97;
+    if (isWhole && homing !== subject) homing = model && subject;
     depth = deepSpace ? depthAt(distance, deepFrom, stage.distance) : 0;
+    if (homing !== undefined) depth = 1;
     const target = sunDirection(time).multiplyScalar(-stage.centre * fadesAt(depth).slide);
+    if (homing !== undefined && deepSpace?.locate(homing, time, point)) {
+      target.lerp(point, homingAt(distance, stage.distance));
+    }
     camera.position.add(target).sub(controls.target);
     controls.target.copy(target);
+    const rolled = homing === undefined ? 0 : rollAt(distance);
+    setUp(rolled > 0 ? turnBetween(NORTH, sunDirection(time).negate(), rolled) : NORTH);
+    if (model) {
+      model.object.visible = homing !== undefined && distance < CLOSE;
+      if (model.object.visible) model.place(point, turnModel(time), sunDirection(time));
+    }
+    if ((homing !== undefined && distance < CLOSE) !== isClose) {
+      isClose = !isClose;
+      onClose(isClose);
+    }
     // Depth only has so many steps to share out, so far away they can't start so close.
-    camera.near = Math.max(0.01, distance * 0.002);
+    camera.near = Math.max(homing === undefined ? 0.01 : 0, distance * 0.002);
     camera.far = Math.max(1000, distance * 4);
     camera.updateProjectionMatrix();
     if (depth > 0.5 === isDeep) return;
@@ -312,13 +427,34 @@ export function createScene(
     else camera.setViewOffset(width, height, shift.x, shift.y, width, height);
   };
 
+  /** Which side to look at L1 or L2 from: whichever is less of a turn. */
+  const regionDirection = (from: Vector3) => {
+    const axes = sunAxes(clock.now(), new Matrix4());
+    const [one, other] = directions().map((direction) => direction.applyMatrix4(axes).normalize());
+    return one!.dot(from) > other!.dot(from) ? one! : other!;
+  };
+
+  /** In and out by ratio, while turning straight to the new direction whichever way is up. */
+  const flyCraft = (going: Flight & { craft: number; leaving: boolean }, progress: number) => {
+    const eased = MathUtils.smootherstep(progress, 0, 1);
+    const { from, direction, leaving } = going;
+    const across = Math.max(width - insets.left - 40, width * 0.3) / height;
+    const upwards = Math.max(1 - (insets.top + insets.bottom + 130) / height, 0.25);
+    const near = (MODEL_REACH * METRE) / (halfView * Math.min(across, upwards));
+    const distance = leaving ? stage.distance : Math.max(near, CLOSEST * METRE);
+    const towards = leaving
+      ? regionDirection(direction)
+      : CLOSE_VIEWPOINT.clone().applyMatrix4(turnModel(clock.now()));
+    camera.position
+      .copy(turnBetween(direction, towards, eased))
+      .multiplyScalar(from.radius * (distance / from.radius) ** eased)
+      .add(controls.target);
+  };
+
   const destination = (going: Flight): Spherical | undefined => {
+    if ("craft" in going) return undefined;
     if ("region" in going) {
-      const axes = sunAxes(clock.now(), new Matrix4());
-      const from = new Vector3().setFromSpherical(going.from);
-      const [one, other] = directions().map((direction) => direction.applyMatrix4(axes));
-      // Whichever side is less of a turn.
-      const to = new Spherical().setFromVector3(one!.dot(from) > other!.dot(from) ? one! : other!);
+      const to = new Spherical().setFromVector3(regionDirection(going.direction));
       to.radius = views[going.region].distance;
       return to;
     }
@@ -338,18 +474,45 @@ export function createScene(
 
   const lengthOf = (going: Flight) => {
     // Coming back takes as long as going.
+    if ("craft" in going) return going.leaving ? LEAVE_TIME : APPROACH_TIME;
     const isFar = going.from.radius > stage.distance / 2;
     if (!("region" in going)) return isFar ? REGION_FLIGHT_TIME : FLIGHT_TIME;
     const isThere = Math.sign(going.stage.centre) === Math.sign(views[going.region].centre);
     return isFar && isThere ? SETTLE_TIME : REGION_FLIGHT_TIME;
   };
 
+  const take = (going: Destination) => {
+    if ("region" in going) region = going.region;
+    const from = cameraOffset();
+    const direction = new Vector3().subVectors(camera.position, controls.target).normalize();
+    flight = { ...going, from, direction, stage, started: performance.now() };
+  };
+
+  /** Starts a flight, by way of the whole of L1 or L2 if the camera has gone in from there. */
+  const launch = (going: Destination, then?: Destination) => {
+    moved = true;
+    const isInside = homing !== undefined && cameraOffset().radius < stage.distance * 0.97;
+    if (homing === undefined || !isInside || "craft" in going) {
+      next = then;
+      take(going);
+      return;
+    }
+    // Going out ends where this would.
+    next = "region" in going && going.region === region ? then : going;
+    if (!(flight && "craft" in flight && flight.leaving)) take({ craft: homing, leaving: true });
+  };
+
   const flyTowards = (going: Flight, now: number) => {
+    const { from, started } = going;
+    const progress = reducedMotion.matches ? 1 : Math.min(1, (now - started) / lengthOf(going));
+    if ("craft" in going) {
+      flyCraft(going, progress);
+      if (progress === 1) flight = undefined;
+      return;
+    }
     // Worked out every frame, because a satellite keeps moving on the way.
     const to = destination(going);
     if (!to) return;
-    const { from, started } = going;
-    const progress = reducedMotion.matches ? 1 : Math.min(1, (now - started) / lengthOf(going));
     if ("region" in going) {
       const eased = MathUtils.smoothstep(progress, 0, 1);
       const goal = views[going.region];
@@ -361,8 +524,7 @@ export function createScene(
       const needed = Math.max(DEEP_FROM, to.radius * 1.15);
       deepFrom = MathUtils.lerp(deepFrom, needed, progress);
     }
-    const offset = new Vector3().setFromSpherical(between(from, to, progress));
-    camera.position.copy(controls.target).add(offset);
+    setCameraOffset(between(from, to, progress));
     if (progress === 1 && satellites.isCaughtUp(clock.now())) flight = undefined;
   };
 
@@ -402,12 +564,22 @@ export function createScene(
   };
 
   const locateLandmark = (id: Landmark["id"]): LandmarkSpot | undefined => {
-    const strength = deepSpace?.strength(id) ?? 0;
+    const distance = camera.position.distanceTo(controls.target);
+    /** How big the model is on screen. */
+    const size = model?.object.visible
+      ? ((MODEL_REACH * METRE) / (distance * halfView)) * (height / 2)
+      : 0;
+    // A dot until there's something to see instead.
+    const strength =
+      id === homing ? 1 - MathUtils.smoothstep(size, 6, 20) : (deepSpace?.strength(id) ?? 0);
     if (strength < 0.01 || !deepSpace?.locate(id, clock.now(), point)) return undefined;
     point.applyMatrix4(viewProjection);
     if (point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) return undefined;
     const x = ((point.x + 1) / 2) * width;
-    return { x, y: ((1 - point.y) / 2) * height, strength };
+    const y = ((1 - point.y) / 2) * height;
+    // Hidden by the model.
+    const isBehind = Math.hypot(x + shift.x - width / 2, y + shift.y - height / 2) < size * 0.5;
+    return id !== homing && isBehind ? undefined : { x, y, strength };
   };
 
   const render = () => {
@@ -424,7 +596,9 @@ export function createScene(
       controls.rotateSpeed = closeness;
       const offset = camera.position.distanceTo(controls.target);
       // Faster once past most satellites, or L2 would take a hundred turns of the wheel.
-      controls.zoomSpeed = 1 + 2.5 * MathUtils.smoothstep(Math.log(offset), 2, 3.7);
+      const boost = homing === undefined ? 0 : boostAt(offset);
+      controls.zoomSpeed = 1 + 2.5 * MathUtils.smoothstep(Math.log(offset), 2, 3.7) + boost;
+      controls.minDistance = homing === undefined ? NEAREST : CLOSEST * METRE;
       // Never pulled back in by turning a phone round, only by the visitor.
       // Flights know where they're going, and a link can start one before there's been a limit.
       controls.maxDistance = flight ? Infinity : Math.max(farthest(), offset);
@@ -432,13 +606,19 @@ export function createScene(
       controls.update();
       slideTarget(time);
       applyShift(elapsed);
+      if (!flight && next) {
+        // A spacecraft may no longer be selected by the time the view gets there.
+        if (!("craft" in next) || next.craft === homing) launch(next);
+        else next = undefined;
+      }
     }
     const fades = fadesAt(depth);
     near.visible = fades.satellites > 0.02;
     satellites.setOpacity(arrival * fades.satellites);
     orbitLine.setOpacity(fades.satellites);
     const pixel = halfView / (height / 2);
-    deepSpace?.update(time, camera.position, pixel, fades);
+    const apart = homing === undefined ? 0 : apartAt(camera.position.distanceTo(controls.target));
+    deepSpace?.update(time, camera.position, pixel, fades, apart);
     earth.update(time);
     satellites.update(time);
     groundTrack.update(time, camera);
@@ -485,8 +665,8 @@ export function createScene(
     else return;
     event.preventDefault();
     moved = true;
-    flight = undefined;
-    camera.position.setFromSpherical(orbit.makeSafe()).add(controls.target);
+    stopFlying();
+    setCameraOffset(orbit.makeSafe());
   };
   canvas.addEventListener("keydown", onKeyDown);
 
@@ -510,8 +690,7 @@ export function createScene(
     colorByOrbit: satellites.setColored,
     filter: satellites.setFilter,
     fitOrbits: (reach) => {
-      moved = true;
-      flight = { reach, from: cameraOffset(), started: performance.now() };
+      launch({ reach });
     },
     addDeepSpace: (file) => {
       deepSpace = createDeepSpace(file);
@@ -521,17 +700,33 @@ export function createScene(
       stage = views[region];
       return deepSpace.landmarks;
     },
-    flyToRegion: (next) => {
-      moved = true;
-      region = next;
-      flight = { region, stage, from: cameraOffset(), started: performance.now() };
+    flyToRegion: (place) => launch({ region: place }),
+    approach: async (craft) => {
+      subject = craft;
+      await loadModel(craft);
+      // Something else may have been selected in the meantime.
+      if (subject !== craft || isClose) return;
+      const going: Destination = { craft, leaving: false };
+      if (homing === craft) launch(going);
+      else launch({ region: craftById(craft)!.region }, going);
+    },
+    leave: () => {
+      if (homing !== undefined) launch({ craft: homing, leaving: true });
     },
     followLandmarks: (onMove) => {
       const follower = () => onMove(locateLandmark);
       followers.add(follower);
       return () => followers.delete(follower);
     },
-    selectCraft: (craft) => deepSpace?.select(craft),
+    selectCraft: (craft) => {
+      deepSpace?.select(craft);
+      subject = craft !== undefined && craftById(craft)?.model ? craft : undefined;
+      if (subject !== undefined) {
+        loadModel(subject).catch((error: unknown) => console.error(error));
+      } else if (homing !== undefined && (!flight || ("craft" in flight && !flight.leaving))) {
+        launch({ craft: homing, leaving: true });
+      }
+    },
     craftDistance: (craft) =>
       deepSpace?.locate(craft, clock.now(), point) ? point.length() * EARTH_RADIUS_KM : undefined,
     showOrbit: (satellite) => {
@@ -540,8 +735,7 @@ export function createScene(
       satellites.trackPath(satellite);
     },
     flyTo: (satellite) => {
-      moved = true;
-      flight = { satellite, from: cameraOffset(), started: performance.now() };
+      launch({ satellite });
     },
     follow: (satellite, onMove) => {
       const follower = () => onMove(locate(satellite));
@@ -566,6 +760,8 @@ export function createScene(
     earthReady: earth.ready,
     satellitesReady: satellites.ready,
     dispose: () => {
+      disposed = true;
+      model?.dispose();
       renderer.setAnimationLoop(null);
       observer.disconnect();
       canvas.removeEventListener("keydown", onKeyDown);

@@ -21,9 +21,15 @@
     "test": "pnpm -r test",
     "snapshot": "node scripts/snapshot.mjs",
     "earth-maps": "node scripts/earth-maps.mjs",
-    "stars": "node scripts/stars.mjs"
+    "stars": "node scripts/stars.mjs",
+    "webb-model": "node scripts/webb-model.mjs"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "draco3d": "^1.5.9",
+    "meshoptimizer": "^1.3.0",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.2",
     "sharp": "^0.35.6"

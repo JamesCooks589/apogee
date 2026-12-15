@@ -23,16 +23,26 @@ export function craftInLink(href: string): string | undefined {
   return new URL(href).searchParams.get("craft") ?? undefined;
 }
 
+/** Whether a link such as ?craft=webb&view=close starts with a close look. */
+export function isCloseInLink(href: string): boolean {
+  return new URL(href).searchParams.get("view") === "close";
+}
+
 /** What a link points at: a satellite's catalogue number, or the name of a spacecraft further out. */
 export type LinkTarget = number | string | undefined;
 
-/** The same address, pointing at this satellite or spacecraft and this group, or at none, right now. */
-export function linkTo(href: string, target: LinkTarget, group?: string): string {
+/**
+ * The same address, pointing at this satellite or spacecraft and this group, or at none, right now.
+ * close is for a close look at a spacecraft.
+ */
+export function linkTo(href: string, target: LinkTarget, group?: string, close = false): string {
   const url = new URL(href);
   const noradId = typeof target === "number" ? target : undefined;
   url.searchParams.delete("at");
   if (typeof target === "string") url.searchParams.set("craft", target);
   else url.searchParams.delete("craft");
+  if (close) url.searchParams.set("view", "close");
+  else url.searchParams.delete("view");
   if (noradId === undefined) url.searchParams.delete("sat");
   else url.searchParams.set("sat", String(noradId));
   if (group === undefined) url.searchParams.delete("show");
@@ -41,9 +51,14 @@ export function linkTo(href: string, target: LinkTarget, group?: string): string
 }
 
 /** A link to send to someone, to see one thing live or at one moment. */
-export function shareLink(href: string, target: number | string, time?: number): string {
+export function shareLink(
+  href: string,
+  target: number | string,
+  time?: number,
+  close?: boolean,
+): string {
   const { origin, pathname } = new URL(href);
-  const link = linkTo(origin + pathname, target);
+  const link = linkTo(origin + pathname, target, undefined, close);
   if (time === undefined) return link;
   return `${link}&at=${new Date(time).toISOString().slice(0, 19)}Z`;
 }

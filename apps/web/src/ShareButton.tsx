@@ -9,13 +9,15 @@ interface ShareButtonProps {
   /** A catalogue number, or the name of a spacecraft in links. */
   target: number | string;
   clock: Clock;
+  /** Whether the link should open on a close look at a spacecraft. */
+  close?: boolean;
 }
 
 /**
  * Opens the share menu on phones and tablets, and copies the link everywhere else. If the scene is
  * showing another time, the link does too.
  */
-export function ShareButton({ name, target, clock }: ShareButtonProps) {
+export function ShareButton({ name, target, clock, close }: ShareButtonProps) {
   const [message, setMessage] = useState<string>();
 
   useEffect(() => {
@@ -25,7 +27,8 @@ export function ShareButton({ name, target, clock }: ShareButtonProps) {
   }, [message]);
 
   const share = async () => {
-    const url = shareLink(window.location.href, target, clock.isLive() ? undefined : clock.now());
+    const time = clock.isLive() ? undefined : clock.now();
+    const url = shareLink(window.location.href, target, time, close);
     const touch = window.matchMedia("(pointer: coarse)").matches;
     if (touch && "share" in navigator) {
       // Rejects when the menu is closed without choosing anything, which needs no message.

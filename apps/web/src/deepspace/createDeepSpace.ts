@@ -31,8 +31,9 @@ export interface Landmark {
 export interface DeepSpace {
   object: Group;
   landmarks: Landmark[];
-  /** Puts everything where it is at this time. pixel is how big a CSS pixel is at a distance of 1. */
-  update: (time: number, camera: Vector3, pixel: number, fades: Fades) => void;
+  /** Puts everything where it is at this time. pixel is how big a CSS pixel is at a distance of 1.
+   * apart is how far what's around L1 and L2 has faded, for a close look at one spacecraft. */
+  update: (time: number, camera: Vector3, pixel: number, fades: Fades, apart: number) => void;
   /** Where a landmark is. Returns false when that isn't known. */
   locate: (id: Landmark["id"], time: number, target: Vector3) => boolean;
   /** How strongly it shows now, from 0 to 1. */
@@ -232,7 +233,8 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
       if (id === "earth") return fades.moon;
       return id === MOON ? fades.moon : fades.l2;
     },
-    update: (time, camera, pixel, next) => {
+    update: (time, camera, pixel, whole, apart) => {
+      const next = { ...whole, l2: whole.l2 * (1 - apart) };
       fades = next;
       sun.copy(sunDirection(time));
 
@@ -255,6 +257,8 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
       }
 
       glow.visible = next.glow > 0;
+      // Otherwise it would shine through a spacecraft in front of it.
+      glow.material.depthTest = apart > 0.5;
       glow.material.uniforms.opacity!.value = 0.75 * next.glow;
       // At least as wide as the ring of geostationary satellites, until that's too small to see.
       const ring = 6.6 / (camera.length() * pixel);
