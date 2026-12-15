@@ -7,7 +7,7 @@
 > 1. The point in an orbit farthest from Earth.
 > 2. The highest point of something.
 
-A 3D globe of every active satellite, about 17,000 of them, each shown where it is right now.
+A 3D globe of every active satellite, about 17,000 of them, each shown where it is right now. Zoom out and it keeps going, past the Moon to the James Webb Space Telescope.
 
 **See it live: [apogee.jamescooks.dev](https://apogee.jamescooks.dev)**
 
@@ -20,9 +20,12 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 - **Filter** by purpose, such as weather, navigation or space stations.
 - **Colour by orbit** to see how high everything flies.
 - **Change the time**: pause, speed up, or jump up to 30 days either way.
-- **Share a link** to a satellite or a filter: [Hubble](https://apogee.jamescooks.dev/?sat=20580), [navigation satellites](https://apogee.jamescooks.dev/?show=navigation).
+- **Zoom out to deep space**, 1.5 million km away, in one unbroken move. Webb, Roman and Euclid are on the far side of Earth from the Sun, at L2. Eight more spacecraft, such as SOHO, are on the near side, at L1.
+- **Share a link** to a satellite, a spacecraft or a filter: [Hubble](https://apogee.jamescooks.dev/?sat=20580), [Webb](https://apogee.jamescooks.dev/?craft=webb), [navigation satellites](https://apogee.jamescooks.dev/?show=navigation).
 
 It works on phones and from the keyboard too.
+
+![The Webb telescope selected, with its path around L2 in orange, and the Moon's orbit around Earth far below it](docs/images/webb.jpg)
 
 <p>
   <img src="docs/images/orbit-colours.jpg" height="380" alt="The globe zoomed out and coloured by orbit: a blue shell of low satellites around Earth, and a wide lilac ring of geosynchronous ones">
@@ -33,7 +36,7 @@ It works on phones and from the keyboard too.
 
 **Moving 17,000 satellites smoothly.** Working out every position on every frame would be too slow. Instead, a Web Worker runs the standard orbit model (SGP4, through satellite.js) once per simulated minute, giving each satellite's position and velocity. The graphics card then draws a smooth curve between one minute and the next. Clicking uses the same curve, so you select exactly what you see.
 
-**Keeping the orbits up to date.** A scheduled job downloads the latest orbits from CelesTrak four times a day. Another runs once a day for launch details from CelesTrak, and for purposes, operators, makers and weights from GCAT. The site reads only our stored copy, so visitors never add load to either source.
+**Keeping the orbits up to date.** A scheduled job downloads the latest orbits from CelesTrak four times a day. Another runs once a day for launch details from CelesTrak, and for purposes, operators, makers and weights from GCAT. A third, also daily, gets the paths of the Moon and the spacecraft beyond it from NASA's JPL Horizons. The site reads only our stored copy, so visitors never add load to any of them.
 
 **When something fails.** If a download fails, the last good copy stays in use. If that can't be reached either, the site falls back to a copy built into it.
 
@@ -41,7 +44,7 @@ It works on phones and from the keyboard too.
 
 ## What's next
 
-One unbroken zoom from low orbit out to the James Webb Space Telescope, 1.5 million km away, and then a view of what it's scheduled to look at. The [milestones](docs/milestones.md) have the full plan.
+A detailed model of Webb, a view of what it's scheduled to look at, and the Moon with the spacecraft orbiting it. The [milestones](docs/milestones.md) have the full plan.
 
 ## Running it
 
@@ -67,6 +70,7 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 
 - Orbits and launch details: [CelesTrak](https://celestrak.org)
 - Purposes, operators, makers and weights: Jonathan McDowell's [General Catalog of Artificial Space Objects](https://planet4589.org/space/gcat) (GCAT), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Some names are shortened, and the descriptions are our own
+- The Moon and the spacecraft beyond it: NASA's [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/)
 - Maps of Earth: NASA's Blue Marble and Black Marble, from NASA EOSDIS [GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api)
 - Stars: Yale Bright Star Catalogue, 5th edition
 

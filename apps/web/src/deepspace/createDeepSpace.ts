@@ -16,23 +16,16 @@ import { LineGeometry } from "three/addons/lines/LineGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { EARTH_RADIUS_KM } from "../satellites/keyframe";
 import { sunDirection } from "../scene/sky";
+import { craftById, regions, type Region } from "./crafts";
 import type { Fades } from "./depth";
-import {
-  bodyAt,
-  L2_DISTANCE,
-  loopOf,
-  MOON,
-  pathOf,
-  sunAxes,
-  type DeepSpaceFile,
-} from "./positions";
+import { bodyAt, L_DISTANCE, loopOf, MOON, pathOf, sunAxes, type DeepSpaceFile } from "./positions";
 
 /** Something worth a name once you're zoomed out. */
 export interface Landmark {
-  id: number | "earth" | "l2";
+  id: number | "earth" | "sun" | Region;
   name: string;
-  /** A place rather than a thing. */
-  empty?: boolean;
+  /** A spacecraft, which can be selected. */
+  craft?: boolean;
 }
 
 export interface DeepSpace {
@@ -44,9 +37,11 @@ export interface DeepSpace {
   locate: (id: Landmark["id"], time: number, target: Vector3) => boolean;
   /** How strongly it shows now, from 0 to 1. */
   strength: (id: Landmark["id"]) => number;
+  /** Make this spacecraft's path stand out, or none. */
+  select: (craft: number | undefined) => void;
   setPixelRatio: (pixelRatio: number) => void;
-  /** Points round the edge of it all, in the axes from sunAxes. */
-  outline: (time: number) => Vector3[];
+  /** Points round the edge of Earth, the Moon's orbit and one region, in the axes from sunAxes. */
+  outline: (region: Region, time: number) => Vector3[];
   dispose: () => void;
 }
 
@@ -56,9 +51,11 @@ const MOON_RADIUS = 1737.4 / EARTH_RADIUS_KM;
 const MOON_FARTHEST = 406_700 / EARTH_RADIUS_KM;
 /** Once round Earth, against the stars. */
 const MOON_MONTH = 27.32 * DAY;
-/** Once round L2, or close to it. The loops don't quite join up, so they fade out on the way. */
-const L2_LOOP = 178 * DAY;
-/** Paths start where things are now, so they're redrawn when the time has moved by this much. */
+/** Once round L1 or L2, or close to it. The loops don't join up, so they fade out on the way back. */
+const LOOP = 178 * DAY;
+/** How far along the line to the Sun its name goes. */
+const SUN_SIGN = -L_DISTANCE * 1.42;
+/** Paths end where things are now, so they're redrawn when the time has moved by this much. */
 const PATH_REFRESH = DAY / 4;
 /** From far away the Moon is drawn bigger than it is, so there's something to see. In CSS pixels. */
 const MOON_SMALLEST = 2.5;
@@ -116,10 +113,11 @@ function createLine(width: number): Line2 {
 }
 
 const LINE = new Color("#98a0a6");
+const SELECTED = new Color("#ff6a2b");
 const SPACE = new Color("#090a0b");
 
 /** Draws a path that fades into the background, down to some share of its strength. */
-function setPoints(line: Line2, points: Float32Array, end: number) {
+function setPoints(line: Line2, points: Float32Array, end: number, start = LINE) {
   line.geometry.dispose();
   line.geometry = new LineGeometry();
   line.visible = points.length >= 6;
@@ -129,18 +127,19 @@ function setPoints(line: Line2, points: Float32Array, end: number) {
   const colors = new Float32Array(points.length);
   const color = new Color();
   for (let i = 0; i < count; i++) {
-    color.lerpColors(LINE, SPACE, (1 - end) * (i / (count - 1)) ** 1.5).toArray(colors, i * 3);
+    color.lerpColors(start, SPACE, (1 - end) * (i / (count - 1)) ** 1.5).toArray(colors, i * 3);
   }
   line.geometry.setColors(colors);
 }
 
-/** The Moon, L2 and the telescopes around it, which show as you zoom out past the satellites. */
+/** The Moon and the spacecraft around L1 and L2, which show as you zoom out past the satellites. */
 export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
   const object = new Group();
   const sun = new Vector3(1, 0, 0);
 
   const moon = file.bodies.find(({ id }) => id === MOON);
-  const telescopes = file.bodies.filter((body) => body !== moon);
+  const spacecraft = file.bodies.filter(({ id }) => craftById(id));
+  let selected: number | undefined;
 
   const moonMesh = new Mesh(
     new SphereGeometry(1, 48, 24),
@@ -179,9 +178,9 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
   const turning = new Group();
   turning.matrixAutoUpdate = false;
   const axis = createLine(1);
-  setPoints(axis, new Float32Array([0, 0, 0, L2_DISTANCE, 0, 0]), 1);
+  setPoints(axis, new Float32Array([L_DISTANCE, 0, 0, SUN_SIGN, 0, 0]), 1);
   turning.add(axis);
-  const loops = telescopes.map((body) => {
+  const loops = spacecraft.map((body) => {
     const line = createLine(1);
     turning.add(line);
     return { body, line };
@@ -189,9 +188,11 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
 
   const drawPaths = (time: number) => {
     pathTime = time;
-    if (moon) setPoints(moonPath, pathOf(file, moon, time, time + MOON_MONTH), 0.3);
+    if (moon) setPoints(moonPath, pathOf(moon, time, time - MOON_MONTH), 0.3);
     for (const { body, line } of loops) {
-      setPoints(line, loopOf(file, body, time, time + L2_LOOP), 0);
+      const chosen = body.id === selected;
+      setPoints(line, loopOf(body, time, time - LOOP), 0, chosen ? SELECTED : LINE);
+      line.renderOrder = chosen ? 1 : 0;
     }
   };
 
@@ -206,20 +207,24 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
       target.set(0, 0, 0);
       return true;
     }
-    if (id === "l2") {
-      target.copy(sunDirection(time)).multiplyScalar(-L2_DISTANCE);
+    if (typeof id === "string") {
+      const along = { l1: -L_DISTANCE, l2: L_DISTANCE, sun: SUN_SIGN }[id];
+      target.copy(sunDirection(time)).multiplyScalar(-along);
       return true;
     }
     const body = file.bodies.find((candidate) => candidate.id === id);
-    return body !== undefined && bodyAt(file, body, time, target);
+    return body !== undefined && bodyAt(body, time, target);
   };
 
   return {
     object,
     landmarks: [
       { id: "earth", name: "Earth" },
-      ...file.bodies.map(({ id, name }) => ({ id, name })),
-      { id: "l2", name: "L2", empty: true },
+      ...(moon ? [{ id: MOON, name: "Moon" }] : []),
+      ...spacecraft.map(({ id }) => ({ id, name: craftById(id)!.name, craft: true })),
+      { id: "l1", name: regions.l1.name },
+      { id: "l2", name: regions.l2.name },
+      { id: "sun", name: "To the Sun" },
     ],
     locate,
     strength: (id) => {
@@ -231,7 +236,7 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
       fades = next;
       sun.copy(sunDirection(time));
 
-      moonMesh.visible = moon !== undefined && bodyAt(file, moon, time, point);
+      moonMesh.visible = moon !== undefined && bodyAt(moon, time, point);
       if (moonMesh.visible) {
         moonMesh.position.copy(point);
         const smallest = camera.distanceTo(point) * pixel * MOON_SMALLEST * next.moon;
@@ -244,7 +249,10 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
       turning.visible = next.l2 > 0;
       turning.matrix.copy(sunAxes(time, axes));
       axis.material.opacity = 0.25 * next.l2;
-      for (const { line } of loops) line.material.opacity = 0.9 * next.l2;
+      for (const { body, line } of loops) {
+        const dim = selected !== undefined && body.id !== selected;
+        line.material.opacity = (dim ? 0.4 : 0.9) * next.l2;
+      }
 
       glow.visible = next.glow > 0;
       glow.material.uniforms.opacity!.value = 0.75 * next.glow;
@@ -252,17 +260,23 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
       const ring = 6.6 / (camera.length() * pixel);
       glow.material.uniforms.size!.value = Math.max(34, ring * 2.6) * pixelRatio;
     },
+    select: (craft) => {
+      selected = craft;
+      pathTime = NaN;
+    },
     setPixelRatio: (next) => {
       pixelRatio = next;
     },
-    outline: (time) => {
-      const points = [new Vector3(), new Vector3(L2_DISTANCE, 0, 0)];
+    outline: (region, time) => {
+      const points = [new Vector3(), new Vector3(region === "l2" ? L_DISTANCE : SUN_SIGN, 0, 0)];
       for (let turn = 0; turn < 12; turn++) {
         const angle = (turn * Math.PI) / 6;
         points.push(new Vector3(Math.cos(angle), 0, Math.sin(angle)).multiplyScalar(MOON_FARTHEST));
       }
       for (const { body } of loops) {
-        const loop = loopOf(file, body, time, time + L2_LOOP);
+        if (craftById(body.id)!.region !== region) continue;
+        // Not all the way back, because one that's just arrived started out from Earth.
+        const loop = loopOf(body, time, time - LOOP / 2);
         for (let i = 0; i < loop.length; i += 30) points.push(new Vector3().fromArray(loop, i));
       }
       return points;

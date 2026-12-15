@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { regions, type Region } from "./deepspace/crafts";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
@@ -18,18 +19,18 @@ interface CaptionProps {
   shown: number | undefined;
   /** Whether a satellite is selected, so its lines need explaining. */
   selected: boolean;
-  /** Zoomed out to L2. */
-  deep: boolean;
+  /** What's in view, when zoomed out past the Moon. */
+  region: Region | undefined;
 }
 
-export function Caption({ satellites, shown, selected, deep }: CaptionProps) {
+export function Caption({ satellites, shown, selected, region }: CaptionProps) {
   const fetchedAt = Date.parse(satellites.fetchedAt);
   const [openedAt] = useState(Date.now);
   const age = openedAt - fetchedAt;
-  if (deep) {
+  if (region) {
     return (
       <p className="caption">
-        <span>L2 is always out beyond Earth’s night side</span>
+        <span>{regions[region].caption}</span>
         <span>Positions from NASA’s JPL</span>
       </p>
     );

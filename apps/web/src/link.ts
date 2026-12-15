@@ -18,10 +18,21 @@ export function groupInLink(href: string): string | undefined {
   return new URL(href).searchParams.get("show") ?? undefined;
 }
 
-/** The same address, pointing at this satellite and this group or at none, right now. */
-export function linkTo(href: string, noradId: number | undefined, group?: string): string {
+/** The spacecraft in a link such as ?craft=webb, if there is one. */
+export function craftInLink(href: string): string | undefined {
+  return new URL(href).searchParams.get("craft") ?? undefined;
+}
+
+/** What a link points at: a satellite's catalogue number, or the name of a spacecraft further out. */
+export type LinkTarget = number | string | undefined;
+
+/** The same address, pointing at this satellite or spacecraft and this group, or at none, right now. */
+export function linkTo(href: string, target: LinkTarget, group?: string): string {
   const url = new URL(href);
+  const noradId = typeof target === "number" ? target : undefined;
   url.searchParams.delete("at");
+  if (typeof target === "string") url.searchParams.set("craft", target);
+  else url.searchParams.delete("craft");
   if (noradId === undefined) url.searchParams.delete("sat");
   else url.searchParams.set("sat", String(noradId));
   if (group === undefined) url.searchParams.delete("show");
@@ -29,10 +40,10 @@ export function linkTo(href: string, noradId: number | undefined, group?: string
   return url.href;
 }
 
-/** A link to send to someone, to see this satellite live or at one moment. */
-export function shareLink(href: string, noradId: number, time?: number): string {
+/** A link to send to someone, to see one thing live or at one moment. */
+export function shareLink(href: string, target: number | string, time?: number): string {
   const { origin, pathname } = new URL(href);
-  const link = linkTo(origin + pathname, noradId);
+  const link = linkTo(origin + pathname, target);
   if (time === undefined) return link;
   return `${link}&at=${new Date(time).toISOString().slice(0, 19)}Z`;
 }

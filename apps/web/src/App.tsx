@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
 import { Caption } from "./Caption";
+import { CraftPanel } from "./CraftPanel";
+import { craftById, crafts, regions, type Region } from "./deepspace/crafts";
 import { Guide } from "./Guide";
 import { InfoPanel } from "./InfoPanel";
 import { Landmarks } from "./Landmarks";
-import { groupInLink, linkTo, satelliteInLink, timeInLink } from "./link";
+import { craftInLink, groupInLink, linkTo, satelliteInLink, timeInLink } from "./link";
 import { Marker } from "./Marker";
 import { TimeControls } from "./TimeControls";
 import { ViewControls } from "./ViewControls";
@@ -58,8 +60,11 @@ export function App() {
   const [earth, setEarth] = useState<"ready" | "failed">();
   const [satellites, setSatellites] = useState<SatelliteInfo | "failed">();
   const [landmarks, setLandmarks] = useState<Landmark[]>();
-  /** Zoomed out to L2, where satellites are only a glow. */
+  /** Zoomed out past the Moon, where satellites are only a glow. */
   const [deep, setDeep] = useState(false);
+  const [region, setRegion] = useState<Region>("l2");
+  /** The selected spacecraft, by its Horizons number. Never at the same time as a satellite. */
+  const [craft, setCraft] = useState<number>();
   const [colored, setColored] = useState(false);
   const [hovered, setHovered] = useState<number>();
   const [selected, setSelected] = useState<number>();
@@ -78,6 +83,9 @@ export function App() {
   const [searched, setSearched] = useState(false);
   const fittedGroup = useRef<number>(undefined);
   // The satellite this page was opened on, and the same number if it turns out not to exist.
+  const [linkedSlug] = useState(() => craftInLink(window.location.href));
+  /** Spacecraft are only worth waiting for when the link is to one. */
+  const [craftReady, setCraftReady] = useState(linkedSlug === undefined);
   const [linkedId] = useState(() => satelliteInLink(window.location.href));
   const [linkedTime] = useState(() => timeInLink(window.location.href));
   const [tooFar] = useState(() => linkedTime !== undefined && !isWithinReach(linkedTime));
@@ -114,16 +122,17 @@ export function App() {
           onHover: setHovered,
           onPress: (satellite) => {
             setSelected(satellite);
+            setCraft(undefined);
             if (satellite !== undefined) setIsNew(false);
           },
           onDepth: setDeep,
         });
         setScene(handle);
         // Not worth waiting for or reporting: without it, zooming out stops at the satellites.
-        loadDeepSpace(import.meta.env.BASE_URL).then(
-          (file) => !cancelled && setLandmarks(handle?.addDeepSpace(file)),
-          (error: unknown) => console.error(error),
-        );
+        loadDeepSpace(import.meta.env.BASE_URL)
+          .then((file) => !cancelled && setLandmarks(handle?.addDeepSpace(file)))
+          .catch((error: unknown) => console.error(error))
+          .finally(() => !cancelled && setCraftReady(true));
         handle.earthReady.then(
           () => !cancelled && setEarth("ready"),
           (error: unknown) => {
@@ -170,13 +179,16 @@ export function App() {
 
   useEffect(() => {
     scene?.showOrbit(selected);
-    if (selected === undefined) return;
+    scene?.selectCraft(craft);
+    if (selected === undefined && craft === undefined) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) setSelected(undefined);
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setSelected(undefined);
+      setCraft(undefined);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [scene, selected]);
+  }, [scene, selected, craft]);
 
   // The catalogue only loads once someone asks for something in it. A failed load is tried again next time.
   useEffect(() => {
@@ -199,15 +211,30 @@ export function App() {
     if (loading) return;
     const details = selected === undefined ? undefined : info?.details(selected);
     const groupId = group === undefined ? undefined : groups[group]!.id;
-    const href = linkTo(window.location.href, details?.noradId, groupId);
+    const distant = craft === undefined ? undefined : craftById(craft);
+    const href = linkTo(window.location.href, details?.noradId ?? distant?.slug, groupId);
     if (href !== window.location.href) window.history.replaceState(null, "", href);
-    document.title = details ? `${details.name} · Apogee` : "Apogee";
-  }, [loading, selected, info, group]);
+    const name = details?.name ?? distant?.name;
+    document.title = name ? `${name} · Apogee` : "Apogee";
+  }, [loading, selected, craft, info, group]);
 
   const goTo = (satellite: number) => {
+    setCraft(undefined);
     setSelected(satellite);
     setIsNew(false);
     scene?.flyTo(satellite);
+  };
+
+  const goToRegion = (next: Region, chosen?: number) => {
+    setSelected(undefined);
+    setCraft(chosen);
+    setRegion(next);
+    scene?.flyToRegion(next);
+  };
+
+  const goToCraft = (id: number) => {
+    setIsNew(false);
+    goToRegion(craftById(id)!.region, id);
   };
 
   const onDone = () => {
@@ -216,10 +243,19 @@ export function App() {
     const linked = linkedId === undefined ? undefined : info?.find(linkedId);
     if (linked !== undefined) goTo(linked);
     else if (info) setMissing(linkedId);
+    const linkedCraft = crafts.find(({ slug }) => slug === linkedSlug);
+    if (linkedCraft && landmarks) goToCraft(linkedCraft.id);
   };
 
-  const steps = [fontReady, scene !== undefined, earth !== undefined, satellites !== undefined];
+  const steps = [
+    fontReady,
+    scene !== undefined,
+    earth !== undefined,
+    satellites !== undefined,
+    craftReady,
+  ];
   const station = info?.find(ISS);
+  const distant = craft === undefined ? undefined : craftById(craft);
   const selectedName = selected === undefined ? undefined : info?.details(selected).name;
   const loaded = steps.filter(Boolean).length / steps.length;
 
@@ -253,9 +289,12 @@ export function App() {
             name={info.details(hovered).name}
           />
         )}
-        {scene && landmarks && !loading && <Landmarks scene={scene} landmarks={landmarks} />}
+        {scene && landmarks && !loading && (
+          <Landmarks scene={scene} landmarks={landmarks} selected={craft} onChoose={goToCraft} />
+        )}
         <p className="visually-hidden" role="status">
           {selectedName && `${selectedName} selected`}
+          {distant && `${distant.fullName} selected`}
         </p>
       </main>
       {loading && (
@@ -274,9 +313,11 @@ export function App() {
             satellites={info}
             catalog={catalog === "failed" ? undefined : catalog}
             onChoose={goTo}
+            onCraft={landmarks && goToCraft}
             onGroup={(next) => {
               // Otherwise the view would stay on the satellite.
               setSelected(undefined);
+              setCraft(undefined);
               setGroup(next);
             }}
             onOpen={() => setSearched(true)}
@@ -303,17 +344,31 @@ export function App() {
               onClose={() => setSelected(undefined)}
             />
           )}
+          {scene && distant && (
+            <CraftPanel
+              key={distant.id}
+              scene={scene}
+              clock={clock}
+              craft={distant}
+              expanded={expanded}
+              onExpand={setExpanded}
+              onClose={() => setCraft(undefined)}
+            />
+          )}
           <ViewControls
             total={info.count}
             groupCounts={catalog === "failed" ? catalog : grouping?.counts}
             group={group}
-            onGroup={setGroup}
+            onGroup={(next) => {
+              setCraft(undefined);
+              setGroup(next);
+            }}
             onOpen={() => setFilterOpened((times) => times + 1)}
             orbitCounts={filter?.orbitCounts ?? info.orbitCounts}
             colored={colored}
             onColor={() => setColored(!colored)}
           >
-            <Guide satellites={info} onChoose={goTo} />
+            <Guide satellites={info} onChoose={goTo} onCraft={landmarks && goToCraft} />
           </ViewControls>
           <TimeControls
             clock={clock}
@@ -323,25 +378,45 @@ export function App() {
             }}
           />
           {scene && landmarks && (
-            <button
-              type="button"
-              className={selected === undefined ? "deep-space" : "deep-space with-panel"}
-              onClick={() => {
-                if (deep) scene.fitOrbits(1);
-                else {
-                  setSelected(undefined);
-                  scene.flyToL2();
-                }
-              }}
+            <div
+              className={selectedName || distant ? "deep-space with-panel" : "deep-space"}
+              role="group"
+              aria-label="Deep space"
             >
-              {deep ? "Back to Earth" : "Deep space"}
-            </button>
+              {deep ? (
+                <>
+                  {(["l1", "l2"] as const).map((place) => (
+                    <button
+                      key={place}
+                      type="button"
+                      aria-pressed={region === place}
+                      onClick={() => goToRegion(place)}
+                    >
+                      {regions[place].name}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCraft(undefined);
+                      scene.fitOrbits(1);
+                    }}
+                  >
+                    Back to Earth
+                  </button>
+                </>
+              ) : (
+                <button type="button" onClick={() => goToRegion(region)}>
+                  Deep space
+                </button>
+              )}
+            </div>
           )}
           <Caption
             satellites={info}
             shown={filter?.count}
             selected={selected !== undefined}
-            deep={deep}
+            region={deep ? region : undefined}
           />
         </>
       )}

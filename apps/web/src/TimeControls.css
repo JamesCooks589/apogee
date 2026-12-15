@@ -116,6 +116,11 @@
   margin: 10px 0 0;
 }
 
+/* Over the deep space buttons. */
+.time:has(.chooser) {
+  z-index: 1;
+}
+
 /* Not enough room beside the caption, which can be two lines. */
 @media (max-width: 1080px) {
   .time {

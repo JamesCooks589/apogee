@@ -118,6 +118,8 @@ button:focus-visible {
 
 /* Above the time controls. */
 .deep-space {
+  display: flex;
+  gap: 8px;
   position: fixed;
   right: 16px;
   bottom: 68px;
@@ -125,6 +127,25 @@ button:focus-visible {
 
 @media (max-width: 1080px) {
   .deep-space {
+    bottom: 128px;
+  }
+}
+
+/* Above the row that leads back to now. */
+@media (min-width: 601px) {
+  .away ~ .deep-space {
+    bottom: 120px;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1080px) and (min-height: 481px) {
+  .away ~ .deep-space {
+    bottom: 180px;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 1080px) and (max-height: 480px) {
+  .away ~ .deep-space {
     bottom: 128px;
   }
 }
