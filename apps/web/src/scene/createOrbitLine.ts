@@ -6,8 +6,11 @@ export interface OrbitLine {
   object: Line2;
   /** Draw a path through these x, y, z points, or nothing. */
   show: (points: Float32Array | undefined) => void;
+  setOpacity: (opacity: number) => void;
   dispose: () => void;
 }
+
+const STRENGTH = 0.85;
 
 /** The selected satellite's orbit. WebGL's own lines are always one pixel thin, so this isn't one. */
 export function createOrbitLine(): OrbitLine {
@@ -15,7 +18,7 @@ export function createOrbitLine(): OrbitLine {
     color: "#ff6a2b",
     linewidth: 1.5,
     transparent: true,
-    opacity: 0.85,
+    opacity: STRENGTH,
     depthWrite: false,
   });
   const object = new Line2(new LineGeometry(), material);
@@ -30,6 +33,9 @@ export function createOrbitLine(): OrbitLine {
       object.geometry.dispose();
       object.geometry = new LineGeometry();
       object.geometry.setPositions(points);
+    },
+    setOpacity: (opacity) => {
+      material.opacity = STRENGTH * opacity;
     },
     dispose: () => {
       object.geometry.dispose();
