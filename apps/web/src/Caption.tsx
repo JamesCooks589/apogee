@@ -21,12 +21,22 @@ interface CaptionProps {
   selected: boolean;
   /** What's in view, when zoomed out past the Moon. */
   region: Region | undefined;
+  /** Whether the view has gone in to look at a spacecraft there. */
+  close: boolean;
 }
 
-export function Caption({ satellites, shown, selected, region }: CaptionProps) {
+export function Caption({ satellites, shown, selected, region, close }: CaptionProps) {
   const fetchedAt = Date.parse(satellites.fetchedAt);
   const [openedAt] = useState(Date.now);
   const age = openedAt - fetchedAt;
+  if (close) {
+    return (
+      <p className="caption">
+        <span>The mirror side never sees the Sun, so it’s lit here to show it</span>
+        <span>Model from NASA</span>
+      </p>
+    );
+  }
   if (region) {
     return (
       <p className="caption">

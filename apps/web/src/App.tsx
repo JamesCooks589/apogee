@@ -6,7 +6,14 @@ import { craftById, crafts, regions, type Region } from "./deepspace/crafts";
 import { Guide } from "./Guide";
 import { InfoPanel } from "./InfoPanel";
 import { Landmarks } from "./Landmarks";
-import { craftInLink, groupInLink, linkTo, satelliteInLink, timeInLink } from "./link";
+import {
+  craftInLink,
+  groupInLink,
+  isCloseInLink,
+  linkTo,
+  satelliteInLink,
+  timeInLink,
+} from "./link";
 import { Marker } from "./Marker";
 import { TimeControls } from "./TimeControls";
 import { ViewControls } from "./ViewControls";
@@ -62,6 +69,8 @@ export function App() {
   const [landmarks, setLandmarks] = useState<Landmark[]>();
   /** Zoomed out past the Moon, where satellites are only a glow. */
   const [deep, setDeep] = useState(false);
+  /** Looking at one spacecraft from a few metres away. */
+  const [close, setClose] = useState(false);
   const [region, setRegion] = useState<Region>("l2");
   /** The selected spacecraft, by its Horizons number. Never at the same time as a satellite. */
   const [craft, setCraft] = useState<number>();
@@ -84,6 +93,7 @@ export function App() {
   const fittedGroup = useRef<number>(undefined);
   // The satellite this page was opened on, and the same number if it turns out not to exist.
   const [linkedSlug] = useState(() => craftInLink(window.location.href));
+  const [linkedClose] = useState(() => isCloseInLink(window.location.href));
   /** Spacecraft are only worth waiting for when the link is to one. */
   const [craftReady, setCraftReady] = useState(linkedSlug === undefined);
   const [linkedId] = useState(() => satelliteInLink(window.location.href));
@@ -126,6 +136,7 @@ export function App() {
             if (satellite !== undefined) setIsNew(false);
           },
           onDepth: setDeep,
+          onClose: setClose,
         });
         setScene(handle);
         // Not worth waiting for or reporting: without it, zooming out stops at the satellites.
@@ -212,11 +223,11 @@ export function App() {
     const details = selected === undefined ? undefined : info?.details(selected);
     const groupId = group === undefined ? undefined : groups[group]!.id;
     const distant = craft === undefined ? undefined : craftById(craft);
-    const href = linkTo(window.location.href, details?.noradId ?? distant?.slug, groupId);
+    const href = linkTo(window.location.href, details?.noradId ?? distant?.slug, groupId, close);
     if (href !== window.location.href) window.history.replaceState(null, "", href);
     const name = details?.name ?? distant?.name;
     document.title = name ? `${name} · Apogee` : "Apogee";
-  }, [loading, selected, craft, info, group]);
+  }, [loading, selected, craft, close, info, group]);
 
   const goTo = (satellite: number) => {
     setCraft(undefined);
@@ -244,7 +255,11 @@ export function App() {
     if (linked !== undefined) goTo(linked);
     else if (info) setMissing(linkedId);
     const linkedCraft = crafts.find(({ slug }) => slug === linkedSlug);
-    if (linkedCraft && landmarks) goToCraft(linkedCraft.id);
+    if (!linkedCraft || !landmarks) return;
+    goToCraft(linkedCraft.id);
+    if (!linkedClose || !linkedCraft.model) return;
+    // Without the model, the view stays on everything around it.
+    scene?.approach(linkedCraft.id).catch((error: unknown) => console.error(error));
   };
 
   const steps = [
@@ -351,6 +366,7 @@ export function App() {
               clock={clock}
               craft={distant}
               expanded={expanded}
+              close={close}
               onExpand={setExpanded}
               onClose={() => setCraft(undefined)}
             />
@@ -417,6 +433,7 @@ export function App() {
             shown={filter?.count}
             selected={selected !== undefined}
             region={deep ? region : undefined}
+            close={close}
           />
         </>
       )}

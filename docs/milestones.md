@@ -87,7 +87,7 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Trigger it by scrolling out or with a "Deep space" button
 - [x] Select, search for and share the telescopes at L2, with a panel for each. Spektr-RG is there too, but Horizons doesn't have it
 - [x] The spacecraft at L1, on the Sun's side of Earth: SOHO, ACE, Wind, DSCOVR, Aditya-L1, IMAP, Carruthers and SOLAR-1 (SWFO-L1)
-- [ ] Detailed Webb model, compressed and loaded only when needed
+- [x] Detailed Webb model, compressed and loaded only when needed. At its real size in the same scene, so zooming in leads to it
 - [ ] The Moon as a stop of its own, with a map and its orbiters: LRO, Danuri, Chandrayaan-2 and ARTEMIS P1 and P2. After milestone 5
 
 **Done when:** you can go from the ISS to Webb and back in one unbroken move, on the same page, without a frame-rate drop.

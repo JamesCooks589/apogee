@@ -12,6 +12,8 @@ interface CraftPanelProps {
   craft: Craft;
   /** On phones only the top of the panel shows until it's expanded. */
   expanded: boolean;
+  /** Whether the view has gone in to look at it. */
+  close: boolean;
   onExpand: (expanded: boolean) => void;
   onClose: () => void;
 }
@@ -34,10 +36,29 @@ function useDistance(scene: SceneHandle, craft: number): number | undefined {
 }
 
 /** Everything known about a spacecraft at L1 or L2. Give it a key so it starts fresh for each one. */
-export function CraftPanel({ scene, clock, craft, expanded, onExpand, onClose }: CraftPanelProps) {
+export function CraftPanel({
+  scene,
+  clock,
+  craft,
+  expanded,
+  close,
+  onExpand,
+  onClose,
+}: CraftPanelProps) {
   const ref = useRef<HTMLElement>(null);
   const distance = useDistance(scene, craft.id);
   usePanelInsets(ref, scene, true);
+  const [model, setModel] = useState<"loading" | "failed">();
+  const approach = () => {
+    setModel("loading");
+    scene.approach(craft.id).then(
+      () => setModel(undefined),
+      (error: unknown) => {
+        console.error(error);
+        setModel("failed");
+      },
+    );
+  };
   const { name, fullName, region, purpose, text, launched, from, operator } = craft;
 
   return (
@@ -72,6 +93,16 @@ export function CraftPanel({ scene, clock, craft, expanded, onExpand, onClose }:
         </dl>
       )}
 
+      {craft.model && distance !== undefined && (
+        <button type="button" className="approach" onClick={close ? scene.leave : approach}>
+          <span aria-live="polite">
+            {close && "See where it is"}
+            {!close && (model === "loading" ? "Loading the model…" : "See it up close")}
+          </span>
+        </button>
+      )}
+      {model === "failed" && <p className="pending">The model couldn’t load. Try again.</p>}
+
       <div className="actions">
         <button
           type="button"
@@ -81,7 +112,7 @@ export function CraftPanel({ scene, clock, craft, expanded, onExpand, onClose }:
         >
           {expanded ? "Fewer details" : "Details"}
         </button>
-        <ShareButton name={fullName} target={craft.slug} clock={clock} />
+        <ShareButton name={fullName} target={craft.slug} clock={clock} close={close} />
       </div>
 
       <dl className="facts">
@@ -103,6 +134,13 @@ export function CraftPanel({ scene, clock, craft, expanded, onExpand, onClose }:
       <p className="band-note">The line behind it is the path it has taken.</p>
       <p className="sources">
         Position from NASA’s <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>
+        {craft.model && (
+          <>
+            , and model from{" "}
+            <a href="https://github.com/nasa/NASA-3D-Resources">NASA 3D Resources</a>. The sunshield
+            faces the Sun as it really does, but which way the mirror looks is only an example
+          </>
+        )}
       </p>
     </section>
   );

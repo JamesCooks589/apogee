@@ -20,6 +20,8 @@ export interface Craft {
   launched: string;
   from: string;
   operator: string;
+  /** A model of it at its real size, if there is one. */
+  model?: string;
 }
 
 const CAPE = "Cape Canaveral, Florida";
@@ -38,6 +40,7 @@ export const crafts: Craft[] = [
     launched: "2021-12-25",
     from: "Kourou, French Guiana",
     operator: "NASA, with ESA and Canada’s CSA",
+    model: "models/webb.glb",
   },
   {
     id: -211,

@@ -153,6 +153,16 @@
   font-size: 13px;
 }
 
+.info .approach {
+  flex: none;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.info .approach ~ .actions {
+  margin-top: 8px;
+}
+
 .info .actions {
   display: flex;
   flex: none;
@@ -185,6 +195,10 @@
 
   .info .live {
     margin-top: 12px;
+  }
+
+  .info .approach {
+    margin-top: 14px;
   }
 
   .info .actions {
@@ -245,11 +259,11 @@
     padding-top: 14px;
   }
 
-  .info :is(header, .live, .actions) {
+  .info :is(header, .live, .approach, .actions) {
     order: -1;
   }
 
-  .info :is(.live, .actions) {
+  .info :is(.live, .approach, .actions) {
     margin-top: 10px;
   }
 
