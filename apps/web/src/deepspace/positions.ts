@@ -67,9 +67,25 @@ export function sunAxes(time: number, target: Matrix4): Matrix4 {
   return target.makeBasis(away, up, away.clone().cross(up));
 }
 
-/** The body's path from one time to another, as x, y, z points in the scene's axes. */
-export function pathOf(body: Body, from: number, to: number): Float32Array {
-  return trace(body, from, to, () => undefined);
+/**
+ * Once round Earth, as x, y, z points in the scene's axes: about half of it on either side of a time.
+ * No two times round are quite the same, so the ends are bent to meet, on the far side from the body.
+ */
+export function ringOf(body: Body, time: number, period: number): Float32Array {
+  const last = Date.parse(body.start) + (body.states.length - 1) * DAY;
+  // Close to the last position there is, more of it is from before.
+  const end = Math.min(time + period / 2, last);
+  const points = trace(body, end - period, end, () => undefined);
+  const final = points.length - 3;
+  const now = 1 - (end - time) / period;
+  const gap = [0, 1, 2].map((axis) => points[final + axis]! - points[axis]!);
+  for (let i = 0; i < points.length; i += 3) {
+    const share = i / final;
+    const bend =
+      share > now ? (now - 1) * ((share - now) / (1 - now)) ** 2 : now * ((now - share) / now) ** 2;
+    for (const axis of [0, 1, 2]) points[i + axis]! += bend * gap[axis]!;
+  }
+  return points;
 }
 
 /** Its path as seen from axes that turn with the Sun, from sunAxes. */

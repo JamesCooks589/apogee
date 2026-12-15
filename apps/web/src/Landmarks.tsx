@@ -114,7 +114,7 @@ export function Landmarks({ scene, landmarks, selected, onChoose }: LandmarksPro
           <button
             key={id}
             type="button"
-            className="landmark craft"
+            className={id === MOON ? "landmark craft world" : "landmark craft"}
             aria-pressed={id === selected}
             hidden
             data-craft={id}

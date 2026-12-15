@@ -3,6 +3,7 @@ import { Loader, type Pace } from "./loader/Loader";
 import { Caption } from "./Caption";
 import { CraftPanel } from "./CraftPanel";
 import { craftById, crafts, regions, WEBB, type Region } from "./deepspace/crafts";
+import { MOON } from "./deepspace/positions";
 import { aimAt, kindOf, type WebbSchedule } from "./deepspace/schedule";
 import { Guide } from "./Guide";
 import { InfoPanel } from "./InfoPanel";
@@ -24,7 +25,7 @@ import { useWebbMoment } from "./WebbNow";
 import { readCatalog, type CatalogEntry } from "./satellites/catalog";
 import { countOrbits, groups, groupSatellites, reachOf } from "./satellites/groups";
 import type { Landmark } from "./deepspace/createDeepSpace";
-import { loadCatalog, loadDeepSpace, loadWebbSchedule } from "./satellites/loadData";
+import { loadCatalog, loadDeepSpace, loadOrbiters, loadWebbSchedule } from "./satellites/loadData";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock, isWithinReach } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
@@ -75,6 +76,7 @@ export function App() {
   /** Looking at one spacecraft from a few metres away. */
   const [close, setClose] = useState(false);
   const [region, setRegion] = useState<Region>("l2");
+  const [atMoon, setAtMoon] = useState(false);
   /** The selected spacecraft, by its Horizons number. Never at the same time as a satellite. */
   const [craft, setCraft] = useState<number>();
   const [schedule, setSchedule] = useState<WebbSchedule | "failed">();
@@ -141,11 +143,24 @@ export function App() {
           },
           onDepth: setDeep,
           onClose: setClose,
+          onMoon: setAtMoon,
         });
         setScene(handle);
         // Not worth waiting for or reporting: without it, zooming out stops at the satellites.
         loadDeepSpace(import.meta.env.BASE_URL)
-          .then((file) => !cancelled && setLandmarks(handle?.addDeepSpace(file)))
+          .then((file) => {
+            if (cancelled || !handle) return;
+            setLandmarks(handle.addDeepSpace(file));
+            // Nobody gets to the Moon before this does, so it can follow.
+            loadOrbiters(import.meta.env.BASE_URL).then(
+              (orbiters) => {
+                if (cancelled || !handle) return;
+                const more = handle.addOrbiters(orbiters);
+                setLandmarks((known) => known && [...known, ...more]);
+              },
+              (error: unknown) => console.error(error),
+            );
+          })
           .catch((error: unknown) => console.error(error))
           .finally(() => !cancelled && setCraftReady(true));
         handle.earthReady.then(
@@ -271,7 +286,11 @@ export function App() {
 
   const goToCraft = (id: number) => {
     setIsNew(false);
-    goToRegion(craftById(id)!.region, id);
+    const place = craftById(id)!.region;
+    if (place !== "moon") return goToRegion(place, id);
+    setSelected(undefined);
+    setCraft(id);
+    scene?.visitMoon(id);
   };
 
   const onDone = () => {
@@ -297,6 +316,8 @@ export function App() {
   ];
   const station = info?.find(ISS);
   const distant = craft === undefined ? undefined : craftById(craft);
+  /** At the Moon, or on the way there. */
+  const moonward = atMoon || distant?.region === "moon";
   const selectedName = selected === undefined ? undefined : info?.details(selected).name;
   const loaded = steps.filter(Boolean).length / steps.length;
 
@@ -432,11 +453,14 @@ export function App() {
             >
               {deep ? (
                 <>
+                  <button type="button" aria-pressed={moonward} onClick={() => goToCraft(MOON)}>
+                    Moon
+                  </button>
                   {(["l1", "l2"] as const).map((place) => (
                     <button
                       key={place}
                       type="button"
-                      aria-pressed={region === place}
+                      aria-pressed={!moonward && region === place}
                       onClick={() => goToRegion(place)}
                     >
                       {regions[place].name}
@@ -463,7 +487,7 @@ export function App() {
             satellites={info}
             shown={filter?.count}
             selected={selected !== undefined}
-            region={deep ? region : undefined}
+            region={!deep ? undefined : atMoon ? "moon" : region}
             close={close}
           />
         </>

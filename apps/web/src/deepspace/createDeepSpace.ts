@@ -5,20 +5,17 @@ import {
   Color,
   Group,
   Matrix4,
-  Mesh,
   Points,
   ShaderMaterial,
-  SphereGeometry,
   Vector3,
 } from "three";
-import { Line2 } from "three/addons/lines/Line2.js";
-import { LineGeometry } from "three/addons/lines/LineGeometry.js";
-import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { EARTH_RADIUS_KM } from "../satellites/keyframe";
 import { sunDirection } from "../scene/sky";
 import { craftById, regions, type Region } from "./crafts";
+import { MOON_RADIUS, type Moon } from "./createMoon";
 import type { Fades } from "./depth";
-import { bodyAt, L_DISTANCE, loopOf, MOON, pathOf, sunAxes, type DeepSpaceFile } from "./positions";
+import { createLine, LINE, SELECTED, setPoints } from "./lines";
+import { bodyAt, L_DISTANCE, loopOf, MOON, ringOf, sunAxes, type DeepSpaceFile } from "./positions";
 
 /** Something worth a name once you're zoomed out. */
 export interface Landmark {
@@ -28,12 +25,25 @@ export interface Landmark {
   craft?: boolean;
 }
 
+/** How far in the view has gone to look at one thing, from 0 to 1. */
+export interface Closeness {
+  /** How far what's around L1 and L2 has faded. */
+  apart: number;
+  /** How strongly what's orbiting the Moon shows. */
+  moon: number;
+}
+
 export interface DeepSpace {
   object: Group;
   landmarks: Landmark[];
-  /** Puts everything where it is at this time. pixel is how big a CSS pixel is at a distance of 1.
-   * apart is how far what's around L1 and L2 has faded, for a close look at one spacecraft. */
-  update: (time: number, camera: Vector3, pixel: number, fades: Fades, apart: number) => void;
+  /** Puts everything where it is at this time. pixel is how big a CSS pixel is at a distance of 1. */
+  update: (
+    time: number,
+    camera: Vector3,
+    pixel: number,
+    fades: Fades,
+    closeness: Closeness,
+  ) => void;
   /** Where a landmark is. Returns false when that isn't known. */
   locate: (id: Landmark["id"], time: number, target: Vector3) => boolean;
   /** How strongly it shows now, from 0 to 1. */
@@ -47,7 +57,6 @@ export interface DeepSpace {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
-const MOON_RADIUS = 1737.4 / EARTH_RADIUS_KM;
 /** As far as it gets from Earth. */
 const MOON_FARTHEST = 406_700 / EARTH_RADIUS_KM;
 /** Once round Earth, against the stars. */
@@ -60,25 +69,6 @@ const SUN_SIGN = -L_DISTANCE * 1.42;
 const PATH_REFRESH = DAY / 4;
 /** From far away the Moon is drawn bigger than it is, so there's something to see. In CSS pixels. */
 const MOON_SMALLEST = 2.5;
-
-const moonVertexShader = /* glsl */ `
-  varying vec3 surfaceNormal;
-  void main() {
-    surfaceNormal = normal;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const moonFragmentShader = /* glsl */ `
-  uniform vec3 sun;
-  uniform float opacity;
-  varying vec3 surfaceNormal;
-  void main() {
-    float daylight = smoothstep(-0.02, 0.35, dot(normalize(surfaceNormal), sun));
-    gl_FragColor = vec4(vec3(0.5, 0.52, 0.54) * (0.04 + 0.8 * daylight), opacity);
-    #include <colorspace_fragment>
-  }
-`;
 
 const glowVertexShader = /* glsl */ `
   uniform float size;
@@ -99,58 +89,15 @@ const glowFragmentShader = /* glsl */ `
   }
 `;
 
-function createLine(width: number): Line2 {
-  const material = new LineMaterial({
-    vertexColors: true,
-    linewidth: width,
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-  });
-  const line = new Line2(new LineGeometry(), material);
-  line.frustumCulled = false;
-  line.visible = false;
-  return line;
-}
-
-const LINE = new Color("#98a0a6");
-const SELECTED = new Color("#ff6a2b");
-const SPACE = new Color("#090a0b");
-
-/** Draws a path that fades into the background, down to some share of its strength. */
-function setPoints(line: Line2, points: Float32Array, end: number, start = LINE) {
-  line.geometry.dispose();
-  line.geometry = new LineGeometry();
-  line.visible = points.length >= 6;
-  if (!line.visible) return;
-  line.geometry.setPositions(points);
-  const count = points.length / 3;
-  const colors = new Float32Array(points.length);
-  const color = new Color();
-  for (let i = 0; i < count; i++) {
-    color.lerpColors(start, SPACE, (1 - end) * (i / (count - 1)) ** 1.5).toArray(colors, i * 3);
-  }
-  line.geometry.setColors(colors);
-}
-
 /** The Moon and the spacecraft around L1 and L2, which show as you zoom out past the satellites. */
-export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
+export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
   const object = new Group();
   const sun = new Vector3(1, 0, 0);
 
   const moon = file.bodies.find(({ id }) => id === MOON);
-  const spacecraft = file.bodies.filter(({ id }) => craftById(id));
+  const spacecraft = file.bodies.filter(({ id }) => id !== MOON && craftById(id));
   let selected: number | undefined;
 
-  const moonMesh = new Mesh(
-    new SphereGeometry(1, 48, 24),
-    new ShaderMaterial({
-      vertexShader: moonVertexShader,
-      fragmentShader: moonFragmentShader,
-      transparent: true,
-      uniforms: { sun: { value: sun }, opacity: { value: 0 } },
-    }),
-  );
   const moonPath = createLine(1);
   let pathTime = NaN;
 
@@ -189,7 +136,7 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
 
   const drawPaths = (time: number) => {
     pathTime = time;
-    if (moon) setPoints(moonPath, pathOf(moon, time, time - MOON_MONTH), 0.3);
+    if (moon) setPoints(moonPath, ringOf(moon, time, MOON_MONTH), 1);
     for (const { body, line } of loops) {
       const chosen = body.id === selected;
       setPoints(line, loopOf(body, time, time - LOOP), 0, chosen ? SELECTED : LINE);
@@ -197,11 +144,13 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
     }
   };
 
-  object.add(moonMesh, moonPath, turning, glow);
+  object.add(globe.object, moonPath, turning, glow);
 
   const axes = new Matrix4();
   const point = new Vector3();
+  const centre = new Vector3();
   let fades: Fades | undefined;
+  let atMoon = 0;
 
   const locate: DeepSpace["locate"] = (id, time, target) => {
     if (id === "earth") {
@@ -213,6 +162,11 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
       target.copy(sunDirection(time)).multiplyScalar(-along);
       return true;
     }
+    if (craftById(id)?.region === "moon" && id !== MOON) {
+      if (!moon || !bodyAt(moon, time, centre) || !globe.locate(id, time, target)) return false;
+      target.add(centre);
+      return true;
+    }
     const body = file.bodies.find((candidate) => candidate.id === id);
     return body !== undefined && bodyAt(body, time, target);
   };
@@ -221,7 +175,7 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
     object,
     landmarks: [
       { id: "earth", name: "Earth" },
-      ...(moon ? [{ id: MOON, name: "Moon" }] : []),
+      ...(moon ? [{ id: MOON, name: "Moon", craft: true }] : []),
       ...spacecraft.map(({ id }) => ({ id, name: craftById(id)!.name, craft: true })),
       { id: "l1", name: regions.l1.name },
       { id: "l2", name: regions.l2.name },
@@ -231,22 +185,23 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
     strength: (id) => {
       if (!fades) return 0;
       if (id === "earth") return fades.moon;
-      return id === MOON ? fades.moon : fades.l2;
+      // Once it fills the view it doesn't need a name.
+      if (id === MOON) return fades.moon * (1 - atMoon);
+      return typeof id === "number" && craftById(id)?.region === "moon" ? atMoon : fades.l2;
     },
-    update: (time, camera, pixel, whole, apart) => {
+    update: (time, camera, pixel, whole, { apart, moon: near }) => {
+      atMoon = near;
       const next = { ...whole, l2: whole.l2 * (1 - apart) };
       fades = next;
       sun.copy(sunDirection(time));
 
-      moonMesh.visible = moon !== undefined && bodyAt(moon, time, point);
-      if (moonMesh.visible) {
-        moonMesh.position.copy(point);
+      globe.object.visible = moon !== undefined && bodyAt(moon, time, point);
+      if (globe.object.visible) {
         const smallest = camera.distanceTo(point) * pixel * MOON_SMALLEST * next.moon;
-        moonMesh.scale.setScalar(Math.max(MOON_RADIUS, smallest));
+        globe.update(time, point, Math.max(MOON_RADIUS, smallest), near);
       }
-      moonMesh.material.uniforms.opacity!.value = 1;
       if (!(Math.abs(time - pathTime) < PATH_REFRESH)) drawPaths(time);
-      moonPath.material.opacity = 0.7 * next.moon;
+      moonPath.material.opacity = 0.7 * next.moon * (1 - 0.6 * near);
 
       turning.visible = next.l2 > 0;
       turning.matrix.copy(sunAxes(time, axes));
@@ -266,6 +221,7 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
     },
     select: (craft) => {
       selected = craft;
+      globe.select(craft);
       pathTime = NaN;
     },
     setPixelRatio: (next) => {
@@ -286,8 +242,6 @@ export function createDeepSpace(file: DeepSpaceFile): DeepSpace {
       return points;
     },
     dispose: () => {
-      moonMesh.geometry.dispose();
-      moonMesh.material.dispose();
       glowGeometry.dispose();
       glow.material.dispose();
       for (const line of [moonPath, axis, ...loops.map(({ line }) => line)]) {

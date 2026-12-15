@@ -1,9 +1,10 @@
 import { simplify } from "../satellites/search";
+import { MOON } from "./positions";
 
 /** Where a spacecraft is: L1 is towards the Sun from Earth, and L2 is away from it. */
 export type Region = "l1" | "l2";
 
-/** A spacecraft too far out to orbit Earth. */
+/** A spacecraft too far out to orbit Earth, or the Moon. */
 export interface Craft {
   /** Its number in JPL's Horizons system. */
   id: number;
@@ -13,13 +14,12 @@ export interface Craft {
   fullName: string;
   /** Anything else people might search for. */
   also?: string;
-  region: Region;
+  region: Region | "moon";
   /** A few words, such as "Infrared telescope". */
   purpose: string;
   text: string;
-  launched: string;
-  from: string;
-  operator: string;
+  /** Missing for the Moon. */
+  mission?: { launched: string; from: string; operator: string };
   /** A model of it at its real size, if there is one. */
   model?: string;
 }
@@ -37,9 +37,11 @@ export const crafts: Craft[] = [
     region: "l2",
     purpose: "Infrared telescope",
     text: "The largest telescope ever sent to space. It sees heat rather than visible light, to find the first galaxies and study the air of planets around other stars. Its sunshield is about the size of a tennis court.",
-    launched: "2021-12-25",
-    from: "Kourou, French Guiana",
-    operator: "NASA, with ESA and Canada’s CSA",
+    mission: {
+      launched: "2021-12-25",
+      from: "Kourou, French Guiana",
+      operator: "NASA, with ESA and Canada’s CSA",
+    },
     model: "models/webb.glb",
   },
   {
@@ -51,9 +53,7 @@ export const crafts: Craft[] = [
     region: "l2",
     purpose: "Wide-field telescope",
     text: "About as sharp as Hubble, but each picture covers at least 100 times more sky. It will map a vast number of galaxies to study dark energy, and look for planets around other stars. It reached L2 in December 2026.",
-    launched: "2026-08-30",
-    from: KENNEDY,
-    operator: "NASA",
+    mission: { launched: "2026-08-30", from: KENNEDY, operator: "NASA" },
   },
   {
     id: -680,
@@ -63,9 +63,7 @@ export const crafts: Craft[] = [
     region: "l2",
     purpose: "Mapping galaxies",
     text: "Making a 3D map of galaxies across a third of the sky, to work out what dark matter and dark energy are doing to the universe.",
-    launched: "2023-07-01",
-    from: CAPE,
-    operator: "ESA",
+    mission: { launched: "2023-07-01", from: CAPE, operator: "ESA" },
   },
   {
     id: -21,
@@ -75,9 +73,7 @@ export const crafts: Craft[] = [
     region: "l1",
     purpose: "Watching the Sun",
     text: "Has watched the Sun since 1996, on a mission planned to last two years. By blocking out the Sun’s disc to see around it, it has also found more than 5,000 comets.",
-    launched: "1995-12-02",
-    from: CAPE,
-    operator: "ESA and NASA",
+    mission: { launched: "1995-12-02", from: CAPE, operator: "ESA and NASA" },
   },
   {
     id: -92,
@@ -87,9 +83,7 @@ export const crafts: Craft[] = [
     region: "l1",
     purpose: "Solar wind and cosmic rays",
     text: "Samples the particles streaming past from the Sun and from far outside the solar system, to learn what they’re made of.",
-    launched: "1997-08-25",
-    from: CAPE,
-    operator: "NASA",
+    mission: { launched: "1997-08-25", from: CAPE, operator: "NASA" },
   },
   {
     id: -8,
@@ -99,9 +93,7 @@ export const crafts: Craft[] = [
     region: "l1",
     purpose: "Solar wind",
     text: "Measures the solar wind, the stream of particles that flows from the Sun, before it reaches Earth. It’s the oldest spacecraft out here.",
-    launched: "1994-11-01",
-    from: CAPE,
-    operator: "NASA",
+    mission: { launched: "1994-11-01", from: CAPE, operator: "NASA" },
   },
   {
     id: -78,
@@ -111,9 +103,7 @@ export const crafts: Craft[] = [
     region: "l1",
     purpose: "Photographing Earth",
     text: "Always looks back at Earth’s sunlit side, so its camera can photograph the whole disc several times a day. It also used to warn of solar storms, a job SOLAR-1 has taken over.",
-    launched: "2015-02-11",
-    from: CAPE,
-    operator: "NOAA, with NASA",
+    mission: { launched: "2015-02-11", from: CAPE, operator: "NOAA, with NASA" },
   },
   {
     id: -156,
@@ -123,9 +113,7 @@ export const crafts: Craft[] = [
     region: "l1",
     purpose: "Watching the Sun",
     text: "India’s first mission to study the Sun. It watches the Sun’s surface and its faint outer atmosphere, the corona.",
-    launched: "2023-09-02",
-    from: "Sriharikota, India",
-    operator: "ISRO",
+    mission: { launched: "2023-09-02", from: "Sriharikota, India", operator: "ISRO" },
   },
   {
     id: -43,
@@ -135,9 +123,7 @@ export const crafts: Craft[] = [
     region: "l1",
     purpose: "Mapping the Sun’s bubble",
     text: "Maps the edge of the giant bubble that the solar wind blows around the solar system, which shields us from much of the radiation outside it.",
-    launched: "2025-09-24",
-    from: KENNEDY,
-    operator: "NASA",
+    mission: { launched: "2025-09-24", from: KENNEDY, operator: "NASA" },
   },
   {
     id: -171,
@@ -148,9 +134,7 @@ export const crafts: Craft[] = [
     region: "l1",
     purpose: "Earth’s outermost air",
     text: "Photographs the faint ultraviolet glow of Earth’s outermost atmosphere, which stretches far beyond most satellites.",
-    launched: "2025-09-24",
-    from: KENNEDY,
-    operator: "NASA",
+    mission: { launched: "2025-09-24", from: KENNEDY, operator: "NASA" },
   },
   {
     id: -231,
@@ -161,9 +145,69 @@ export const crafts: Craft[] = [
     region: "l1",
     purpose: "Solar storm warnings",
     text: "Watches for eruptions on the Sun and measures the solar wind, to warn of storms that can disrupt power grids, radio and satellites.",
-    launched: "2025-09-24",
-    from: KENNEDY,
-    operator: "NOAA",
+    mission: { launched: "2025-09-24", from: KENNEDY, operator: "NOAA" },
+  },
+  {
+    id: MOON,
+    slug: "moon",
+    name: "Moon",
+    fullName: "Moon",
+    region: "moon",
+    purpose: "Earth’s only natural moon",
+    text: "It turns once for each time it goes round Earth, so the same side always faces us. The dark patches are plains of old lava. Spacecraft still orbit it, making maps and studying the space around it.",
+  },
+  {
+    id: -85,
+    slug: "lro",
+    name: "LRO",
+    fullName: "Lunar Reconnaissance Orbiter",
+    region: "moon",
+    purpose: "Mapping the Moon",
+    text: "Has photographed the Moon since 2009, sharply enough to show the tracks left by Apollo astronauts. Its pictures and heights made the map of the Moon you see here.",
+    mission: { launched: "2009-06-18", from: CAPE, operator: "NASA" },
+  },
+  {
+    id: -155,
+    slug: "danuri",
+    name: "Danuri",
+    fullName: "Korea Pathfinder Lunar Orbiter",
+    also: "KPLO",
+    region: "moon",
+    purpose: "Mapping the Moon",
+    text: "South Korea’s first mission beyond Earth orbit. One of its cameras, from NASA, is sensitive enough to see into craters near the poles that sunlight never reaches.",
+    mission: { launched: "2022-08-04", from: CAPE, operator: "KARI" },
+  },
+  {
+    id: -152,
+    slug: "chandrayaan-2",
+    name: "Chandrayaan-2",
+    fullName: "Chandrayaan-2 orbiter",
+    region: "moon",
+    purpose: "Mapping the Moon",
+    text: "Maps the Moon’s surface and looks for water ice. Its lander crashed in 2019, but the orbiter carried on, and later relayed signals for the Chandrayaan-3 landing.",
+    mission: { launched: "2019-07-22", from: "Sriharikota, India", operator: "ISRO" },
+  },
+  {
+    id: -192,
+    slug: "artemis-p1",
+    name: "ARTEMIS-P1",
+    fullName: "ARTEMIS-P1",
+    also: "THEMIS-B",
+    region: "moon",
+    purpose: "Measuring the solar wind",
+    text: "One of a pair that measures how the solar wind flows past the Moon. They spent their first years studying the northern lights from Earth orbit, then moved here in 2011. They aren’t part of NASA’s Artemis landings.",
+    mission: { launched: "2007-02-17", from: CAPE, operator: "NASA and UC Berkeley" },
+  },
+  {
+    id: -193,
+    slug: "artemis-p2",
+    name: "ARTEMIS-P2",
+    fullName: "ARTEMIS-P2",
+    also: "THEMIS-C",
+    region: "moon",
+    purpose: "Measuring the solar wind",
+    text: "The other half of the pair with ARTEMIS-P1. Measuring in two places at once shows how the solar wind changes as it passes the Moon.",
+    mission: { launched: "2007-02-17", from: CAPE, operator: "NASA and UC Berkeley" },
   },
 ];
 
@@ -176,11 +220,12 @@ export const regions: Record<Region, { name: string; caption: string }> = {
   l2: { name: "L2", caption: "L2 is always out beyond Earth’s night side" },
 };
 
-/** Finds spacecraft whose name has a word starting with this, or all of them at L1 or L2. */
+/** Finds spacecraft whose name has a word starting with this, or all of them at L1, L2 or the Moon. */
 export function searchCrafts(text: string): Craft[] {
   const query = simplify(text);
   if (!query) return [];
-  if (query === "l1" || query === "l2") return crafts.filter(({ region }) => region === query);
+  if (query === "l1" || query === "l2" || query === "moon")
+    return crafts.filter(({ region }) => region === query);
   return crafts.filter(({ name, fullName, also }) =>
     ` ${simplify(`${name} ${fullName} ${also ?? ""}`)}`.includes(` ${query}`),
   );

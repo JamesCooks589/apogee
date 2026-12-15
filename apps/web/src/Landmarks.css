@@ -97,6 +97,11 @@
   content: "";
 }
 
+/* The Moon itself is there already. */
+.world .craft-dot::before {
+  display: none;
+}
+
 /* Pointing at a dot shows its name even when there wasn't room for it. */
 .craft:is(:hover, :focus-visible) {
   z-index: 1;
