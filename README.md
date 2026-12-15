@@ -7,9 +7,41 @@
 > 1. The point in an orbit farthest from Earth.
 > 2. The highest point of something.
 
-A live 3D globe of every active satellite, with one continuous zoom from low Earth orbit out to the James Webb Space Telescope, 1.5 million km away.
+A 3D globe of every active satellite, about 17,000 of them, each shown where it is right now.
 
-**Status:** early days. Every active satellite moves in its real position around an Earth with real daylight, city lights and stars. See the [milestones](docs/milestones.md) for what's planned and what's next.
+**See it live: [apogee.jamescooks.dev](https://apogee.jamescooks.dev)**
+
+[![The International Space Station selected on the globe, with its orbit in orange and a panel showing its height and speed](docs/images/space-station.jpg)](https://apogee.jamescooks.dev/?sat=25544)
+
+## What you can do
+
+- **Pick any satellite** to see its orbit, the ground it passes over next, its live height and speed, what it's for and who runs it.
+- **Search** by name, everyday name ("Hubble"), owner, purpose or catalogue number.
+- **Filter** by purpose, such as weather, navigation or space stations.
+- **Colour by orbit** to see how high everything flies.
+- **Change the time**: pause, speed up, or jump up to 30 days either way.
+- **Share a link** to a satellite or a filter: [Hubble](https://apogee.jamescooks.dev/?sat=20580), [navigation satellites](https://apogee.jamescooks.dev/?show=navigation).
+
+It works on phones and from the keyboard too.
+
+<p>
+  <img src="docs/images/orbit-colours.jpg" height="380" alt="The globe zoomed out and coloured by orbit: a blue shell of low satellites around Earth, and a wide lilac ring of geosynchronous ones">
+  <img src="docs/images/phone.jpg" height="380" alt="The Hubble Space Telescope selected on a phone">
+</p>
+
+## How it works
+
+**Moving 17,000 satellites smoothly.** Working out every position on every frame would be too slow. Instead, a Web Worker runs the standard orbit model (SGP4, through satellite.js) once per simulated minute, giving each satellite's position and velocity. The graphics card then draws a smooth curve between one minute and the next. Clicking uses the same curve, so you select exactly what you see.
+
+**Keeping the orbits up to date.** A scheduled job downloads the latest orbits from CelesTrak four times a day. Another runs once a day for launch details from CelesTrak, and for purposes, operators, makers and weights from GCAT. The site reads only our stored copy, so visitors never add load to either source.
+
+**When something fails.** If a download fails, the last good copy stays in use. If that can't be reached either, the site falls back to a copy built into it.
+
+**How accurate it is.** Positions are estimates worked out from published orbits, not live tracking. In a check against a public tracker on 14 December 2026, the space station was 0.6 km from where the tracker put it. Predictions get less reliable further from today, which is why dates stop at 30 days.
+
+## What's next
+
+One unbroken zoom from low orbit out to the James Webb Space Telescope, 1.5 million km away, and then a view of what it's scheduled to look at. The [milestones](docs/milestones.md) have the full plan.
 
 ## Running it
 
@@ -20,15 +52,16 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm check` runs everything CI does: formatting, lint, types, tests and build.
+There's nothing to configure: on your own machine, the site uses the built-in copy of the data. `pnpm check` runs everything CI does: formatting, lint, types, tests and build.
 
-## How the orbits stay up to date
+| Where             | What's there                                                  |
+| ----------------- | ------------------------------------------------------------- |
+| `apps/web/src`    | The site: interface, 3D scene and satellite calculations      |
+| `apps/web/api`    | Scheduled jobs, and the addresses the site reads data from    |
+| `apps/web/server` | Downloading, checking and storing the data                    |
+| `scripts`         | One-off scripts that make the Earth maps, stars and data copy |
 
-Four times a day, a scheduled job downloads the latest orbits from CelesTrak and stores them. A second job does the same once a day for launch details from CelesTrak, and for purposes, operators, makers and weights from GCAT. The site reads only our copy, so visitors never add load to either. If a download fails, the last good copy stays in use, and if that can't be reached either, the site falls back to a copy built into it. `pnpm snapshot` refreshes the built-in copies.
-
-## Built with
-
-TypeScript, React, Three.js, satellite.js and Vite.
+Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Vercel.
 
 ## Credits
 
