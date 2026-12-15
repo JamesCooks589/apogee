@@ -13,6 +13,10 @@
     "refresh-deep-space": {
       "schedule": "35 4 * * *",
       "function": "api/refresh-deep-space"
+    },
+    "refresh-webb": {
+      "schedule": "5 5 * * *",
+      "function": "api/refresh-webb"
     }
   },
   "functions": {
@@ -34,6 +38,14 @@
     },
     "api/refresh-deep-space.ts": {
       "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "api/refresh-webb.ts": {
+      "maxDuration": 120,
       "experimentalTriggers": [
         {
           "type": "schedule/v1beta"

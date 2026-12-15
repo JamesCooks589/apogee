@@ -16,11 +16,13 @@ registerHooks({
 });
 const { catalog, orbits } = await import("../apps/web/server/celestrak.ts");
 const { deepSpace } = await import("../apps/web/server/horizons.ts");
+const { webb } = await import("../apps/web/server/webb.ts");
 
 const files = [
   ["satellites.json", orbits],
   ["catalog.json", catalog],
   ["deep-space.json", deepSpace],
+  ["webb.json", webb],
 ];
 
 for (const [name, source] of files) {
@@ -33,6 +35,6 @@ for (const [name, source] of files) {
     console.log(`Skipped ${name}: it's only ${hours.toFixed(1)} hours old.`);
     continue;
   }
-  await writeFile(path, await source.build());
+  await writeFile(path, await source.build(saved));
   console.log(`Saved ${name}.`);
 }

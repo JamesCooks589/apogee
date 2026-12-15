@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { regions, type Craft } from "./deepspace/crafts";
+import { regions, WEBB, type Craft } from "./deepspace/crafts";
+import type { Moment, WebbSchedule } from "./deepspace/schedule";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
 import { ShareButton } from "./ShareButton";
 import { usePanelInsets } from "./usePanelInsets";
+import { WebbNow } from "./WebbNow";
 import "./InfoPanel.css";
 
 interface CraftPanelProps {
@@ -14,6 +16,9 @@ interface CraftPanelProps {
   expanded: boolean;
   /** Whether the view has gone in to look at it. */
   close: boolean;
+  /** What Webb is scheduled to look at. */
+  schedule: WebbSchedule | "failed" | undefined;
+  moment: Moment | undefined;
   onExpand: (expanded: boolean) => void;
   onClose: () => void;
 }
@@ -42,6 +47,8 @@ export function CraftPanel({
   craft,
   expanded,
   close,
+  schedule,
+  moment,
   onExpand,
   onClose,
 }: CraftPanelProps) {
@@ -59,6 +66,10 @@ export function CraftPanel({
       },
     );
   };
+  /** Whether the view is past Webb to what it's looking at. */
+  const [along, setAlong] = useState(false);
+  if (along && !close) setAlong(false);
+  const isWebb = craft.id === WEBB;
   const { name, fullName, region, purpose, text, launched, from, operator } = craft;
 
   return (
@@ -75,6 +86,8 @@ export function CraftPanel({
           </svg>
         </button>
       </header>
+
+      {isWebb && <WebbNow schedule={schedule} moment={moment} clock={clock} />}
 
       <p className="about">{text}</p>
 
@@ -93,6 +106,18 @@ export function CraftPanel({
         </dl>
       )}
 
+      {isWebb && close && (along || moment?.now?.ra !== undefined) && (
+        <button
+          type="button"
+          className="approach"
+          onClick={() => {
+            setAlong(!along);
+            scene.lookAlong(!along);
+          }}
+        >
+          {along ? "See its mirror" : "See where it’s looking"}
+        </button>
+      )}
       {craft.model && distance !== undefined && (
         <button type="button" className="approach" onClick={close ? scene.leave : approach}>
           <span aria-live="polite">
@@ -137,8 +162,16 @@ export function CraftPanel({
         {craft.model && (
           <>
             , and model from{" "}
-            <a href="https://github.com/nasa/NASA-3D-Resources">NASA 3D Resources</a>. The sunshield
-            faces the Sun as it really does, but which way the mirror looks is only an example
+            <a href="https://github.com/nasa/NASA-3D-Resources">NASA 3D Resources</a>
+          </>
+        )}
+        {isWebb && (
+          <>
+            . What it’s looking at is from the{" "}
+            <a href="https://www.stsci.edu/jwst/science-execution/observing-schedules">
+              weekly schedule
+            </a>
+            , which can change at short notice
           </>
         )}
       </p>

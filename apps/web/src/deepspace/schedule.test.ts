@@ -1,0 +1,61 @@
+import { expect, it } from "vitest";
+import { aimAt, kindOf, momentAt, skyDirection, workOf, type Visit } from "./schedule";
+
+const at = (hour: number) => Date.UTC(2026, 11, 15) + hour * 3_600_000;
+const visit = (hour: number, minutes: number, more: Partial<Visit> = {}): Visit => ({
+  id: `1:${hour}:1`,
+  start: new Date(at(hour)).toISOString(),
+  minutes,
+  mode: "NIRCam Imaging",
+  ...more,
+});
+const first = visit(2, 60, { ra: 0, dec: 0 });
+const dark = visit(4, 60, { mode: "NIRCam Dark" });
+const second = visit(6, 60, { ra: 90, dec: 0 });
+const schedule = { fetchedAt: "", programmes: {}, visits: [first, dark, second] };
+
+it("says what's on, what's next, and when the schedule doesn't cover a time", () => {
+  expect(momentAt(schedule, at(1))).toBeUndefined();
+  expect(momentAt(schedule, at(2))).toEqual({ now: first, next: dark });
+  expect(momentAt(schedule, at(3.5))).toEqual({ now: undefined, next: dark });
+  expect(momentAt(schedule, at(6.5))).toEqual({ now: second, next: undefined });
+  expect(momentAt(schedule, at(7.5))).toBeUndefined();
+});
+
+it("points at the target, and turns to the next one just before it starts", () => {
+  expect(aimAt(schedule, at(2.5))).toEqual({ direction: skyDirection(0, 0), steady: true });
+  const waiting = aimAt(schedule, at(4.5))!;
+  expect(waiting.steady).toBe(false);
+  expect(waiting.direction.angleTo(skyDirection(0, 0))).toBeCloseTo(0);
+  // Twenty minutes into a turn of forty.
+  const turning = aimAt(schedule, at(5 + 40 / 60))!;
+  expect(turning.direction.angleTo(skyDirection(45, 0))).toBeCloseTo(0);
+  expect(aimAt(schedule, at(6))!.direction.angleTo(skyDirection(90, 0))).toBeCloseTo(0);
+  expect(aimAt(schedule, at(9))).toBeUndefined();
+});
+
+it("puts the north pole of the sky above Earth's", () => {
+  expect(skyDirection(123, 90).y).toBeCloseTo(1);
+});
+
+it.each([
+  [{ category: "Star", keywords: "Supernovae" }, "An exploding star"],
+  [{ category: "Galaxy", keywords: "Disk galaxies" }, "A galaxy"],
+  [{ category: "Solar System", keywords: "Satellite", target: "Europa" }, "A moon"],
+  [{ category: "Solar System", target: "Europa_sky" }, "Empty sky, to compare with"],
+  [{ category: "Star", keywords: "Exoplanet Systems, F stars" }, "A star with planets"],
+  [{ category: "Solar System", keywords: "Planet" }, "A planet"],
+  [{ target: "z6uf", mode: "NIRSpec MultiObject Spectroscopy" }, "Many faint objects at once"],
+  [{ category: "Unidentified", keywords: "Blank field" }, "A patch of sky"],
+])("describes %o", (about, kind) => {
+  expect(kindOf(visit(1, 1, about))).toBe(kind);
+});
+
+it.each([
+  ["NIRSpec MultiObject Spectroscopy", "Splitting the light of many objects into colours"],
+  ["MIRI Coronagraphic Imaging", "Blocking out a bright star to see what’s beside it"],
+  ["NIRSpec Dark", "Checking its instruments"],
+  ["NIRSpec Bright Object Time Series", "Watching its light change"],
+])("describes %s", (mode, work) => {
+  expect(workOf(visit(1, 1, { mode }))).toBe(work);
+});

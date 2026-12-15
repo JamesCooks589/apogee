@@ -6,6 +6,7 @@ import {
   Quaternion,
   Scene,
   Spherical,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -19,10 +20,12 @@ import {
   turnBetween,
   webbAxes,
 } from "../deepspace/approach";
+import { createBeam } from "../deepspace/createBeam";
 import { createDeepSpace, type DeepSpace, type Landmark } from "../deepspace/createDeepSpace";
 import { depthAt, fadesAt, frame, type Framing } from "../deepspace/depth";
-import { craftById, type Region } from "../deepspace/crafts";
+import { craftById, WEBB, type Region } from "../deepspace/crafts";
 import type { CraftModel } from "../deepspace/loadCraftModel";
+import type { Aim } from "../deepspace/schedule";
 import { L_DISTANCE, sunAxes, type DeepSpaceFile } from "../deepspace/positions";
 import type { ScreenCircle } from "../loader/orbit";
 import { EARTH_RADIUS_KM } from "../satellites/keyframe";
@@ -108,6 +111,12 @@ export interface SceneHandle {
    * be loaded.
    */
   approach: (craft: number) => Promise<void>;
+  /** Say which way Webb points at any time, or undefined when that isn't known. */
+  aimWebb: (aimAt: (time: number) => Aim | undefined) => void;
+  /** Turn the view to see past Webb to what it's looking at, or back to see its mirror. */
+  lookAlong: (along: boolean) => void;
+  /** On every frame during a close look, where Webb's target is, or undefined when it's out of view. */
+  followTarget: (onMove: (spot: ScreenSpot | undefined) => void) => () => void;
   /** Back out from that to everything around L1 or L2. */
   leave: () => void;
   /** Make a spacecraft's path stand out, or none. If it has a model, zooming in now leads to it. */
@@ -159,7 +168,7 @@ type Destination =
   | { satellite: number }
   | { reach: number }
   | { region: Region }
-  | { craft: number; leaving: boolean };
+  | { craft: number; leaving: boolean; along?: boolean };
 type Flight = Destination & {
   /** Where it started, and how L1 or L2 was seen then. */
   from: Spherical;
@@ -178,6 +187,12 @@ const LEAVE_TIME = 4000;
 
 /** Where to look at a spacecraft from, in the model's axes: in front, to one side and above. */
 const CLOSE_VIEWPOINT = new Vector3(0.78, 0.42, 0.72).normalize();
+/** From behind it, how far to one side and above, at most, for each step back. */
+const ALONG_VIEWPOINT = new Vector2(0.32, 0.21);
+/** Room to leave between the mark on what it's looking at and the edges of the view, in pixels. */
+const MARK_ROOM = { side: 40, above: 62 };
+/** How long that turn takes, in milliseconds. */
+const ALONG_TIME = 2600;
 /** About how far a model reaches from its centre in that view, and the closest to go, both in metres. */
 const MODEL_REACH = 9.2;
 const CLOSEST = 13;
@@ -223,7 +238,9 @@ export function createScene(
   /** What fades away on the way out to L2. */
   const near = new Group();
   near.add(groundTrack.object, satellites.points, orbitLine.object);
-  scene.add(earth.object, near, stars.points);
+  const beam = createBeam();
+  beam.object.visible = false;
+  scene.add(earth.object, near, stars.points, beam.object);
   let deepSpace: DeepSpace | undefined;
 
   const start = startDirection(clock.now());
@@ -345,10 +362,35 @@ export function createScene(
   };
 
   const modelAxes = new Matrix4();
-  /** Square to the Sun, along the plane of Earth's orbit. Webb can look at anything near enough. */
+  let aimAt: (time: number) => Aim | undefined = () => undefined;
+  /** Which way it points. Until that's known, square to the Sun along the plane of Earth's orbit. */
   const turnModel = (time: number) => {
-    const looking = new Vector3().setFromMatrixColumn(sunAxes(time, modelAxes), 2);
+    const looking =
+      aimAt(time)?.direction ?? new Vector3().setFromMatrixColumn(sunAxes(time, modelAxes), 2);
     return webbAxes(sunDirection(time), looking, modelAxes);
+  };
+
+  /** Whether the view is along the way Webb looks, and which way Webb was turned a frame ago. */
+  let isAlong = false;
+  const lastTurn = new Quaternion();
+  /** Keeps what Webb is looking at in the same part of that view when it turns to something else. */
+  const turnAlong = (time: number) => {
+    const turn = new Quaternion().setFromRotationMatrix(turnModel(time));
+    if (isAlong && !flight) {
+      const change = turn.clone().multiply(lastTurn.invert());
+      camera.position.sub(controls.target).applyQuaternion(change).add(controls.target);
+    }
+    lastTurn.copy(turn);
+  };
+
+  const webbPosition = new Vector3();
+  const placeBeam = (time: number, strength: number) => {
+    const steady = subject === WEBB && aimAt(time)?.steady;
+    beam.object.visible = Boolean(steady && deepSpace?.locate(WEBB, time, webbPosition));
+    if (!beam.object.visible) return;
+    const distance = camera.position.distanceTo(webbPosition);
+    const light = 1 - MathUtils.smoothstep(distance, 60 * METRE, 400 * METRE);
+    beam.place(webbPosition, turnModel(time), distance * 0.3, strength, light);
   };
 
   const loadModel = (craft: number) => {
@@ -393,6 +435,7 @@ export function createScene(
     }
     if ((homing !== undefined && distance < CLOSE) !== isClose) {
       isClose = !isClose;
+      if (!isClose) isAlong = false;
       onClose(isClose);
     }
     // Depth only has so many steps to share out, so far away they can't start so close.
@@ -434,8 +477,19 @@ export function createScene(
     return one!.dot(from) > other!.dot(from) ? one! : other!;
   };
 
+  /** From behind Webb, with what it's looking at ahead and still inside the view on a narrow screen. */
+  const alongViewpoint = () => {
+    const slope = (pixels: number) => (Math.max(pixels, 0) / (height / 2)) * halfView;
+    const side = Math.min(ALONG_VIEWPOINT.x, slope((width - insets.left) / 2 - MARK_ROOM.side));
+    const above = Math.min(
+      ALONG_VIEWPOINT.y,
+      slope((height - insets.top - insets.bottom) / 2 - MARK_ROOM.above),
+    );
+    return new Vector3(side, above, -1).normalize();
+  };
+
   /** In and out by ratio, while turning straight to the new direction whichever way is up. */
-  const flyCraft = (going: Flight & { craft: number; leaving: boolean }, progress: number) => {
+  const flyCraft = (going: Extract<Flight, { craft: number }>, progress: number) => {
     const eased = MathUtils.smootherstep(progress, 0, 1);
     const { from, direction, leaving } = going;
     const across = Math.max(width - insets.left - 40, width * 0.3) / height;
@@ -444,7 +498,9 @@ export function createScene(
     const distance = leaving ? stage.distance : Math.max(near, CLOSEST * METRE);
     const towards = leaving
       ? regionDirection(direction)
-      : CLOSE_VIEWPOINT.clone().applyMatrix4(turnModel(clock.now()));
+      : (going.along ? alongViewpoint() : CLOSE_VIEWPOINT.clone()).applyMatrix4(
+          turnModel(clock.now()),
+        );
     camera.position
       .copy(turnBetween(direction, towards, eased))
       .multiplyScalar(from.radius * (distance / from.radius) ** eased)
@@ -474,7 +530,10 @@ export function createScene(
 
   const lengthOf = (going: Flight) => {
     // Coming back takes as long as going.
-    if ("craft" in going) return going.leaving ? LEAVE_TIME : APPROACH_TIME;
+    if ("craft" in going) {
+      if (going.leaving) return LEAVE_TIME;
+      return going.from.radius < 1000 * METRE ? ALONG_TIME : APPROACH_TIME;
+    }
     const isFar = going.from.radius > stage.distance / 2;
     if (!("region" in going)) return isFar ? REGION_FLIGHT_TIME : FLIGHT_TIME;
     const isThere = Math.sign(going.stage.centre) === Math.sign(views[going.region].centre);
@@ -485,6 +544,7 @@ export function createScene(
     if ("region" in going) region = going.region;
     const from = cameraOffset();
     const direction = new Vector3().subVectors(camera.position, controls.target).normalize();
+    isAlong = "craft" in going && going.along === true;
     flight = { ...going, from, direction, stage, started: performance.now() };
   };
 
@@ -603,6 +663,7 @@ export function createScene(
       // Flights know where they're going, and a link can start one before there's been a limit.
       controls.maxDistance = flight ? Infinity : Math.max(farthest(), offset);
       if (flight) flyTowards(flight, now);
+      turnAlong(time);
       controls.update();
       slideTarget(time);
       applyShift(elapsed);
@@ -619,6 +680,7 @@ export function createScene(
     const pixel = halfView / (height / 2);
     const apart = homing === undefined ? 0 : apartAt(camera.position.distanceTo(controls.target));
     deepSpace?.update(time, camera.position, pixel, fades, apart);
+    placeBeam(time, fades.l2);
     earth.update(time);
     satellites.update(time);
     groundTrack.update(time, camera);
@@ -710,6 +772,29 @@ export function createScene(
       if (homing === craft) launch(going);
       else launch({ region: craftById(craft)!.region }, going);
     },
+    aimWebb: (next) => {
+      aimAt = next;
+    },
+    lookAlong: (along) => {
+      if (homing !== undefined) launch({ craft: homing, leaving: false, along });
+    },
+    followTarget: (onMove) => {
+      const follower = () => {
+        const aim = homing === WEBB && isClose ? aimAt(clock.now()) : undefined;
+        if (!aim?.steady) return onMove(undefined);
+        // So far away that it's in the same direction from everywhere.
+        point
+          .copy(aim.direction)
+          .multiplyScalar(camera.far / 2)
+          .add(camera.position);
+        point.applyMatrix4(viewProjection);
+        const isSeen = point.z < 1 && Math.abs(point.x) < 1 && Math.abs(point.y) < 1;
+        const [x, y] = [((point.x + 1) / 2) * width, ((1 - point.y) / 2) * height];
+        onMove(isSeen ? { x, y, behind: false } : undefined);
+      };
+      followers.add(follower);
+      return () => followers.delete(follower);
+    },
     leave: () => {
       if (homing !== undefined) launch({ craft: homing, leaving: true });
     },
@@ -762,6 +847,7 @@ export function createScene(
     dispose: () => {
       disposed = true;
       model?.dispose();
+      beam.dispose();
       renderer.setAnimationLoop(null);
       observer.disconnect();
       canvas.removeEventListener("keydown", onKeyDown);

@@ -16,8 +16,11 @@ const FEWEST_EXPECTED = 10_000;
 export interface Source {
   /** Don't download again until the last copy is at least this old, in milliseconds. */
   minAge: number;
-  /** Downloads everything and turns it into the app's JSON, or throws if it doesn't look right. */
-  build: () => Promise<string>;
+  /**
+   * Downloads everything and turns it into the app's JSON, or throws if it doesn't look right. The
+   * last copy can save it from downloading things that don't change.
+   */
+  build: (previous?: string) => Promise<string>;
 }
 
 /** Every active satellite's orbit. CelesTrak checks for new ones every two hours. */

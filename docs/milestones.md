@@ -10,7 +10,7 @@ We work through one milestone at a time. Each ends with something that works, an
 | 2   | Live and deployed       | The same globe on a public URL with self-updating data | Built, two-day check running |
 | 3   | Explore satellites      | Search, filter, click, share. **Public v1**            | Done                         |
 | 4   | Out to Webb             | The zoom from Earth to L2                              | Under way                    |
-| 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              |                              |
+| 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              | Done, except Hubble          |
 | 6   | Rich data and extras    | Photos, stories, more telescopes                       |                              |
 
 ## Decisions that apply throughout
@@ -109,12 +109,12 @@ STScI's schedule lists target name, instrument and start time but no sky coordin
 - **Horizons:** planets and moons need their ID (Europa is `502`), asteroids their number (`322;`) and comets their designation (`DES=10P;CAP`). A visit aimed at part of a planet, or at sky beside a moon, gets the position of the body itself.
 - **The MAST archive isn't needed.** It agreed with the proposal files to within 0.006° on the 76 visits compared, but had no match for 18 of the visits with a target and gave wrong positions for some moving targets.
 
-- [ ] Daily job to parse the Webb schedule, skipping calibration run in parallel
-- [ ] Look up target coordinates from proposal files, and from Horizons for moving targets
-- [ ] Point the Webb model at its target, with the sunshield facing the Sun
-- [ ] Pointing beam and target marker on the sky
-- [ ] Panel: target, type, instrument, start time, what's next
-- [ ] Clear states for "between observations" and "coordinates unknown"
+- [x] Daily job to parse the Webb schedule, skipping calibration run in parallel
+- [x] Look up target coordinates from proposal files, and from Horizons for moving targets
+- [x] Point the Webb model at its target, with the sunshield facing the Sun
+- [x] Pointing beam and target marker on the sky
+- [x] Panel: target, type, instrument, start time, what's next
+- [x] Clear states for "between observations" and "coordinates unknown"
 - [ ] The same for Hubble, after checking its timeline format
 
 **Done when:** the page shows Webb's current scheduled target, labelled as scheduled, and is still honest when data is missing.

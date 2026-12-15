@@ -153,13 +153,53 @@
   font-size: 13px;
 }
 
+.info .now {
+  margin-top: 14px;
+  padding: 12px 0;
+  border: solid var(--line);
+  border-width: 1px 0;
+}
+
+.now h3 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  color: var(--text-quiet);
+  font: inherit;
+}
+
+.now p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.now .now-kind {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: normal;
+  text-wrap: balance;
+}
+
+.now-more {
+  color: var(--text-quiet);
+}
+
+.now-more p {
+  margin-top: 6px;
+}
+
+.now-more a {
+  color: var(--text);
+}
+
 .info .approach {
   flex: none;
   width: 100%;
   margin-top: 16px;
 }
 
-.info .approach ~ .actions {
+.info .approach ~ :is(.approach, .actions) {
   margin-top: 8px;
 }
 
@@ -195,6 +235,11 @@
 
   .info .live {
     margin-top: 12px;
+  }
+
+  /* What it's doing says more than what it is, and there isn't room for both. */
+  .info:not(.expanded) :is(.now ~ .about, .now-more) {
+    display: none;
   }
 
   .info .approach {
@@ -263,7 +308,15 @@
     order: -1;
   }
 
-  .info :is(.live, .approach, .actions) {
+  .info .now {
+    order: -1;
+  }
+
+  .info:has(.now) :is(header, .approach:not(.approach ~ .approach)) {
+    order: -2;
+  }
+
+  .info :is(.now, .live, .approach, .actions) {
     margin-top: 10px;
   }
 

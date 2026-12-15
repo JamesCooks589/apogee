@@ -2,7 +2,7 @@ import { get, put } from "@vercel/blob";
 import type { Source } from "./celestrak.js";
 
 /** The files we keep in Vercel's storage. */
-type SavedFile = "orbits.json" | "catalog.json" | "deep-space.json";
+type SavedFile = "orbits.json" | "catalog.json" | "deep-space.json" | "webb.json";
 
 /** The latest saved copy, or null if there isn't one yet. */
 async function read(file: SavedFile) {
@@ -25,7 +25,7 @@ export async function refresh(file: SavedFile, source: Source) {
     return;
   }
 
-  const json = await source.build();
+  const json = await source.build(saved ? await new Response(saved.stream).text() : undefined);
   await put(file, json, {
     access: "private",
     allowOverwrite: true,
