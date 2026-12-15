@@ -21,13 +21,16 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 - **Colour by orbit** to see how high everything flies.
 - **Change the time**: pause, speed up, or jump up to 30 days either way.
 - **Zoom out to deep space**, 1.5 million km away, in one unbroken move. Webb, Roman and Euclid are on the far side of Earth from the Sun, at L2. Eight more spacecraft, such as SOHO, are on the near side, at L1.
+- **Visit the Moon**, lit as it is right now, with [five spacecraft in orbit](https://apogee.jamescooks.dev/?craft=moon) around it.
 - **See Webb up close**: [keep zooming](https://apogee.jamescooks.dev/?craft=webb&view=close) and you arrive at the telescope itself, at its real size and with its sunshield facing the Sun.
 - **See what Webb is looking at**: its scheduled target right now, what kind of thing it is and why it's being studied, with the telescope turned to face it.
-- **Share a link** to a satellite, a spacecraft or a filter: [Hubble](https://apogee.jamescooks.dev/?sat=20580), [Webb](https://apogee.jamescooks.dev/?craft=webb), [navigation satellites](https://apogee.jamescooks.dev/?show=navigation).
+- **Share a link** to a satellite, a spacecraft or a filter: [Hubble](https://apogee.jamescooks.dev/?sat=20580), [Webb](https://apogee.jamescooks.dev/?craft=webb), [LRO](https://apogee.jamescooks.dev/?craft=lro), [navigation satellites](https://apogee.jamescooks.dev/?show=navigation).
 
 It works on phones and from the keyboard too.
 
 ![A close look at the Webb telescope, with an orange line from its gold mirror towards its target, and a panel saying what that is](docs/images/webb-close.jpg)
+
+![The Moon part in shadow, with the orbits of the spacecraft around it](docs/images/moon.jpg)
 
 ![The Webb telescope selected, with its path around L2 in orange, and the Moon's orbit around Earth far below it](docs/images/webb.jpg)
 
@@ -42,7 +45,9 @@ It works on phones and from the keyboard too.
 
 **One scene, from 1.7 million km to 13 metres.** Webb is drawn at its true size and distance, so the zoom to it covers eight powers of ten without a cut. Positions are worked out relative to the camera in double precision before they reach the graphics card, which would otherwise be out by about 100 metres at that distance. NASA's model is cut down from 99,000 triangles to 68,000, and only downloads when Webb is selected.
 
-**Keeping the orbits up to date.** A scheduled job downloads the latest orbits from CelesTrak four times a day. Another runs once a day for launch details from CelesTrak, and for purposes, operators, makers and weights from GCAT. A third, also daily, gets the paths of the Moon and the spacecraft beyond it from NASA's JPL Horizons. A fourth keeps up with Webb's schedule. The site reads only our stored copy, so visitors never add load to any of them.
+**Keeping the orbits up to date.** A scheduled job downloads the latest orbits from CelesTrak four times a day. Another runs once a day for launch details from CelesTrak, and for purposes, operators, makers and weights from GCAT. A third, also daily, gets the paths of the Moon and the spacecraft beyond it from NASA's JPL Horizons. A fourth does the same for what's orbiting the Moon, and a fifth keeps up with Webb's schedule. The site reads only our stored copy, so visitors never add load to any of them.
+
+**Circling the Moon.** A low lunar orbit takes only two hours, so keeping every position would be a big download. Instead there's one every two hours, and the app works out the way between them from the Moon's gravity. Checked against JPL over two days, it was never more than 7 km out. The Moon is turned as it really is, and hills and craters catch the Sun from NASA's height map.
 
 **Finding what Webb is looking at.** The Space Telescope Science Institute publishes Webb's schedule every week, but it only names each target and doesn't say where it is. The job looks that up in the proposal each observation came from. Planets, moons, asteroids and comets move, so theirs come from Horizons, as seen from Webb at that moment. The site calls it "scheduled" because plans can change at short notice.
 
@@ -52,7 +57,7 @@ It works on phones and from the keyboard too.
 
 ## What's next
 
-The Moon as a stop of its own, with the spacecraft orbiting it. The [milestones](docs/milestones.md) have the full plan.
+The [milestones](docs/milestones.md) list possible extras, such as what's above you right now.
 
 ## Running it
 
@@ -65,12 +70,12 @@ pnpm dev
 
 There's nothing to configure: on your own machine, the site uses the built-in copy of the data. `pnpm check` runs everything CI does: formatting, lint, types, tests and build.
 
-| Where             | What's there                                                              |
-| ----------------- | ------------------------------------------------------------------------- |
-| `apps/web/src`    | The site: interface, 3D scene and satellite calculations                  |
-| `apps/web/api`    | Scheduled jobs, and the addresses the site reads data from                |
-| `apps/web/server` | Downloading, checking and storing the data                                |
-| `scripts`         | One-off scripts that make the Earth maps, stars, Webb model and data copy |
+| Where             | What's there                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| `apps/web/src`    | The site: interface, 3D scene and satellite calculations                           |
+| `apps/web/api`    | Scheduled jobs, and the addresses the site reads data from                         |
+| `apps/web/server` | Downloading, checking and storing the data                                         |
+| `scripts`         | One-off scripts that make the Earth and Moon maps, stars, Webb model and data copy |
 
 Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Vercel.
 
@@ -82,6 +87,7 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 - Maps of Earth: NASA's Blue Marble and Black Marble, from NASA EOSDIS [GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api)
 - What Webb is looking at: the [weekly schedules](https://www.stsci.edu/jwst/science-execution/observing-schedules) and public proposals from the Space Telescope Science Institute (STScI)
 - Constellation boundaries: Nancy Roman's 1987 table, from the CDS catalogue service (VI/42)
+- Maps of the Moon: NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), from Lunar Reconnaissance Orbiter data
 - Model of Webb: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified and recoloured
 - Stars: Yale Bright Star Catalogue, 5th edition
 

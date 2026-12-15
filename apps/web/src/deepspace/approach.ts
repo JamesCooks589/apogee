@@ -10,7 +10,7 @@ export const METRE = 0.001 / EARTH_RADIUS_KM;
  */
 
 /** 0 to 1 as the distance falls from one value to another, measured by ratio. */
-const falling = (distance: number, from: number, to: number) =>
+export const falling = (distance: number, from: number, to: number) =>
   MathUtils.smoothstep(-Math.log(distance), -Math.log(from), -Math.log(to));
 
 /** How far the view has moved from the whole region, seen from this distance, to the spacecraft. */
@@ -26,6 +26,9 @@ export const rollAt = (distance: number) => falling(distance, 3, 0.002);
 /** How much faster to zoom across the empty part, or it would take a hundred turns of the wheel. */
 export const boostAt = (distance: number) =>
   9 * falling(distance, 60, 2) * (1 - falling(distance, 2000 * METRE, 80 * METRE));
+
+/** The same for the Moon, which is far bigger: what's orbiting it shows, and its north is up. */
+export const atMoonAt = (distance: number) => falling(distance, 45, 15);
 
 /** Part of the way round from one direction to another, the short way. */
 export function turnBetween(from: Vector3, to: Vector3, share: number): Vector3 {

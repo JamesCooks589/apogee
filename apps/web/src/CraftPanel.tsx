@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { regions, WEBB, type Craft } from "./deepspace/crafts";
+import { MOON } from "./deepspace/positions";
 import type { Moment, WebbSchedule } from "./deepspace/schedule";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
@@ -29,18 +30,31 @@ const LIGHT_KM_PER_SECOND = 299_792.458;
 const MOON_KM = 384_400;
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
+/** Such as "2 hours" or "1 hour 57 minutes". */
+const hours = (time: number) => {
+  const minutes = Math.round(time * 60);
+  if (minutes >= 600) return `${Math.round(time)} hours`;
+  const [whole, rest] = [Math.floor(minutes / 60), minutes % 60];
+  const start = `${whole} hour${whole === 1 ? "" : "s"}`;
+  return rest ? `${start} ${rest} minute${rest === 1 ? "" : "s"}` : start;
+};
 const thousands = (km: number) => (Math.round(km / 1000) * 1000).toLocaleString("en");
 
-function useDistance(scene: SceneHandle, craft: number): number | undefined {
-  const [distance, setDistance] = useState(() => scene.craftDistance(craft));
+function useReadings(scene: SceneHandle, craft: number) {
+  const read = () => ({
+    distance: scene.craftDistance(craft),
+    orbit: scene.measureOrbiter(craft),
+  });
+  const [readings, setReadings] = useState(read);
+  const refresh = useEffectEvent(() => setReadings(read()));
   useEffect(() => {
-    const timer = setInterval(() => setDistance(scene.craftDistance(craft)), UPDATE_EVERY);
+    const timer = setInterval(refresh, UPDATE_EVERY);
     return () => clearInterval(timer);
-  }, [scene, craft]);
-  return distance;
+  }, []);
+  return readings;
 }
 
-/** Everything known about a spacecraft at L1 or L2. Give it a key so it starts fresh for each one. */
+/** Everything known about the Moon, or a spacecraft there, at L1 or at L2. Give it a key so it starts fresh for each one. */
 export function CraftPanel({
   scene,
   clock,
@@ -53,7 +67,8 @@ export function CraftPanel({
   onClose,
 }: CraftPanelProps) {
   const ref = useRef<HTMLElement>(null);
-  const distance = useDistance(scene, craft.id);
+  const { distance, orbit } = useReadings(scene, craft.id);
+  const isMoon = craft.id === MOON;
   usePanelInsets(ref, scene, true);
   const [model, setModel] = useState<"loading" | "failed">();
   const approach = () => {
@@ -70,7 +85,7 @@ export function CraftPanel({
   const [along, setAlong] = useState(false);
   if (along && !close) setAlong(false);
   const isWebb = craft.id === WEBB;
-  const { name, fullName, region, purpose, text, launched, from, operator } = craft;
+  const { name, fullName, region, purpose, text, mission } = craft;
 
   return (
     <section ref={ref} className={expanded ? "info expanded" : "info"} aria-labelledby="info-name">
@@ -78,7 +93,8 @@ export function CraftPanel({
         <h2 id="info-name">{name}</h2>
         {fullName !== name && <p className="nickname">{fullName}</p>}
         <p>
-          {purpose}, at {regions[region].name}
+          {purpose}
+          {region === "moon" ? !isMoon && ", in lunar orbit" : `, at ${regions[region].name}`}
         </p>
         <button type="button" className="close" aria-label="Close" onClick={onClose}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -94,15 +110,30 @@ export function CraftPanel({
       {distance === undefined ? (
         <p className="about">NASA’s JPL hasn’t published where it is on this date.</p>
       ) : (
-        <dl className="live uneven">
-          <div>
-            <dt>Distance</dt>
-            <dd>{thousands(distance)} km</dd>
-          </div>
-          <div>
-            <dt>Light takes</dt>
-            <dd>{(distance / LIGHT_KM_PER_SECOND).toFixed(1)} s</dd>
-          </div>
+        <dl className={orbit ? "live" : "live uneven"}>
+          {orbit ? (
+            <>
+              <div>
+                <dt>Height</dt>
+                <dd>{Math.round(orbit.height).toLocaleString("en")} km</dd>
+              </div>
+              <div>
+                <dt>Speed</dt>
+                <dd>{(Math.round(orbit.speed / 10) * 10).toLocaleString("en")} km/h</dd>
+              </div>
+            </>
+          ) : (
+            <>
+              <div>
+                <dt>Distance</dt>
+                <dd>{thousands(distance)} km</dd>
+              </div>
+              <div>
+                <dt>Light takes</dt>
+                <dd>{(distance / LIGHT_KM_PER_SECOND).toFixed(1)} s</dd>
+              </div>
+            </>
+          )}
         </dl>
       )}
 
@@ -141,24 +172,47 @@ export function CraftPanel({
       </div>
 
       <dl className="facts">
-        {distance !== undefined && (
+        {region !== "moon" && distance !== undefined && (
           <>
             <dt>Compared</dt>
             <dd>{(distance / MOON_KM).toFixed(1)} times as far as the Moon</dd>
           </>
         )}
         <dt>Circles</dt>
-        <dd>{regions[region].name}, about once every six months</dd>
-        <dt>Launched</dt>
-        <dd>{dateFormat.format(Date.parse(launched))}</dd>
-        <dt>From</dt>
-        <dd>{from}</dd>
-        <dt>Run by</dt>
-        <dd>{operator}</dd>
+        <dd>
+          {isMoon && "Earth, every 27.3 days"}
+          {!isMoon &&
+            region === "moon" &&
+            `The Moon${orbit ? `, every ${hours(orbit.period)}` : ""}`}
+          {region !== "moon" && `${regions[region].name}, about once every six months`}
+        </dd>
+        {isMoon && (
+          <>
+            <dt>Width</dt>
+            <dd>3,475 km, about a quarter of Earth’s</dd>
+          </>
+        )}
+        {mission && (
+          <>
+            <dt>Launched</dt>
+            <dd>{dateFormat.format(Date.parse(mission.launched))}</dd>
+            <dt>From</dt>
+            <dd>{mission.from}</dd>
+            <dt>Run by</dt>
+            <dd>{mission.operator}</dd>
+          </>
+        )}
       </dl>
-      <p className="band-note">The line behind it is the path it has taken.</p>
+      {region !== "moon" && (
+        <p className="band-note">The line behind it is the path it has taken.</p>
+      )}
       <p className="sources">
         Position from NASA’s <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>
+        {region === "moon" && (
+          <>
+            , and map from NASA’s <a href="https://svs.gsfc.nasa.gov/4720">CGI Moon Kit</a>
+          </>
+        )}
         {craft.model && (
           <>
             , and model from{" "}

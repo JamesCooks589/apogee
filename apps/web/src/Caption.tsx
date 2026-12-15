@@ -20,7 +20,7 @@ interface CaptionProps {
   /** Whether a satellite is selected, so its lines need explaining. */
   selected: boolean;
   /** What's in view, when zoomed out past the Moon. */
-  region: Region | undefined;
+  region: Region | "moon" | undefined;
   /** Whether the view has gone in to look at a spacecraft there. */
   close: boolean;
 }
@@ -34,6 +34,14 @@ export function Caption({ satellites, shown, selected, region, close }: CaptionP
       <p className="caption">
         <span>The mirror side never sees the Sun, so it’s lit here to show it</span>
         <span>Model from NASA</span>
+      </p>
+    );
+  }
+  if (region === "moon") {
+    return (
+      <p className="caption">
+        <span>Orbits are to scale, and dots aren’t</span>
+        <span>Map from NASA, and positions from its JPL</span>
       </p>
     );
   }

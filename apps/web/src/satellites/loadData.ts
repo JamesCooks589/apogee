@@ -1,3 +1,4 @@
+import type { OrbitersFile } from "../deepspace/orbiters";
 import type { DeepSpaceFile } from "../deepspace/positions";
 import type { WebbSchedule } from "../deepspace/schedule";
 import type { CatalogFile } from "./catalog";
@@ -65,6 +66,11 @@ export function loadDeepSpace(base: string): Promise<DeepSpaceFile> {
     `${base}data/deep-space.json`,
     (file) => file.bodies?.[0]?.start !== undefined,
   );
+}
+
+/** Where the spacecraft orbiting the Moon are. */
+export function loadOrbiters(base: string): Promise<OrbitersFile> {
+  return fetchLatest(`${base}api/moon`, `${base}data/moon.json`);
 }
 
 /** What Webb is scheduled to look at. */

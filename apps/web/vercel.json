@@ -14,6 +14,10 @@
       "schedule": "35 4 * * *",
       "function": "api/refresh-deep-space"
     },
+    "refresh-moon": {
+      "schedule": "50 4 * * *",
+      "function": "api/refresh-moon"
+    },
     "refresh-webb": {
       "schedule": "5 5 * * *",
       "function": "api/refresh-webb"
@@ -44,6 +48,14 @@
         }
       ]
     },
+    "api/refresh-moon.ts": {
+      "maxDuration": 120,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
     "api/refresh-webb.ts": {
       "maxDuration": 120,
       "experimentalTriggers": [
@@ -55,7 +67,7 @@
   },
   "headers": [
     {
-      "source": "/(earth/.*|models/.*|stars.bin)",
+      "source": "/(earth/.*|moon/.*|models/.*|stars.bin)",
       "headers": [
         {
           "key": "Cache-Control",

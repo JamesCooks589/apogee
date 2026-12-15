@@ -15,13 +15,14 @@ registerHooks({
     ),
 });
 const { catalog, orbits } = await import("../apps/web/server/celestrak.ts");
-const { deepSpace } = await import("../apps/web/server/horizons.ts");
+const { deepSpace, moon } = await import("../apps/web/server/horizons.ts");
 const { webb } = await import("../apps/web/server/webb.ts");
 
 const files = [
   ["satellites.json", orbits],
   ["catalog.json", catalog],
   ["deep-space.json", deepSpace],
+  ["moon.json", moon],
   ["webb.json", webb],
 ];
 

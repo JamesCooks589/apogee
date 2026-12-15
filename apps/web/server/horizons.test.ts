@@ -18,8 +18,8 @@ describe("reading JPL's positions", () => {
   it("rejects answers with no table, missing days or unreadable numbers", () => {
     const read = (text: string) => () => readStates(text, start, stop);
     expect(read("Cannot interpret date.")).toThrow("No positions in");
-    expect(read(answer([first]))).toThrow("1 days instead of 2");
-    expect(read(answer([first, first]))).toThrow("skipped a day");
+    expect(read(answer([first]))).toThrow("1 positions instead of 2");
+    expect(read(answer([first, first]))).toThrow("skipped one");
     expect(read(answer([first, second.replace("1.647528016960989E+06", "n.a.")]))).toThrow(
       "Can't read",
     );

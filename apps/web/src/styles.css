@@ -202,3 +202,19 @@ button:focus-visible {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The smallest phones. */
+@media (max-width: 359px) {
+  :is(.deep-space, .view-buttons) button {
+    padding: 0 8px;
+  }
+
+  .time .pause {
+    width: 36px;
+  }
+
+  .time .speeds button {
+    min-width: 34px;
+    padding: 0 4px;
+  }
+}
