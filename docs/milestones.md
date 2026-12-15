@@ -4,14 +4,14 @@ Apogee is one project, one domain and one page: the satellite globe and the Webb
 
 We work through one milestone at a time. Each ends with something that works, and later milestones can change as we learn.
 
-| #   | Milestone               | You end up with                                        | Status |
-| --- | ----------------------- | ------------------------------------------------------ | ------ |
-| 1   | Dots on a globe         | Real satellites moving around Earth, on your machine   | Done   |
-| 2   | Live and deployed       | The same globe on a public URL with self-updating data | Next   |
-| 3   | Explore satellites      | Search, filter, click, share. **Public v1**            |        |
-| 4   | Out to Webb             | The zoom from Earth to L2                              |        |
-| 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              |        |
-| 6   | Rich data and extras    | Photos, stories, more telescopes                       |        |
+| #   | Milestone               | You end up with                                        | Status                       |
+| --- | ----------------------- | ------------------------------------------------------ | ---------------------------- |
+| 1   | Dots on a globe         | Real satellites moving around Earth, on your machine   | Done                         |
+| 2   | Live and deployed       | The same globe on a public URL with self-updating data | Built, two-day check running |
+| 3   | Explore satellites      | Search, filter, click, share. **Public v1**            | Done                         |
+| 4   | Out to Webb             | The zoom from Earth to L2                              | Next                         |
+| 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              |                              |
+| 6   | Rich data and extras    | Photos, stories, more telescopes                       |                              |
 
 ## Decisions that apply throughout
 
@@ -75,7 +75,7 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Preview image for when a link is posted in a chat or on social media. One picture for every link, for now
 - [x] Design pass: a walkthrough as a first-time visitor on desktop and three phone sizes, then fixes
 - [x] Guide behind a Help button: how to read the globe, what the words mean, and credits
-- [ ] README with screenshots, and portfolio card
+- [x] README with screenshots
 
 **Done when:** someone new can find the ISS, see its orbit and share the link without being told how.
 
@@ -127,7 +127,7 @@ A menu rather than a fixed list. Pick what's worth it after milestone 5.
 - [ ] Observatories mode: all telescopes and their targets, as a mode on the same page
 - [ ] "Over me": what's above you, and the next visible ISS pass
 - [ ] End-of-life notes. Low orbits differ widely: above roughly 1,000 km, natural decay can take centuries
-- [ ] Case study
+- [ ] Portfolio card and case study, once the rest is finished, so they only need writing once
 
 ## Parked
 
