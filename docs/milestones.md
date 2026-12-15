@@ -73,8 +73,9 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Time controls: pause, x10, x100, go to a date and back to now. Dates stop 30 days either side, because low orbits can't be predicted well beyond that
 - [x] Share links (`?sat=25544`), and the filter in the address (`?show=navigation`)
 - [x] Preview image for when a link is posted in a chat or on social media. One picture for every link, for now
-- [ ] Design pass, including mobile and reduced motion
-- [ ] About/credits note, README and portfolio card
+- [x] Design pass: a walkthrough as a first-time visitor on desktop and three phone sizes, then fixes
+- [x] Guide behind a Help button: how to read the globe, what the words mean, and credits
+- [ ] README with screenshots, and portfolio card
 
 **Done when:** someone new can find the ISS, see its orbit and share the link without being told how.
 

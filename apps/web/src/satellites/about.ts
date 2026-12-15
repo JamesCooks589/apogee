@@ -163,6 +163,9 @@ const notable: Record<number, Notable> = {
   },
 };
 
+/** Good ones to look at first: the ISS, Hubble, Tiangong and Chandra. */
+export const starters = [25544, 20580, 48274, 25867];
+
 interface Family {
   /** Which catalogue names belong to it. */
   match: RegExp;

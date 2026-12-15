@@ -172,3 +172,14 @@
     padding: 0 4px;
   }
 }
+
+/* Phones on their side have no height to spare, so the caption wraps beside this instead. */
+@media (min-width: 601px) and (max-height: 480px) {
+  .time {
+    bottom: 16px;
+  }
+
+  .time ~ .caption {
+    max-width: calc(100vw - 450px);
+  }
+}

@@ -1,0 +1,219 @@
+.guide {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--space);
+  color: var(--text);
+  font: 400 15px/1.5 var(--font);
+}
+
+.guide::backdrop {
+  background: rgb(9 10 11 / 60%);
+}
+
+.guide-page {
+  padding: 22px 24px 24px;
+}
+
+.guide header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.guide h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 750;
+  font-stretch: 118%;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.guide h3 {
+  margin: 26px 0 6px;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.guide header + h3 {
+  margin-top: 14px;
+}
+
+.guide p {
+  margin: 0 0 10px;
+  text-wrap: pretty;
+}
+
+.guide a {
+  color: inherit;
+}
+
+.guide ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.guide ul li + li {
+  margin-top: 4px;
+}
+
+.guide-close {
+  width: 44px;
+  margin-right: -12px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--text-quiet);
+}
+
+.guide-close svg {
+  display: block;
+  margin: auto;
+}
+
+.guide-close path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+.guide .starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.guide .starters li {
+  margin: 0;
+}
+
+.guide .symbols {
+  padding: 0;
+  list-style: none;
+}
+
+.guide .symbols li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 12px;
+  align-items: center;
+  margin: 0;
+  padding: 3px 0;
+}
+
+.symbols .ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.symbols .behind-ring {
+  stroke-dasharray: 2 2;
+}
+
+.symbols .dot-fill {
+  fill: var(--accent);
+}
+
+.symbols .band {
+  fill: none;
+  stroke-width: 4;
+}
+
+.symbols .more-here {
+  font-weight: 500;
+  text-align: center;
+}
+
+.guide .keys {
+  margin-top: 10px;
+  color: var(--text-quiet);
+}
+
+.guide kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.guide dl {
+  display: grid;
+  grid-template-columns: 86px 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.guide dt {
+  color: var(--text-quiet);
+}
+
+.guide dd {
+  margin: 0;
+}
+
+/* A phone's touch screen has no keys. */
+@media (hover: none) {
+  .guide .keys {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .guide-page {
+    padding: 16px 18px max(20px, env(safe-area-inset-bottom));
+  }
+}
+
+/* For first visits, in the place the info panel opens. */
+.welcome {
+  position: fixed;
+  top: 68px;
+  left: 16px;
+  justify-content: space-between;
+  width: 308px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--text);
+  font: 400 15px/1.3 var(--font);
+}
+
+.welcome span {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgb(9 10 11 / 75%);
+}
+
+@media (max-width: 600px) {
+  .welcome {
+    top: auto;
+    right: 16px;
+    bottom: 78px;
+    width: auto;
+  }
+}
+
+/* The search results open over it. */
+@media (min-width: 601px) {
+  .search:has(.results) ~ .welcome {
+    visibility: hidden;
+  }
+}
+
+/* Where the caption takes three lines. */
+@media (max-width: 400px) {
+  .welcome {
+    bottom: 98px;
+  }
+}

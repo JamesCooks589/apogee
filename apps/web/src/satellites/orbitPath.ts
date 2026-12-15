@@ -1,4 +1,4 @@
-import { propagate, type SatRec } from "satellite.js";
+import { eciToGeodetic, propagate, type SatRec } from "satellite.js";
 import { EARTH_RADIUS_KM } from "./keyframe";
 
 const SEGMENTS = 360;
@@ -51,4 +51,27 @@ export function computeOrbitPath(satellite: SatRec, time: number): Float32Array<
     }
   }
   return new Float32Array(points);
+}
+
+/**
+ * The least and greatest height above the ground along a path from computeOrbitPath, in kilometres.
+ * Measured like the live height, from an Earth that's 21 km flatter at the poles. Quoted apogees
+ * assume it's round, so a satellite can appear to fly higher than its own highest point.
+ */
+export function heightRange(points: Float32Array): { lowest: number; highest: number } {
+  let lowest = Infinity;
+  let highest = -Infinity;
+  for (let i = 0; i < points.length; i += 3) {
+    const [x, y, z] = points.subarray(i, i + 3);
+    const position = {
+      x: x! * EARTH_RADIUS_KM,
+      y: -z! * EARTH_RADIUS_KM,
+      z: y! * EARTH_RADIUS_KM,
+    };
+    // Height doesn't depend on which way round Earth has turned.
+    const { height } = eciToGeodetic(position, 0);
+    lowest = Math.min(lowest, height);
+    highest = Math.max(highest, height);
+  }
+  return { lowest, highest };
 }

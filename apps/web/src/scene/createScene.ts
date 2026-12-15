@@ -9,7 +9,11 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { ScreenCircle } from "../loader/orbit";
-import { createSatellites, type SatelliteInfo } from "../satellites/createSatellites";
+import {
+  createSatellites,
+  type HeightRange,
+  type SatelliteInfo,
+} from "../satellites/createSatellites";
 import {
   behindEarth,
   companionsOf,
@@ -63,6 +67,8 @@ export interface SceneHandle {
   follow: (satellite: number, onMove: (spot: ScreenSpot | undefined) => void) => () => void;
   /** Where a satellite is and how fast it's going. Undefined if its orbit can't be worked out. */
   measure: (satellite: number) => Telemetry | undefined;
+  /** How low and high the satellite given to showOrbit goes, once that's known. */
+  heights: () => HeightRange | undefined;
   /** Other satellites in the same place right now, such as those docked to a space station. */
   companions: (satellite: number) => number[];
   /** Keep Earth centred between things this tall at the top and bottom of the page. */
@@ -346,6 +352,7 @@ export function createScene(
       const moment = satellites.moment();
       return moment && telemetryAt(moment, satellite, clock.now());
     },
+    heights: satellites.heights,
     companions: (satellite) => {
       const moment = satellites.moment();
       return moment ? companionsOf(moment, satellite) : [];

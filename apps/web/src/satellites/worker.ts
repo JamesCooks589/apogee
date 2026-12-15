@@ -1,7 +1,7 @@
 import type { SatRec } from "satellite.js";
 import { computeGroundTrack, trackSpan } from "./groundTrack";
 import { computeKeyframe, KEYFRAME_SECONDS } from "./keyframe";
-import { computeOrbitPath, orbitPeriod } from "./orbitPath";
+import { computeOrbitPath, heightRange, orbitPeriod } from "./orbitPath";
 import { classifyOrbit } from "./orbitTypes";
 import { loadSnapshot } from "./loadData";
 import { toSatrec } from "./snapshot";
@@ -30,6 +30,9 @@ export type WorkerMessage =
       time: number;
       period: number;
       points: Float32Array<ArrayBuffer>;
+      /** The least and greatest height on that orbit, in kilometres. */
+      lowest: number;
+      highest: number;
       /** How much of the ground track to show, in milliseconds, and its points. */
       span: number;
       track: Float32Array<ArrayBuffer>;
@@ -65,7 +68,8 @@ self.addEventListener("message", async ({ data: request }: MessageEvent<WorkerRe
     const points = computeOrbitPath(orbit, time);
     const track = computeGroundTrack(orbit, time);
     const [period, span] = [orbitPeriod(orbit), trackSpan(orbit)];
-    send({ type: "path", satellite, time, period, points, span, track }, [
+    const { lowest, highest } = heightRange(points);
+    send({ type: "path", satellite, time, period, points, lowest, highest, span, track }, [
       points.buffer,
       track.buffer,
     ]);

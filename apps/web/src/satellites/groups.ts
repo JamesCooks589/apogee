@@ -3,6 +3,7 @@ import type { CatalogEntry } from "./catalog";
 import type { SatelliteInfo } from "./createSatellites";
 import { EARTH_RADIUS_KM } from "./keyframe";
 import { orbitFacts } from "./orbitFacts";
+import { simplify } from "./search";
 
 export interface Group {
   /** Used in links, such as ?show=navigation. */
@@ -10,6 +11,8 @@ export interface Group {
   name: string;
   /** The purposes in about.ts that belong to it. */
   purposes: string[];
+  /** Other words people might search for, in lower case. */
+  words: string[];
 }
 
 /** What visitors can filter by. Every satellite is in exactly one. */
@@ -17,11 +20,13 @@ export const groups: Group[] = [
   {
     id: "internet",
     name: "Internet and phones",
+    words: ["internet", "broadband", "wifi", "phones", "mobile"],
     purposes: ["Internet", "Mobile phone signal", "Satellite phones"],
   },
   {
     id: "communications",
     name: "TV and communications",
+    words: ["tv", "television", "communications", "radio", "broadcasting"],
     purposes: [
       "Communications",
       "TV and communications",
@@ -33,11 +38,22 @@ export const groups: Group[] = [
       "Tracking",
     ],
   },
-  { id: "navigation", name: "Navigation", purposes: ["Navigation"] },
-  { id: "weather", name: "Weather", purposes: ["Weather", "Weather and climate"] },
+  {
+    id: "navigation",
+    name: "Navigation",
+    words: ["navigation", "gps", "satnav", "glonass", "galileo", "beidou", "positioning"],
+    purposes: ["Navigation"],
+  },
+  {
+    id: "weather",
+    name: "Weather",
+    words: ["weather", "forecast", "storms", "meteorology"],
+    purposes: ["Weather", "Weather and climate"],
+  },
   {
     id: "earth",
     name: "Watching Earth",
+    words: ["earth", "photos", "pictures", "cameras", "imaging", "climate", "observation"],
     purposes: [
       "Earth photos",
       "Earth science",
@@ -52,19 +68,22 @@ export const groups: Group[] = [
   {
     id: "science",
     name: "Space science",
+    words: ["science", "telescopes", "astronomy", "observatories"],
     purposes: ["Astronomy", "Space science", "Watching the Sun", "Biology", "Weightlessness"],
   },
   {
     id: "stations",
     name: "Space stations and visitors",
+    words: ["crew", "astronauts", "people", "cargo", "space stations"],
     purposes: ["Space station", "Human spaceflight", "Carrying crew", "Carrying cargo"],
   },
   {
     id: "military",
     name: "Military and secret",
+    words: ["military", "secret", "spy", "spies", "defence", "defense", "army"],
     purposes: ["Military communications", "Missile warning", "Purpose not published"],
   },
-  { id: "other", name: "Everything else", purposes: [] },
+  { id: "other", name: "Everything else", words: [], purposes: [] },
 ];
 
 const indexOf = (id: string) => groups.findIndex((group) => group.id === id);
@@ -83,6 +102,17 @@ export function groupOf(noradId: number, name: string, entry: CatalogEntry | und
   // A satellite with two jobs, such as "Communications and weather", goes by the first.
   const group = byPurpose.get(purpose) ?? byPurpose.get(purpose.split(" and ")[0]!) ?? OTHER;
   return entry?.operatorClass === "D" && !PUBLIC.has(group) ? MILITARY : group;
+}
+
+/** The group a search is asking for, such as "weather" or "tele", if there is one. */
+export function findGroup(text: string): number | undefined {
+  const query = simplify(text);
+  if (query.length < 2) return undefined;
+  const index = groups.findIndex(({ words }) =>
+    // Two letters only count as a whole word, so "tv" works but "te" isn't telescopes.
+    words.some((word) => (query.length > 2 ? word.startsWith(query) : word === query)),
+  );
+  return index === -1 ? undefined : index;
 }
 
 export interface Grouping {
