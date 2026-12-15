@@ -92,3 +92,7 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 - Stars: Yale Bright Star Catalogue, 5th edition
 
 This project isn't affiliated with or endorsed by NASA or STScI.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The data, maps and models listed in the credits belong to their sources and keep their own terms.

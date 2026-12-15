@@ -2,6 +2,7 @@
   "name": "apogee",
   "version": "0.0.1",
   "private": true,
+  "license": "MIT",
   "description": "A live 3D globe of every active satellite, out to the Webb telescope.",
   "author": "James Cooks",
   "type": "module",
