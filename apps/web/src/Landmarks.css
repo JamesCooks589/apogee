@@ -1,0 +1,72 @@
+.landmark {
+  position: fixed;
+  top: 0;
+  left: 0;
+  color: var(--text);
+  font: 500 14px/18px var(--font);
+  /* Keeps names readable where lines cross them. */
+  text-shadow:
+    0 0 3px var(--space),
+    0 0 3px var(--space),
+    0 0 5px var(--space);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.landmark-name {
+  position: absolute;
+  top: -9px;
+  left: 14px;
+  white-space: nowrap;
+}
+
+.distance {
+  display: block;
+  color: var(--text-quiet);
+  font-size: 13px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.spacecraft .spot {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+/* A cross, because there's nothing at L2 itself. */
+.empty .spot::before,
+.empty .spot::after {
+  position: absolute;
+  top: -0.5px;
+  left: -5px;
+  width: 10px;
+  height: 1px;
+  background: var(--text-quiet);
+  content: "";
+}
+
+.empty .spot::after {
+  transform: rotate(90deg);
+}
+
+.empty {
+  color: var(--text-quiet);
+}
+
+/* Underneath, where it's out of the way of the telescopes' names. */
+.empty .landmark-name {
+  top: 8px;
+  left: 0;
+  transform: translateX(-50%);
+}
+
+.flipped .landmark-name {
+  right: 14px;
+  left: auto;
+  text-align: right;
+}

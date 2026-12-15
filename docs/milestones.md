@@ -81,13 +81,14 @@ Runs locally from one saved data file, so there is no backend yet.
 
 ## 4. Out to Webb
 
-- [ ] Daily Horizons job for Webb (`-170`) and Roman (`-211`)
-- [ ] Add the Moon, its orbit and the L2 region to the scene
-- [ ] Zoom-out move: satellites fade into a glow as Earth shrinks and L2 fades in
-- [ ] Trigger it by scrolling out, a "Deep space" button or selecting a telescope
-- [ ] Edge-of-screen chips ("JWST · 1.5M km →") that fly you there
+- [x] Daily Horizons job for the Moon, Webb (`-170`), Roman (`-211`) and Euclid (`-680`)
+- [x] Add the Moon, its orbit and the L2 region to the scene
+- [x] Zoom-out move: satellites fade into a glow as Earth shrinks and L2 fades in
+- [x] Trigger it by scrolling out or with a "Deep space" button
+- [ ] Select, search for and share the telescopes at L2, with a panel for each. Spektr-RG is there too, but Horizons doesn't have it
+- [ ] The spacecraft at L1, on the Sun's side of Earth: SOHO, ACE, Wind, DSCOVR, Aditya-L1, IMAP, Carruthers and SWFO-L1
 - [ ] Detailed Webb model, compressed and loaded only when needed
-- [ ] Share link that opens on Webb
+- [ ] The Moon as a stop of its own, with a map and its orbiters: LRO, Danuri, Chandrayaan-2 and ARTEMIS P1 and P2. After milestone 5
 
 **Done when:** you can go from the ISS to Webb and back in one unbroken move, on the same page, without a frame-rate drop.
 

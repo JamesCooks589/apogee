@@ -18,6 +18,8 @@ const vertexShader = /* glsl */ `
 
   void main() {
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    // Behind everything, however far out the camera goes.
+    gl_Position.z = gl_Position.w * 0.999999;
     // Five magnitudes is a hundredfold difference in light. Screens need that squeezed.
     float light = pow(10.0, -0.4 * magnitude);
     brightness = clamp(0.95 * pow(light, 0.24), 0.2, 0.95);

@@ -15,16 +15,20 @@ registerHooks({
     ),
 });
 const { catalog, orbits } = await import("../apps/web/server/celestrak.ts");
+const { deepSpace } = await import("../apps/web/server/horizons.ts");
 
 const files = [
   ["satellites.json", orbits],
   ["catalog.json", catalog],
+  ["deep-space.json", deepSpace],
 ];
 
 for (const [name, source] of files) {
   const path = new URL(`../apps/web/public/data/${name}`, import.meta.url);
-  const { fetchedAt } = JSON.parse(await readFile(path, "utf8"));
-  const hours = (Date.now() - Date.parse(fetchedAt)) / 3_600_000;
+  const saved = await readFile(path, "utf8").catch(() => undefined);
+  const hours = saved
+    ? (Date.now() - Date.parse(JSON.parse(saved).fetchedAt)) / 3_600_000
+    : Infinity;
   if (hours * 3_600_000 < source.minAge) {
     console.log(`Skipped ${name}: it's only ${hours.toFixed(1)} hours old.`);
     continue;

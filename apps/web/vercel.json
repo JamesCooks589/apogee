@@ -9,22 +9,47 @@
     "refresh-catalog": {
       "schedule": "50 3 * * *",
       "function": "api/refresh-catalog"
+    },
+    "refresh-deep-space": {
+      "schedule": "35 4 * * *",
+      "function": "api/refresh-deep-space"
     }
   },
   "functions": {
     "api/refresh-orbits.ts": {
       "maxDuration": 60,
-      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     },
     "api/refresh-catalog.ts": {
       "maxDuration": 60,
-      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "api/refresh-deep-space.ts": {
+      "maxDuration": 60,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
     }
   },
   "headers": [
     {
       "source": "/(earth/.*|stars.bin)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
     }
   ]
 }

@@ -3,6 +3,7 @@ import { Loader, type Pace } from "./loader/Loader";
 import { Caption } from "./Caption";
 import { Guide } from "./Guide";
 import { InfoPanel } from "./InfoPanel";
+import { Landmarks } from "./Landmarks";
 import { groupInLink, linkTo, satelliteInLink, timeInLink } from "./link";
 import { Marker } from "./Marker";
 import { TimeControls } from "./TimeControls";
@@ -10,7 +11,8 @@ import { ViewControls } from "./ViewControls";
 import { Search } from "./Search";
 import { readCatalog, type CatalogEntry } from "./satellites/catalog";
 import { countOrbits, groups, groupSatellites, reachOf } from "./satellites/groups";
-import { loadCatalog } from "./satellites/loadData";
+import type { Landmark } from "./deepspace/createDeepSpace";
+import { loadCatalog, loadDeepSpace } from "./satellites/loadData";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock, isWithinReach } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
@@ -55,6 +57,9 @@ export function App() {
   // "failed" still counts as finished: the page works with a plain globe or without satellites.
   const [earth, setEarth] = useState<"ready" | "failed">();
   const [satellites, setSatellites] = useState<SatelliteInfo | "failed">();
+  const [landmarks, setLandmarks] = useState<Landmark[]>();
+  /** Zoomed out to L2, where satellites are only a glow. */
+  const [deep, setDeep] = useState(false);
   const [colored, setColored] = useState(false);
   const [hovered, setHovered] = useState<number>();
   const [selected, setSelected] = useState<number>();
@@ -111,8 +116,14 @@ export function App() {
             setSelected(satellite);
             if (satellite !== undefined) setIsNew(false);
           },
+          onDepth: setDeep,
         });
         setScene(handle);
+        // Not worth waiting for or reporting: without it, zooming out stops at the satellites.
+        loadDeepSpace(import.meta.env.BASE_URL).then(
+          (file) => !cancelled && setLandmarks(handle?.addDeepSpace(file)),
+          (error: unknown) => console.error(error),
+        );
         handle.earthReady.then(
           () => !cancelled && setEarth("ready"),
           (error: unknown) => {
@@ -242,6 +253,7 @@ export function App() {
             name={info.details(hovered).name}
           />
         )}
+        {scene && landmarks && !loading && <Landmarks scene={scene} landmarks={landmarks} />}
         <p className="visually-hidden" role="status">
           {selectedName && `${selectedName} selected`}
         </p>
@@ -269,7 +281,7 @@ export function App() {
             }}
             onOpen={() => setSearched(true)}
           />
-          {isNew && station !== undefined && (
+          {isNew && !deep && station !== undefined && (
             <p className="welcome">
               <span>New here?</span>
               <button type="button" onClick={() => goTo(station)}>
@@ -310,7 +322,27 @@ export function App() {
               if (selected !== undefined) scene?.flyTo(selected);
             }}
           />
-          <Caption satellites={info} shown={filter?.count} selected={selected !== undefined} />
+          {scene && landmarks && (
+            <button
+              type="button"
+              className={selected === undefined ? "deep-space" : "deep-space with-panel"}
+              onClick={() => {
+                if (deep) scene.fitOrbits(1);
+                else {
+                  setSelected(undefined);
+                  scene.flyToL2();
+                }
+              }}
+            >
+              {deep ? "Back to Earth" : "Deep space"}
+            </button>
+          )}
+          <Caption
+            satellites={info}
+            shown={filter?.count}
+            selected={selected !== undefined}
+            deep={deep}
+          />
         </>
       )}
       {!loading && tooFar && missing === undefined && (

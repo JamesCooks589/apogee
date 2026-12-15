@@ -1,3 +1,4 @@
+import type { DeepSpaceFile } from "../deepspace/positions";
 import type { CatalogFile } from "./catalog";
 import type { Snapshot } from "./snapshot";
 
@@ -8,14 +9,16 @@ interface DataFile {
   fetchedAt: string;
   /** What each column of a row is. */
   fields?: string[];
-  satellites: unknown[];
+  satellites?: unknown[];
+  bodies?: unknown[];
 }
 
 async function fetchFile<File extends DataFile>(url: string): Promise<File> {
   const response = await fetch(url, { signal: AbortSignal.timeout(PATIENCE) });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   const file = (await response.json()) as Partial<File>;
-  if (!file.fetchedAt || !file.satellites?.length) throw new Error(`${url} has no satellites`);
+  const contents = file.satellites ?? file.bodies;
+  if (!file.fetchedAt || !contents?.length) throw new Error(`${url} has nothing in it`);
   return file as File;
 }
 
@@ -47,4 +50,9 @@ export function loadSnapshot(base: string): Promise<Snapshot> {
 /** Launch details, and what each satellite is for. */
 export function loadCatalog(base: string): Promise<CatalogFile> {
   return fetchLatest(`${base}api/catalog`, `${base}data/catalog.json`, "CATEGORY");
+}
+
+/** Where the Moon and the telescopes at L2 are, day by day. */
+export function loadDeepSpace(base: string): Promise<DeepSpaceFile> {
+  return fetchLatest(`${base}api/deep-space`, `${base}data/deep-space.json`);
 }

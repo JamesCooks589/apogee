@@ -18,12 +18,22 @@ interface CaptionProps {
   shown: number | undefined;
   /** Whether a satellite is selected, so its lines need explaining. */
   selected: boolean;
+  /** Zoomed out to L2. */
+  deep: boolean;
 }
 
-export function Caption({ satellites, shown, selected }: CaptionProps) {
+export function Caption({ satellites, shown, selected, deep }: CaptionProps) {
   const fetchedAt = Date.parse(satellites.fetchedAt);
   const [openedAt] = useState(Date.now);
   const age = openedAt - fetchedAt;
+  if (deep) {
+    return (
+      <p className="caption">
+        <span>L2 is always out beyond Earth’s night side</span>
+        <span>Positions from NASA’s JPL</span>
+      </p>
+    );
+  }
   return (
     <p className="caption">
       <span>

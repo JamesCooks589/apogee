@@ -116,6 +116,45 @@ button:focus-visible {
   }
 }
 
+/* Above the time controls. */
+.deep-space {
+  position: fixed;
+  right: 16px;
+  bottom: 68px;
+}
+
+@media (max-width: 1080px) {
+  .deep-space {
+    bottom: 128px;
+  }
+}
+
+/* On phones it goes above the first-visit button, and the info panel takes its place. */
+@media (max-width: 600px) {
+  .deep-space {
+    bottom: 78px;
+  }
+
+  .welcome ~ .deep-space {
+    bottom: 130px;
+  }
+
+  .with-panel {
+    display: none;
+  }
+}
+
+/* Where the caption takes three lines. */
+@media (max-width: 400px) {
+  .deep-space {
+    bottom: 98px;
+  }
+
+  .welcome ~ .deep-space {
+    bottom: 150px;
+  }
+}
+
 .stale {
   color: var(--text);
 }
