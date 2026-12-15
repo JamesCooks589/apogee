@@ -82,7 +82,7 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 ## Credits
 
 - Orbits and launch details: [CelesTrak](https://celestrak.org)
-- Purposes, operators, makers and weights: Jonathan McDowell's [General Catalog of Artificial Space Objects](https://planet4589.org/space/gcat) (GCAT), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Some names are shortened, and the descriptions are our own
+- Purposes, operators, makers, weights and Starlink designs: Jonathan McDowell's [General Catalog of Artificial Space Objects](https://planet4589.org/space/gcat) (GCAT), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Some names are shortened, and the descriptions are our own
 - The Moon and the spacecraft beyond it: NASA's [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/)
 - Maps of Earth: NASA's Blue Marble and Black Marble, from NASA EOSDIS [GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api)
 - What Webb is looking at: the [weekly schedules](https://www.stsci.edu/jwst/science-execution/observing-schedules) and public proposals from the Space Telescope Science Institute (STScI)

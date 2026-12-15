@@ -61,13 +61,31 @@ describe("packing the catalogue", () => {
     "S100882\t-\tSPX\t13055.46\t-\tSS/COM?",
     "A09999\tGSFC\tLMSC\t1\tC\tAST",
   ].join("\n");
+  const payloads = [
+    [
+      "#JCAT\tName\tLDate\tTDate\tProgram\tClass\tCategory",
+      "S20580\tHST\t1990 Apr 24\t*\tHST\tC\tAST",
+      "S25560\tSWAS\t1998 Dec  6\t2005 Aug?\tSMEX\tC\tAST*",
+      "S25398\tWESTPAC\t1998 Jul 10\t1998 Jul 10\t-\tC\tGEOD",
+    ].join("\n"),
+    [
+      "#JCAT\tName\tLDate\tTDate\tProgram\tClass\tCategory",
+      "S100001\tStarlink 1\t2026 Oct  1\t*\tStarlink 1.0V2\tB\tCOM",
+      "S100002\tStarlink 2\t2026 Oct  1\t*\tStarlink 2MO S4\tB\tCOM",
+      "S100003\tStarlink 3\t2026 Oct  1\t*\tStarlink 2M D1\tB\tCOM",
+      "S100004\tStarlink 4\t2026 Oct  1\t*\tStarlink 3 S1\tB\tCOM",
+    ].join("\n"),
+  ];
+  const gcat = { active, payloads, orgs };
+  const row = (id: string) => `NEW,2026-001A,${id},PAY,+,,,,,,,,,,,EA,ORB`;
+  const pack = (csv: string) => JSON.parse(packCatalog(csv, gcat, now, 1)).satellites;
 
   it("keeps launch, owner, status and what it's docked to", () => {
     const csv = `${header}
 HST,1990-037B,20580,PAY,+,US,1990-04-24,AFETR,,93.96,28.47,469,467,28.0799,,EA,ORB
 CREW DRAGON 13,2026-226A,100882,PAY,+,US,2026-10-01,AFETR,,92.91,51.63,422,412,,,25544,DOC
 `;
-    expect(JSON.parse(packCatalog(csv, active, orgs, now, 1)).satellites).toEqual([
+    expect(pack(csv)).toEqual([
       [
         20580,
         "1990-04-24",
@@ -80,6 +98,8 @@ CREW DRAGON 13,2026-226A,100882,PAY,+,US,2026-10-01,AFETR,,92.91,51.63,422,412,,
         10843,
         "AST",
         "C",
+        "",
+        0,
       ],
       [
         100882,
@@ -93,15 +113,31 @@ CREW DRAGON 13,2026-226A,100882,PAY,+,US,2026-10-01,AFETR,,92.91,51.63,422,412,,
         13055.5,
         "SS/COM",
         "",
+        "",
+        0,
       ],
     ]);
   });
 
   it("accepts gaps but not a missing number", () => {
-    const row = (id: string) => `NEW,2026-001A,${id},PAY,+,,,,,,,,,,,EA,ORB`;
-    expect(
-      JSON.parse(packCatalog(`${header}\n${row("5")}`, active, orgs, now, 1)).satellites,
-    ).toEqual([[5, "", "", "", "+", "EA", "", "", 0, "", ""]]);
-    expect(() => packCatalog(`${header}\n${row("")}`, active, orgs, now, 1)).toThrow("Can't read");
+    expect(pack(`${header}\n${row("5")}`)).toEqual([
+      [5, "", "", "", "+", "EA", "", "", 0, "", "", "", 0],
+    ]);
+    expect(() => pack(`${header}\n${row("")}`)).toThrow("Can't read");
+  });
+
+  it("knows what a satellite was for, and when it may have stopped, once it leaves the active list", () => {
+    expect(pack(`${header}\n${row("25560")}`)[0].slice(9)).toEqual(["AST", "C", "", 2005]);
+    expect(pack(`${header}\n${row("25398")}`)[0].slice(9)).toEqual(["GEOD", "C", "", 0]);
+  });
+
+  it("tells the designs of Starlink apart", () => {
+    const csv = [header, ...[1, 2, 3, 4].map((n) => row(`10000${n}`))].join("\n");
+    expect(pack(csv).map((satellite: unknown[]) => satellite[11])).toEqual([
+      "1.0",
+      "2MO",
+      "2M D",
+      "3",
+    ]);
   });
 });

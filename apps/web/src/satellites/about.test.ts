@@ -21,6 +21,12 @@ it.each([
   ["GOES 18", "Weather"],
   ["LAGEOS 1", "Measuring Earth"],
   ["CREW DRAGON 13", "Carrying crew"],
+  // These have left GCAT's list of working satellites.
+  ["SWAS", "Astronomy"],
+  ["GAOFEN-9 01", "Earth photos"],
+  // These were never satellites of their own.
+  ["FREGAT R/B", "Used rocket"],
+  ["SZ-21 MODULE", "Human spaceflight"],
 ])("knows what %s is for", (name, purpose) => {
   expect(about(name)?.purpose).toBe(purpose);
 });
@@ -51,7 +57,7 @@ it("admits when nobody has said", () => {
 
 it("covers nearly every satellite", () => {
   const known = satellites.filter((row) => describeSatellite(row[0], row[1], catalog.get(row[0])));
-  expect(known.length / satellites.length).toBeGreaterThan(0.98);
+  expect(known.length / satellites.length).toBeGreaterThan(0.998);
 });
 
 it("knows the biggest families before the catalogue loads", () => {
