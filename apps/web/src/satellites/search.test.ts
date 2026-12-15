@@ -40,6 +40,16 @@ it("shows a few and counts the rest", () => {
 
 it("finds nothing for nonsense, spaces or symbols", () => {
   for (const text of ["zzzzzz", "   ", "()*"]) {
-    expect(search(text)).toEqual({ satellites: [], total: 0 });
+    expect(search(text)).toEqual({ satellites: [], total: 0, sure: false });
   }
+});
+
+it("finds satellites by owner, ahead of names that only contain the letters", () => {
+  const owners = satellites.map((row) => (row[0] === 20580 ? "nasa goddard united states" : ""));
+  expect(satellites[search("nasa", owners).satellites[0]!]![1]).toBe("HST");
+  // VINASAT is all there is without them.
+  expect(first("nasa")).toMatch(/NASA/);
+  expect(first("nasa")).not.toBe("HST");
+  expect(search("chandra", owners).sure).toBe(true);
+  expect(search("nasa", owners).sure).toBe(false);
 });

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { readCatalog, type CatalogFile } from "./catalog";
 import type { SatelliteInfo } from "./createSatellites";
-import { countOrbits, groupOf, groups, groupSatellites, reachOf } from "./groups";
+import { countOrbits, findGroup, groupOf, groups, groupSatellites, reachOf } from "./groups";
 import type { Snapshot } from "./snapshot";
 
 const read = (file: string) =>
@@ -56,4 +56,18 @@ it("knows how far out a group goes", () => {
   const navigation = reachOf(info, grouping.members(indexOf("navigation")));
   expect(navigation).toBeGreaterThan(4);
   expect(navigation).toBeLessThan(7);
+});
+
+it.each([
+  ["Internet", "internet"],
+  ["tv", "communications"],
+  ["telescope", "science"],
+  ["space station", "stations"],
+  ["spy", "military"],
+])("finds the group for %s", (text, id) => {
+  expect(findGroup(text)).toBe(indexOf(id));
+});
+
+it.each(["", "t", "te", "hubble", "starlink"])("finds no group for '%s'", (text) => {
+  expect(findGroup(text)).toBeUndefined();
 });

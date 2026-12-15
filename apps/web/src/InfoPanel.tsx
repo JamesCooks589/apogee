@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { describe, nicknameOf } from "./satellites/about";
 import type { CatalogEntry } from "./satellites/catalog";
-import type { SatelliteInfo } from "./satellites/createSatellites";
+import type { HeightRange, SatelliteInfo } from "./satellites/createSatellites";
 import { orbitFacts } from "./satellites/orbitFacts";
 import { orbitTypes } from "./satellites/orbitTypes";
 import type { Telemetry } from "./satellites/telemetry";
@@ -27,6 +27,10 @@ interface InfoPanelProps {
 
 const UPDATE_EVERY = 250;
 
+/** More than this many satellites in the same place, and only the first few show at first. */
+const MANY = 4;
+const FEW = 3;
+
 /** On phones, the search box and time controls at the top take up this much, in pixels. */
 const CONTROLS_HEIGHT = 112;
 
@@ -51,13 +55,22 @@ function duration(minutes: number): string {
 const degrees = (value: number, positive: string, negative: string) =>
   `${Math.abs(value).toFixed(1)}° ${value < 0 ? negative : positive}`;
 
-function useTelemetry(scene: SceneHandle, satellite: number): Telemetry | undefined {
-  const [telemetry, setTelemetry] = useState(() => scene.measure(satellite));
+interface Readings {
+  now: Telemetry | undefined;
+  heights: HeightRange | undefined;
+}
+
+function useReadings(scene: SceneHandle, satellite: number): Readings {
+  const [readings, setReadings] = useState<Readings>(() => ({
+    now: scene.measure(satellite),
+    heights: undefined,
+  }));
   useEffect(() => {
-    const timer = setInterval(() => setTelemetry(scene.measure(satellite)), UPDATE_EVERY);
+    const read = () => setReadings({ now: scene.measure(satellite), heights: scene.heights() });
+    const timer = setInterval(read, UPDATE_EVERY);
     return () => clearInterval(timer);
   }, [scene, satellite]);
-  return telemetry;
+  return readings;
 }
 
 /** Everything known about the selected satellite. Give it a key so it starts fresh for each one. */
@@ -73,11 +86,12 @@ export function InfoPanel({
   onClose,
 }: InfoPanelProps) {
   const ref = useRef<HTMLElement>(null);
-  const now = useTelemetry(scene, selected);
+  const { now, heights } = useReadings(scene, selected);
   const [companions] = useState(() => scene.companions(selected));
+  const [showAll, setShowAll] = useState(companions.length <= MANY);
   const { name, noradId, meanMotion, eccentricity, inclination, orbit } =
     satellites.details(selected);
-  const { perigee, apogee, period } = orbitFacts(meanMotion, eccentricity);
+  const { period } = orbitFacts(meanMotion, eccentricity);
   const entry = catalog === "failed" ? undefined : catalog?.get(noradId);
   const nickname = nicknameOf(noradId);
   const about = describe(noradId, name, entry);
@@ -148,13 +162,20 @@ export function InfoPanel({
             {companions.length === 1 ? "1 other" : `${companions.length} others`} in the same place
           </h3>
           <ul>
-            {companions.map((companion) => (
+            {companions.slice(0, showAll ? undefined : FEW).map((companion) => (
               <li key={companion}>
                 <button type="button" onClick={() => onSwitch(companion)}>
                   {satellites.details(companion).name}
                 </button>
               </li>
             ))}
+            {!showAll && (
+              <li>
+                <button type="button" onClick={() => setShowAll(true)}>
+                  Show all {companions.length}
+                </button>
+              </li>
+            )}
           </ul>
         </section>
       )}
@@ -166,10 +187,10 @@ export function InfoPanel({
             ? `${degrees(now.latitude, "N", "S")}, ${degrees(now.longitude, "E", "W")}`
             : "Unknown"}
         </dd>
-        <dt>Apogee</dt>
-        <dd>{kilometres(apogee)}</dd>
-        <dt>Perigee</dt>
-        <dd>{kilometres(perigee)}</dd>
+        <dt>Highest</dt>
+        <dd>{heights ? kilometres(Math.max(heights.highest, now?.height ?? 0)) : "–"}</dd>
+        <dt>Lowest</dt>
+        <dd>{heights ? kilometres(heights.lowest) : "–"}</dd>
         <dt>One orbit</dt>
         <dd>{duration(period)}</dd>
         <dt>Tilt</dt>
@@ -224,6 +245,7 @@ export function InfoPanel({
               : "Launch details aren’t in the catalogue yet."}
         </p>
       )}
+      <p className="band-note">The pale band is the ground it passes over next.</p>
       <p className="sources">
         Details from <a href="https://celestrak.org">CelesTrak</a> and Jonathan McDowell’s{" "}
         <a href="https://planet4589.org/space/gcat">GCAT</a> (CC BY 4.0)

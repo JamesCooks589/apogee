@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
+import { eciToGeodetic, propagate } from "satellite.js";
 import { describe, expect, it } from "vitest";
 import { computeKeyframe, EARTH_RADIUS_KM } from "./keyframe";
-import { computeOrbitPath, orbitPeriod } from "./orbitPath";
+import { computeOrbitPath, heightRange, orbitPeriod } from "./orbitPath";
 import { classifyOrbit } from "./orbitTypes";
 import { toSatrec, type Snapshot } from "./snapshot";
 
@@ -38,6 +39,17 @@ describe("orbit path", () => {
     expect(path.length).toBe(361 * 3);
     for (let axis = 0; axis < 3; axis++) {
       expect(path[axis]).toBeCloseTo(path[360 * 3 + axis]!, 5);
+    }
+  });
+
+  it.each(samples.map((row) => [row[1], row] as const))("bounds the height of %s", (_, row) => {
+    const satellite = toSatrec(row);
+    const { lowest, highest } = heightRange(computeOrbitPath(satellite, time));
+    for (let part = -0.5; part <= 0.5; part += 0.01) {
+      const date = new Date(time + part * orbitPeriod(satellite));
+      const { height } = eciToGeodetic(propagate(satellite, date)!.position, 0);
+      expect(height).toBeGreaterThan(lowest - 3);
+      expect(height).toBeLessThan(highest + 3);
     }
   });
 

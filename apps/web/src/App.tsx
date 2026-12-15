@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
 import { Caption } from "./Caption";
+import { Guide } from "./Guide";
 import { InfoPanel } from "./InfoPanel";
 import { groupInLink, linkTo, satelliteInLink, timeInLink } from "./link";
 import { Marker } from "./Marker";
@@ -17,6 +18,8 @@ import type { SceneHandle } from "./scene/createScene";
 const FIRST_VISIT: Pace = { trip: 3000, rest: 700, flight: 1900 };
 const RETURN_VISIT: Pace = { trip: 800, rest: 200, flight: 1100 };
 const FONT_PATIENCE = 1500;
+/** The International Space Station's catalogue number. */
+const ISS = 25544;
 /** A group this small could all be behind Earth. */
 const TINY_GROUP = 50;
 const VISITED_KEY = "apogee:visited";
@@ -65,6 +68,9 @@ export function App() {
     const linked = groups.findIndex(({ id }) => id === groupInLink(window.location.href));
     return linked === -1 ? undefined : linked;
   });
+  /** On a first visit, until something has been selected. */
+  const [isNew, setIsNew] = useState(() => !hasVisited());
+  const [searched, setSearched] = useState(false);
   const fittedGroup = useRef<number>(undefined);
   // The satellite this page was opened on, and the same number if it turns out not to exist.
   const [linkedId] = useState(() => satelliteInLink(window.location.href));
@@ -101,7 +107,10 @@ export function App() {
         if (cancelled || !canvasRef.current) return;
         handle = createScene(canvasRef.current, clock, {
           onHover: setHovered,
-          onPress: setSelected,
+          onPress: (satellite) => {
+            setSelected(satellite);
+            if (satellite !== undefined) setIsNew(false);
+          },
         });
         setScene(handle);
         handle.earthReady.then(
@@ -160,7 +169,8 @@ export function App() {
 
   // The catalogue only loads once someone asks for something in it. A failed load is tried again next time.
   useEffect(() => {
-    if ((selected === undefined && !wantsGroups) || catalogRequested.current) return;
+    const needed = selected !== undefined || wantsGroups || searched;
+    if (!needed || catalogRequested.current) return;
     catalogRequested.current = true;
     setCatalog(undefined);
     loadCatalog(import.meta.env.BASE_URL).then(
@@ -171,7 +181,7 @@ export function App() {
         setCatalog("failed");
       },
     );
-  }, [selected, wantsGroups, filterOpened]);
+  }, [selected, wantsGroups, filterOpened, searched]);
 
   // Keeps the address pointing at what's shown, so it can be copied or bookmarked.
   useEffect(() => {
@@ -185,6 +195,7 @@ export function App() {
 
   const goTo = (satellite: number) => {
     setSelected(satellite);
+    setIsNew(false);
     scene?.flyTo(satellite);
   };
 
@@ -197,6 +208,7 @@ export function App() {
   };
 
   const steps = [fontReady, scene !== undefined, earth !== undefined, satellites !== undefined];
+  const station = info?.find(ISS);
   const selectedName = selected === undefined ? undefined : info?.details(selected).name;
   const loaded = steps.filter(Boolean).length / steps.length;
 
@@ -246,6 +258,25 @@ export function App() {
       )}
       {!loading && info && (
         <>
+          <Search
+            satellites={info}
+            catalog={catalog === "failed" ? undefined : catalog}
+            onChoose={goTo}
+            onGroup={(next) => {
+              // Otherwise the view would stay on the satellite.
+              setSelected(undefined);
+              setGroup(next);
+            }}
+            onOpen={() => setSearched(true)}
+          />
+          {isNew && station !== undefined && (
+            <p className="welcome">
+              <span>New here?</span>
+              <button type="button" onClick={() => goTo(station)}>
+                See the space station
+              </button>
+            </p>
+          )}
           {scene && selected !== undefined && (
             <InfoPanel
               key={selected}
@@ -269,7 +300,9 @@ export function App() {
             orbitCounts={filter?.orbitCounts ?? info.orbitCounts}
             colored={colored}
             onColor={() => setColored(!colored)}
-          />
+          >
+            <Guide satellites={info} onChoose={goTo} />
+          </ViewControls>
           <TimeControls
             clock={clock}
             onJump={() => {
@@ -277,7 +310,6 @@ export function App() {
               if (selected !== undefined) scene?.flyTo(selected);
             }}
           />
-          <Search satellites={info} onChoose={goTo} />
           <Caption satellites={info} shown={filter?.count} selected={selected !== undefined} />
         </>
       )}

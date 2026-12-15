@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { groups } from "./satellites/groups";
 import { orbitTypes } from "./satellites/orbitTypes";
 import "./ViewControls.css";
@@ -17,6 +17,8 @@ interface ViewControlsProps {
   orbitCounts: number[];
   colored: boolean;
   onColor: () => void;
+  /** More buttons for the end of the row. */
+  children?: ReactNode;
 }
 
 /** Buttons for which satellites are shown, and how they're coloured. */
@@ -29,6 +31,7 @@ export function ViewControls({
   orbitCounts,
   colored,
   onColor,
+  children,
 }: ViewControlsProps) {
   const [open, setOpen] = useState(false);
   const groupName = group === undefined ? undefined : groups[group]?.name;
@@ -66,6 +69,7 @@ export function ViewControls({
         <button type="button" aria-pressed={colored} aria-label="Colour by orbit" onClick={onColor}>
           Colour<span className="wide-only"> by orbit</span>
         </button>
+        {children}
       </div>
       {open && (
         <fieldset className="filters">
