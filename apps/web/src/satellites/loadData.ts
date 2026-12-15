@@ -10,7 +10,7 @@ interface DataFile {
   /** What each column of a row is. */
   fields?: string[];
   satellites?: unknown[];
-  bodies?: unknown[];
+  bodies?: { start?: string }[];
 }
 
 async function fetchFile<File extends DataFile>(url: string): Promise<File> {
@@ -29,11 +29,11 @@ async function fetchFile<File extends DataFile>(url: string): Promise<File> {
 async function fetchLatest<File extends DataFile>(
   live: string,
   builtIn: string,
-  column?: string,
+  isCurrent: (file: DataFile) => boolean = () => true,
 ): Promise<File> {
   try {
     const file = await fetchFile<File>(live);
-    if (column && !file.fields?.includes(column)) throw new Error(`${live} has no ${column}`);
+    if (!isCurrent(file)) throw new Error(`${live} is in an older format`);
     return file;
   } catch (error) {
     // Expected with `pnpm dev`, which has no server side.
@@ -49,10 +49,18 @@ export function loadSnapshot(base: string): Promise<Snapshot> {
 
 /** Launch details, and what each satellite is for. */
 export function loadCatalog(base: string): Promise<CatalogFile> {
-  return fetchLatest(`${base}api/catalog`, `${base}data/catalog.json`, "CATEGORY");
+  return fetchLatest(
+    `${base}api/catalog`,
+    `${base}data/catalog.json`,
+    (file) => file.fields?.includes("CATEGORY") ?? false,
+  );
 }
 
 /** Where the Moon and the telescopes at L2 are, day by day. */
 export function loadDeepSpace(base: string): Promise<DeepSpaceFile> {
-  return fetchLatest(`${base}api/deep-space`, `${base}data/deep-space.json`);
+  return fetchLatest(
+    `${base}api/deep-space`,
+    `${base}data/deep-space.json`,
+    (file) => file.bodies?.[0]?.start !== undefined,
+  );
 }

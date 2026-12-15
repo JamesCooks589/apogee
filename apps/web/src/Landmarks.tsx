@@ -1,84 +1,146 @@
 import { useEffect, useRef } from "react";
 import type { Landmark } from "./deepspace/createDeepSpace";
+import { placeNames, type Box, type Label, type Side } from "./deepspace/labels";
+import { MOON } from "./deepspace/positions";
 import type { SceneHandle } from "./scene/createScene";
 import "./Landmarks.css";
 
-interface Spot {
-  x: number;
-  y: number;
+interface LandmarksProps {
+  scene: SceneHandle;
+  landmarks: Landmark[];
+  /** The spacecraft that's selected. */
+  selected: number | undefined;
+  onChoose: (craft: number) => void;
 }
 
-/** Room a name needs beside its dot, as well as its own width, in CSS pixels. */
-const GAP = 22;
+interface Item {
+  landmark: Landmark;
+  element: HTMLElement;
+  name: HTMLElement;
+  /** The size of its name, once measured. */
+  width: number;
+  height: number;
+  side: Side | undefined;
+}
 
-/** Names for what's out past the satellites: the Moon, L2 and its telescopes. */
-export function Landmarks({ scene, landmarks }: { scene: SceneHandle; landmarks: Landmark[] }) {
+/** Everything drawn over the scene that names should keep out of, and how often to look for it. */
+const COVERS = ".search, .view-buttons, .filters, .orbit-key, .time, .deep-space, .caption, .info";
+const LOOK_EVERY = 250;
+
+/** Whether a dot would be under, or touching, something drawn over the scene. */
+const isCovered = (x: number, y: number, covers: Box[]) =>
+  covers.some(
+    ({ left, top, right, bottom }) =>
+      x > left - 14 && x < right + 14 && y > top - 14 && y < bottom + 14,
+  );
+
+/** The one nearest a point on the page. Dots can be so close that the wrong one is on top. */
+function nearest(items: HTMLElement[], x: number, y: number): HTMLElement | undefined {
+  const distance = (item: HTMLElement) => {
+    const { left, top } = item.getBoundingClientRect();
+    return Math.hypot(left - x, top - y);
+  };
+  return items.toSorted((a, b) => distance(a) - distance(b))[0];
+}
+
+/** A place rather than a thing. */
+const isEmpty = (id: Landmark["id"]) => id !== "earth" && id !== MOON;
+
+/** Names for what's out past the satellites: the Moon, L1, L2 and the spacecraft there. */
+export function Landmarks({ scene, landmarks, selected, onChoose }: LandmarksProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const spots = new Map<Landmark, Spot>();
-    const stops = landmarks.map((landmark, index) => {
-      const label = ref.current!.children[index] as HTMLElement;
-      const name = label.lastElementChild as HTMLElement;
-      const distance = name.querySelector(".distance");
-      let width = 0;
+    const items = landmarks.map((landmark, index): Item => {
+      const element = ref.current!.children[index] as HTMLElement;
+      const name = element.querySelector<HTMLElement>(".landmark-name")!;
+      return { landmark, element, name, width: 0, height: 0, side: undefined };
+    });
+    // The selected one gets the best place for its name, then the other spacecraft.
+    const rank = ({ id, craft }: Landmark) => (id === selected ? 0 : craft ? 1 : 2);
+    items.sort((a, b) => rank(a.landmark) - rank(b.landmark));
 
-      /** Whether something else is where the name would go, to one side of its dot. */
-      const isBlocked = ({ x, y }: Spot, side: 1 | -1) => {
-        const end = x + side * (width + GAP);
-        if (end < 0 || end > window.innerWidth) return true;
-        return [...spots].some(([other, spot]) => {
-          const across = (spot.x - x) * side;
-          const down = spot.y - y;
-          return other !== landmark && across > 0 && across < width + GAP && Math.abs(down) < 28;
-        });
-      };
+    let covered: Box[] = [];
+    let lookedAt = -Infinity;
 
-      // Moved directly rather than through React, because this runs on every frame.
-      return scene.followLandmark(landmark.id, (spot) => {
-        label.hidden = spot === undefined;
-        if (!spot) {
-          spots.delete(landmark);
-          return;
+    // Moved directly rather than through React, because this runs on every frame.
+    return scene.followLandmarks((locate) => {
+      const now = performance.now();
+      if (now - lookedAt > LOOK_EVERY) {
+        lookedAt = now;
+        covered = Array.from(document.querySelectorAll(COVERS), (cover) =>
+          cover.getBoundingClientRect(),
+        );
+      }
+      const shown: Item[] = [];
+      const labels: Label[] = [];
+      for (const item of items) {
+        const { element, name } = item;
+        const spot = locate(item.landmark.id);
+        const isShown = spot !== undefined && !isCovered(spot.x, spot.y, covered);
+        element.hidden = !isShown;
+        if (!isShown) continue;
+        element.style.transform = `translate(${spot.x}px, ${spot.y}px)`;
+        element.style.opacity = String(spot.strength);
+        // Measuring makes the browser work out its layout, so only do it once.
+        if (!item.width) {
+          item.width = name.offsetWidth;
+          item.height = name.offsetHeight;
         }
-        spots.set(landmark, spot);
-        label.style.transform = `translate(${spot.x}px, ${spot.y}px)`;
-        label.style.opacity = String(spot.strength);
-        const text = distanceText(spot.distance);
-        if (distance && distance.textContent !== text) {
-          distance.textContent = text;
-          width = 0;
-        }
-        // Measuring makes the browser work out its layout, so only when the text has changed.
-        width ||= name.offsetWidth;
-        if (landmark.empty) return;
-        label.classList.toggle("flipped", isBlocked(spot, 1) && !isBlocked(spot, -1));
+        const { width, height, side } = item;
+        shown.push(item);
+        labels.push({ x: spot.x, y: spot.y, width, height, side });
+      }
+      const sides = placeNames(labels, window.innerWidth, window.innerHeight, covered);
+      shown.forEach((item, index) => {
+        item.side = sides[index];
+        const side = item.side ?? "none";
+        if (item.element.dataset.side !== side) item.element.dataset.side = side;
       });
     });
-    return () => stops.forEach((stop) => stop());
-  }, [scene, landmarks]);
+  }, [scene, landmarks, selected]);
+
+  const press = (event: React.MouseEvent, id: number) => {
+    const onDot = (event.target as Element).closest(".craft-dot") !== null;
+    const items = Array.from(ref.current!.querySelectorAll<HTMLElement>(".craft:not([hidden])"));
+    const item = onDot ? nearest(items, event.clientX, event.clientY) : undefined;
+    onChoose(item ? Number(item.dataset.craft) : id);
+  };
 
   return (
-    <div ref={ref} aria-hidden="true">
-      {landmarks.map(({ id, name, empty }) => (
-        <div
-          key={id}
-          className={`landmark${typeof id === "number" && id < 0 ? " spacecraft" : ""}${empty ? " empty" : ""}`}
-          hidden
-        >
-          <span className="spot" />
-          <span className="landmark-name">
-            {name}
-            {id !== "earth" && !empty && <span className="distance" />}
-          </span>
-        </div>
-      ))}
+    <div ref={ref}>
+      {landmarks.map(({ id, name, craft }) =>
+        craft ? (
+          <button
+            key={id}
+            type="button"
+            className="landmark craft"
+            aria-pressed={id === selected}
+            hidden
+            data-craft={id}
+            onClick={(event) => press(event, id as number)}
+            // Otherwise scrolling with the mouse over a name wouldn't zoom.
+            onWheel={({ nativeEvent }) =>
+              document
+                .querySelector("canvas")
+                ?.dispatchEvent(new WheelEvent(nativeEvent.type, nativeEvent))
+            }
+          >
+            <span className="craft-dot" />
+            <span className="landmark-name">{name}</span>
+          </button>
+        ) : (
+          <div
+            key={id}
+            className={isEmpty(id) ? "landmark empty" : "landmark"}
+            aria-hidden="true"
+            hidden
+          >
+            {(id === "l1" || id === "l2") && <span className="cross" />}
+            <span className="landmark-name">{name}</span>
+          </div>
+        ),
+      )}
     </div>
   );
-}
-
-/** "1.66 million km", or "382,000 km" for nearer things. */
-function distanceText(km: number): string {
-  if (km >= 1_000_000) return `${(km / 1_000_000).toFixed(2)} million km`;
-  return `${(Math.round(km / 1000) * 1000).toLocaleString("en")} km`;
 }

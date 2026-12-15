@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { nicknameOf, starters } from "./satellites/about";
+import { WEBB } from "./deepspace/crafts";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import "./Guide.css";
 
@@ -13,10 +14,12 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 interface GuideProps {
   satellites: SatelliteInfo;
   onChoose: (satellite: number) => void;
+  /** Undefined when there's no way to show spacecraft further out. */
+  onCraft: ((craft: number) => void) | undefined;
 }
 
 /** A Help button that opens a short explanation of the page, and where its data comes from. */
-export function Guide({ satellites, onChoose }: GuideProps) {
+export function Guide({ satellites, onChoose, onCraft }: GuideProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -25,13 +28,23 @@ export function Guide({ satellites, onChoose }: GuideProps) {
         Help
       </button>
       {open && (
-        <GuideDialog satellites={satellites} onChoose={onChoose} onClose={() => setOpen(false)} />
+        <GuideDialog
+          satellites={satellites}
+          onChoose={onChoose}
+          onCraft={onCraft}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );
 }
 
-function GuideDialog({ satellites, onChoose, onClose }: GuideProps & { onClose: () => void }) {
+function GuideDialog({
+  satellites,
+  onChoose,
+  onCraft,
+  onClose,
+}: GuideProps & { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
 
   // As a modal the browser keeps focus inside, closes it on Escape and puts focus back afterwards.
@@ -89,6 +102,19 @@ function GuideDialog({ satellites, onChoose, onClose }: GuideProps & { onClose: 
               )
             );
           })}
+          {onCraft && (
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  onCraft(WEBB);
+                }}
+              >
+                Webb telescope
+              </button>
+            </li>
+          )}
         </ul>
 
         <h3>Read the globe</h3>
@@ -136,6 +162,10 @@ function GuideDialog({ satellites, onChoose, onClose }: GuideProps & { onClose: 
         <ul>
           <li>Drag to turn the globe. Scroll or pinch to zoom.</li>
           <li>Filter shows one kind of satellite, such as weather or navigation.</li>
+          <li>
+            Keep zooming out, or press Deep space, to see the Moon and the spacecraft beyond it.
+            Each line shows the path taken to get there. Distances are to scale, but sizes aren’t.
+          </li>
           <li>Colour by orbit shows how high each one flies.</li>
           <li>Press the date to jump up to 30 days either way, or speed time up beside it.</li>
         </ul>
@@ -150,6 +180,11 @@ function GuideDialog({ satellites, onChoose, onClose }: GuideProps & { onClose: 
           <dd>The highest point of an orbit, listed as “Highest” in a satellite’s details.</dd>
           <dt>Perigee</dt>
           <dd>The opposite: an orbit’s lowest point.</dd>
+          <dt>L1 and L2</dt>
+          <dd>
+            Two spots 1.5 million km from Earth, one towards the Sun and one away from it.
+            Spacecraft circling them keep pace with Earth as it goes round the Sun.
+          </dd>
           <dt>Tilt</dt>
           <dd>
             How steeply an orbit crosses the equator. At 0° it follows the equator, and at 90° it
@@ -165,7 +200,9 @@ function GuideDialog({ satellites, onChoose, onClose }: GuideProps & { onClose: 
         <p>
           Orbits come from <a href="https://celestrak.org">CelesTrak</a> and refresh four times a
           day, most recently on {dateFormat.format(Date.parse(satellites.fetchedAt))}. Positions are
-          worked out from those, so they’re estimates and not live tracking.
+          worked out from those, so they’re estimates and not live tracking. The Moon and the
+          spacecraft beyond it come from NASA’s{" "}
+          <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>.
         </p>
         <p>
           Purposes, operators, makers and weights are from Jonathan McDowell’s{" "}

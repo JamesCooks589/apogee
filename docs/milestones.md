@@ -9,7 +9,7 @@ We work through one milestone at a time. Each ends with something that works, an
 | 1   | Dots on a globe         | Real satellites moving around Earth, on your machine   | Done                         |
 | 2   | Live and deployed       | The same globe on a public URL with self-updating data | Built, two-day check running |
 | 3   | Explore satellites      | Search, filter, click, share. **Public v1**            | Done                         |
-| 4   | Out to Webb             | The zoom from Earth to L2                              | Next                         |
+| 4   | Out to Webb             | The zoom from Earth to L2                              | Under way                    |
 | 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              |                              |
 | 6   | Rich data and extras    | Photos, stories, more telescopes                       |                              |
 
@@ -85,8 +85,8 @@ Runs locally from one saved data file, so there is no backend yet.
 - [x] Add the Moon, its orbit and the L2 region to the scene
 - [x] Zoom-out move: satellites fade into a glow as Earth shrinks and L2 fades in
 - [x] Trigger it by scrolling out or with a "Deep space" button
-- [ ] Select, search for and share the telescopes at L2, with a panel for each. Spektr-RG is there too, but Horizons doesn't have it
-- [ ] The spacecraft at L1, on the Sun's side of Earth: SOHO, ACE, Wind, DSCOVR, Aditya-L1, IMAP, Carruthers and SWFO-L1
+- [x] Select, search for and share the telescopes at L2, with a panel for each. Spektr-RG is there too, but Horizons doesn't have it
+- [x] The spacecraft at L1, on the Sun's side of Earth: SOHO, ACE, Wind, DSCOVR, Aditya-L1, IMAP, Carruthers and SOLAR-1 (SWFO-L1)
 - [ ] Detailed Webb model, compressed and loaded only when needed
 - [ ] The Moon as a stop of its own, with a map and its orbiters: LRO, Danuri, Chandrayaan-2 and ARTEMIS P1 and P2. After milestone 5
 

@@ -4,43 +4,125 @@
   left: 0;
   color: var(--text);
   font: 500 14px/18px var(--font);
+  pointer-events: none;
   /* Keeps names readable where lines cross them. */
   text-shadow:
     0 0 3px var(--space),
     0 0 3px var(--space),
     0 0 5px var(--space);
-  pointer-events: none;
   will-change: transform;
 }
 
+.landmark.empty {
+  color: var(--text-quiet);
+}
+
+/* The sides come from deepspace/labels.ts, which uses the same distances. */
 .landmark-name {
   position: absolute;
   top: -9px;
-  left: 14px;
+  left: 12px;
   white-space: nowrap;
 }
 
-.distance {
-  display: block;
-  color: var(--text-quiet);
-  font-size: 13px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
+[data-side="left"] .landmark-name {
+  right: 12px;
+  left: auto;
 }
 
-.spacecraft .spot {
+:is([data-side="above"], [data-side="below"]) .landmark-name {
+  top: 10px;
+  left: 0;
+  transform: translateX(-50%);
+}
+
+[data-side="above"] .landmark-name {
+  top: auto;
+  bottom: 10px;
+}
+
+[data-side="none"] .landmark-name {
+  visibility: hidden;
+}
+
+/* The button itself is a point. Its dot and its name are what can be pressed. */
+.craft,
+.craft:active,
+.craft[aria-pressed="true"] {
+  width: 0;
+  height: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+}
+
+.craft[hidden] {
+  display: none;
+}
+
+.craft span {
+  pointer-events: auto;
+}
+
+/* Room for a finger. */
+.craft .landmark-name::after {
   position: absolute;
-  top: -3px;
-  left: -3px;
-  width: 6px;
-  height: 6px;
+  inset: -8px -6px;
+  content: "";
+}
+
+.craft-dot {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+}
+
+.craft-dot::before {
+  position: absolute;
+  inset: 11px;
   border-radius: 50%;
   background: var(--text);
+  content: "";
 }
 
-/* A cross, because there's nothing at L2 itself. */
-.empty .spot::before,
-.empty .spot::after {
+.craft:is(:hover, :focus-visible, [aria-pressed="true"]) .craft-dot::after {
+  position: absolute;
+  inset: 5px;
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+  content: "";
+}
+
+/* Pointing at a dot shows its name even when there wasn't room for it. */
+.craft:is(:hover, :focus-visible) {
+  z-index: 1;
+  outline: none;
+}
+
+.craft:is(:hover, :focus-visible) .landmark-name {
+  visibility: visible;
+}
+
+.craft:focus-visible .landmark-name {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.craft[aria-pressed="true"] .craft-dot::before {
+  background: var(--accent);
+}
+
+.craft[aria-pressed="true"] .craft-dot::after {
+  border-color: var(--accent);
+}
+
+/* There's nothing at L1 or L2 itself. */
+.cross::before,
+.cross::after {
   position: absolute;
   top: -0.5px;
   left: -5px;
@@ -50,23 +132,6 @@
   content: "";
 }
 
-.empty .spot::after {
+.cross::after {
   transform: rotate(90deg);
-}
-
-.empty {
-  color: var(--text-quiet);
-}
-
-/* Underneath, where it's out of the way of the telescopes' names. */
-.empty .landmark-name {
-  top: 8px;
-  left: 0;
-  transform: translateX(-50%);
-}
-
-.flipped .landmark-name {
-  right: 14px;
-  left: auto;
-  text-align: right;
 }

@@ -100,6 +100,11 @@
   margin-top: 16px;
 }
 
+/* Longer numbers on the left. */
+.info .uneven {
+  grid-template-columns: 3fr 2fr;
+}
+
 .live dd {
   font-size: 21px;
   font-weight: 500;

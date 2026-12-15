@@ -8,6 +8,7 @@ import type { Telemetry } from "./satellites/telemetry";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
 import { ShareButton } from "./ShareButton";
+import { usePanelInsets } from "./usePanelInsets";
 import "./InfoPanel.css";
 
 interface InfoPanelProps {
@@ -30,9 +31,6 @@ const UPDATE_EVERY = 250;
 /** More than this many satellites in the same place, and only the first few show at first. */
 const MANY = 4;
 const FEW = 3;
-
-/** On phones, the search box and time controls at the top take up this much, in pixels. */
-const CONTROLS_HEIGHT = 112;
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
@@ -98,21 +96,7 @@ export function InfoPanel({
   const orbitName = `${orbitTypes[orbit]?.name} orbit`;
   const host = entry?.dockedTo ? satellites.find(entry.dockedTo) : undefined;
 
-  // On phones the panel covers the bottom of the page, so the globe moves up out of its way.
-  useEffect(() => {
-    const panel = ref.current;
-    if (!panel) return;
-    const observer = new ResizeObserver(() => {
-      const acrossPage = panel.offsetWidth === document.documentElement.clientWidth;
-      if (acrossPage) scene.setInsets(CONTROLS_HEIGHT, panel.offsetHeight);
-      else scene.setInsets(0, 0);
-    });
-    observer.observe(panel);
-    return () => {
-      observer.disconnect();
-      scene.setInsets(0, 0);
-    };
-  }, [scene]);
+  usePanelInsets(ref, scene, false);
 
   return (
     <section ref={ref} className={expanded ? "info expanded" : "info"} aria-labelledby="info-name">
@@ -153,7 +137,7 @@ export function InfoPanel({
         >
           {expanded ? "Fewer details" : "Details"}
         </button>
-        <ShareButton name={nickname ?? name} noradId={noradId} clock={clock} />
+        <ShareButton name={nickname ?? name} target={noradId} clock={clock} />
       </div>
 
       {companions.length > 0 && (

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { groupInLink, linkTo, satelliteInLink, shareLink, timeInLink } from "./link";
+import { craftInLink, groupInLink, linkTo, satelliteInLink, shareLink, timeInLink } from "./link";
 
 const site = "https://apogee.example/";
 
@@ -50,4 +50,13 @@ it.each([
 
 it("shares a clean link", () => {
   expect(shareLink(`${site}?speed=100&sat=1#x`, 25544)).toBe(`${site}?sat=25544`);
+});
+
+it("links to a spacecraft instead of a satellite", () => {
+  const link = linkTo(`${site}?sat=25544&show=weather`, "webb", "weather");
+  expect(link).toBe(`${site}?show=weather&craft=webb`);
+  expect(craftInLink(link)).toBe("webb");
+  expect(linkTo(link, 25544)).toBe(`${site}?sat=25544`);
+  expect(linkTo(link, undefined)).toBe(site);
+  expect(shareLink(link, "aditya-l1")).toBe(`${site}?craft=aditya-l1`);
 });
