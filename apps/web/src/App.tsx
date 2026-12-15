@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Loader, type Pace } from "./loader/Loader";
 import { Caption } from "./Caption";
 import { CraftPanel } from "./CraftPanel";
-import { craftById, crafts, regions, type Region } from "./deepspace/crafts";
+import { craftById, crafts, regions, WEBB, type Region } from "./deepspace/crafts";
+import { aimAt, kindOf, type WebbSchedule } from "./deepspace/schedule";
 import { Guide } from "./Guide";
 import { InfoPanel } from "./InfoPanel";
 import { Landmarks } from "./Landmarks";
@@ -18,10 +19,12 @@ import { Marker } from "./Marker";
 import { TimeControls } from "./TimeControls";
 import { ViewControls } from "./ViewControls";
 import { Search } from "./Search";
+import { TargetMark } from "./TargetMark";
+import { useWebbMoment } from "./WebbNow";
 import { readCatalog, type CatalogEntry } from "./satellites/catalog";
 import { countOrbits, groups, groupSatellites, reachOf } from "./satellites/groups";
 import type { Landmark } from "./deepspace/createDeepSpace";
-import { loadCatalog, loadDeepSpace } from "./satellites/loadData";
+import { loadCatalog, loadDeepSpace, loadWebbSchedule } from "./satellites/loadData";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock, isWithinReach } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
@@ -74,6 +77,7 @@ export function App() {
   const [region, setRegion] = useState<Region>("l2");
   /** The selected spacecraft, by its Horizons number. Never at the same time as a satellite. */
   const [craft, setCraft] = useState<number>();
+  const [schedule, setSchedule] = useState<WebbSchedule | "failed">();
   const [colored, setColored] = useState(false);
   const [hovered, setHovered] = useState<number>();
   const [selected, setSelected] = useState<number>();
@@ -201,6 +205,28 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [scene, selected, craft]);
 
+  // Webb's schedule only loads once it's selected. A failed load is tried again next time.
+  const hasSchedule = schedule !== undefined && schedule !== "failed";
+  useEffect(() => {
+    if (craft !== WEBB || hasSchedule) return;
+    let cancelled = false;
+    loadWebbSchedule(import.meta.env.BASE_URL).then(
+      (file) => !cancelled && setSchedule(file),
+      (error: unknown) => {
+        console.error(error);
+        if (!cancelled) setSchedule("failed");
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [craft, hasSchedule]);
+
+  useEffect(() => {
+    if (schedule && schedule !== "failed") scene?.aimWebb((time) => aimAt(schedule, time));
+  }, [scene, schedule]);
+  const moment = useWebbMoment(schedule === "failed" ? undefined : schedule, clock);
+
   // The catalogue only loads once someone asks for something in it. A failed load is tried again next time.
   useEffect(() => {
     const needed = selected !== undefined || wantsGroups || searched;
@@ -307,6 +333,9 @@ export function App() {
         {scene && landmarks && !loading && (
           <Landmarks scene={scene} landmarks={landmarks} selected={craft} onChoose={goToCraft} />
         )}
+        {scene && close && craft === WEBB && moment?.now?.target && (
+          <TargetMark scene={scene} name={kindOf(moment.now)} />
+        )}
         <p className="visually-hidden" role="status">
           {selectedName && `${selectedName} selected`}
           {distant && `${distant.fullName} selected`}
@@ -367,6 +396,8 @@ export function App() {
               craft={distant}
               expanded={expanded}
               close={close}
+              schedule={schedule}
+              moment={moment}
               onExpand={setExpanded}
               onClose={() => setCraft(undefined)}
             />

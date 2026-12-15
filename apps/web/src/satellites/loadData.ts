@@ -1,4 +1,5 @@
 import type { DeepSpaceFile } from "../deepspace/positions";
+import type { WebbSchedule } from "../deepspace/schedule";
 import type { CatalogFile } from "./catalog";
 import type { Snapshot } from "./snapshot";
 
@@ -11,13 +12,14 @@ interface DataFile {
   fields?: string[];
   satellites?: unknown[];
   bodies?: { start?: string }[];
+  visits?: unknown[];
 }
 
 async function fetchFile<File extends DataFile>(url: string): Promise<File> {
   const response = await fetch(url, { signal: AbortSignal.timeout(PATIENCE) });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   const file = (await response.json()) as Partial<File>;
-  const contents = file.satellites ?? file.bodies;
+  const contents = file.satellites ?? file.bodies ?? file.visits;
   if (!file.fetchedAt || !contents?.length) throw new Error(`${url} has nothing in it`);
   return file as File;
 }
@@ -63,4 +65,9 @@ export function loadDeepSpace(base: string): Promise<DeepSpaceFile> {
     `${base}data/deep-space.json`,
     (file) => file.bodies?.[0]?.start !== undefined,
   );
+}
+
+/** What Webb is scheduled to look at. */
+export function loadWebbSchedule(base: string): Promise<WebbSchedule> {
+  return fetchLatest(`${base}api/webb`, `${base}data/webb.json`);
 }

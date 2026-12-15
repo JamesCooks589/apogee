@@ -1,0 +1,39 @@
+.target-mark {
+  position: fixed;
+  top: 0;
+  left: 0;
+  color: var(--text);
+  font: 500 14px/18px var(--font);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.target-mark svg {
+  position: absolute;
+  top: -18px;
+  left: -18px;
+}
+
+.target-mark path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.target-mark span {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgb(9 10 11 / 80%);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* The panel just below already names it, and there's no room for both. */
+@media (max-width: 600px) {
+  .target-mark span {
+    display: none;
+  }
+}

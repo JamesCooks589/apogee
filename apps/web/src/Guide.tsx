@@ -168,7 +168,7 @@ function GuideDialog({
           </li>
           <li>
             Pick Webb and keep zooming in, or press See it up close, to look round it at its real
-            size.
+            size. Its panel says what it’s scheduled to look at, and the orange line points there.
           </li>
           <li>Colour by orbit shows how high each one flies.</li>
           <li>Press the date to jump up to 30 days either way, or speed time up beside it.</li>
@@ -206,7 +206,12 @@ function GuideDialog({
           day, most recently on {dateFormat.format(Date.parse(satellites.fetchedAt))}. Positions are
           worked out from those, so they’re estimates and not live tracking. The Moon and the
           spacecraft beyond it come from NASA’s{" "}
-          <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>.
+          <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>. What Webb is looking at
+          comes from its{" "}
+          <a href="https://www.stsci.edu/jwst/science-execution/observing-schedules">
+            weekly schedule
+          </a>
+          , which can change at short notice.
         </p>
         <p>
           Purposes, operators, makers and weights are from Jonathan McDowell’s{" "}
