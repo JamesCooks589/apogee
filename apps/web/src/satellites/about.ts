@@ -157,6 +157,11 @@ const notable: Record<number, Notable> = {
   },
 
   // Oddities
+  53109: {
+    name: "GreenCube",
+    purpose: "Amateur radio",
+    text: "Built by a university team in Rome to try growing cress in space. Afterwards it became a popular relay for amateur radio, because it flies much higher than most small satellites.",
+  },
   7530: {
     purpose: "Amateur radio",
     text: "Launched in 1974 and given up for dead in 1981 when its battery failed. In 2002 it came back to life on solar power alone, and it works whenever it’s in sunlight.",
@@ -205,9 +210,9 @@ const families: Family[] = [
     text: "Part of a Chinese internet network run from Shanghai. The name means “thousand sails”.",
   },
   {
-    match: /^HULIANWANG/,
+    match: /^(HULIANWANG|GUOWANG)/,
     purpose: "Internet",
-    text: "Part of China’s national internet network. “Hulianwang” is simply Chinese for “internet”.",
+    text: "Part of Guowang, China’s national internet network. “Hulianwang” is simply Chinese for “internet”.",
   },
   {
     match: /^RASSVET-3/,
@@ -442,6 +447,25 @@ const families: Family[] = [
     match: /^(ISS|CSS) \(|^POISK/,
     purpose: "Space station",
     text: "One of the modules that make up a space station.",
+  },
+
+  {
+    match: /^SZ-\d+ MODULE/,
+    purpose: "Human spaceflight",
+    text: "The front section of a Shenzhou crew capsule. It’s left in orbit when the rest comes home, and falls back by itself later.",
+  },
+
+  // Leftovers and passengers
+  {
+    match: /^CELESTIS/,
+    purpose: "Space burial",
+    text: "Carries small capsules of people’s ashes as a memorial, attached to the craft that took them up.",
+  },
+  {
+    // One with an & is joined to something else, and the catalogue says what that's for.
+    match: /^[^&]+ R\/B$/,
+    purpose: "Used rocket",
+    text: "The last stage of a rocket, left in orbit after doing its job.",
   },
 
   // Military

@@ -205,6 +205,12 @@ export function InfoPanel({
               <dd>{entry.maker}</dd>
             </>
           )}
+          {entry.design && (
+            <>
+              <dt>Design</dt>
+              <dd>{entry.design}</dd>
+            </>
+          )}
           {entry.mass && !STATIONS.has(noradId) && (
             <>
               <dt>Weight</dt>
@@ -216,6 +222,7 @@ export function InfoPanel({
             {host === undefined
               ? (entry.status ?? "Unknown")
               : `Docked to ${satellites.details(host).name}`}
+            {entry.stopped && `, but may have stopped around ${entry.stopped}`}
           </dd>
           <dt>NORAD no.</dt>
           <dd>{noradId}</dd>

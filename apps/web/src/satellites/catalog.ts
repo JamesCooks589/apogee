@@ -11,6 +11,8 @@ export type CatalogRow = [
   mass: number,
   category: string,
   operatorClass: string,
+  design: string,
+  stopped: number,
 ];
 
 export interface CatalogFile {
@@ -32,7 +34,11 @@ export interface CatalogEntry {
   categories: string[];
   /** A for amateur, B for business, C for civil and D for defence. */
   operatorClass: string;
+  /** Which design of Starlink it is, and how wide. */
+  design: string | undefined;
   status: string | undefined;
+  /** The year it may have stopped working, whatever its status says. */
+  stopped: number | undefined;
   /** The catalogue number of the spacecraft this one is docked to. */
   dockedTo: number | undefined;
 }
@@ -237,13 +243,24 @@ const statuses: Record<string, string> = {
   D: "No longer in orbit",
 };
 
+/** Starlink's designs by GCAT's names for them, and how wide each is with its solar panels out. */
+const designs: Record<string, string> = {
+  "1.0": "V1.0, about 9 m wide",
+  "1.5": "V1.5, about 9 m wide",
+  "2M": "V2 Mini, about 29 m wide",
+  "2MO": "V2 Mini Optimized, about 29 m wide",
+  "2M D": "V2 Mini Direct to Cell, about 29 m wide",
+  "3": "V3, about 60 m wide",
+};
+
 /** The name for a code. New codes appear from time to time, so an unknown one is shown as it is. */
 function nameFor(names: Record<string, string>, code: string): string | undefined {
   return names[code] ?? (code === "UNK" || code === "?" ? undefined : code || undefined);
 }
 
 function readRow(row: CatalogRow): CatalogEntry {
-  const [, launchDate, site, owner, status, center, operator, maker, mass, category, kind] = row;
+  const [, launchDate, site, owner, status, center, ...fromGcat] = row;
+  const [operator, maker, mass, category, operatorClass, design, stopped] = fromGcat;
   const ownerName = nameFor(owners, owner);
   const isCountry = !organisations.has(owner);
   return {
@@ -255,8 +272,10 @@ function readRow(row: CatalogRow): CatalogEntry {
     maker: maker || undefined,
     mass: mass || undefined,
     categories: category ? category.split("/") : [],
-    operatorClass: kind,
+    operatorClass,
+    design: designs[design],
     status: nameFor(statuses, status),
+    stopped: stopped || undefined,
     dockedTo: /^\d+$/.test(center) ? Number(center) : undefined,
   };
 }

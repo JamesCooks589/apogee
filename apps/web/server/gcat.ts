@@ -5,6 +5,8 @@
  */
 const ROOT = "https://planet4589.org/space/gcat/tsv";
 export const ACTIVE_URL = `${ROOT}/derived/active.tsv`;
+/** Every payload ever launched, including those thought to have stopped. The second starts at 100000. */
+export const PAYLOAD_URLS = [`${ROOT}/cat/psatcat.tsv`, `${ROOT}/cat/psatcat100k.tsv`];
 export const ORGS_URL = `${ROOT}/tables/orgs.tsv`;
 
 export interface GcatDetails {
@@ -16,6 +18,10 @@ export interface GcatDetails {
   category: string;
   /** A for amateur, B for business, C for civil and D for defence. */
   operatorClass: string;
+  /** Which design of Starlink it is, such as 1.5 or 2MO. Empty for everything else. */
+  design: string;
+  /** The year it may have stopped working, or 0. GCAT says these dates are rough and often late. */
+  stopped: number;
 }
 
 /** The named columns of every line, in the order asked for. */
@@ -56,8 +62,26 @@ function tidyName(name: string): string {
     .trim();
 }
 
-/** Details by NORAD number. */
-export function readGcat(active: string, orgs: string): Map<number, GcatDetails> {
+/** S and a number is a NORAD number. Other letters are objects NORAD doesn't list. */
+function noradIdOf(id: string): number | undefined {
+  return /^S\d+$/.test(id) ? Number(id.slice(1)) : undefined;
+}
+
+/** Drops the marks for a best guess, and for a less important mission. */
+const tidyCategory = (category: string) => category.replace(/[?*]/g, "");
+
+/** The year in a date, or 0 for the * that means it's still working. */
+const yearOf = (date: string) => Number(/^\d{4}/.exec(date)?.[0] ?? 0);
+
+/**
+ * Details by NORAD number. The active list says the most, but leaves out satellites GCAT thinks have
+ * stopped, which CelesTrak may still call active. The payload lists cover those too.
+ */
+export function readGcat(
+  active: string,
+  payloads: string[],
+  orgs: string,
+): Map<number, GcatDetails> {
   const names = new Map(
     readTable(orgs, ["Code", "Name", "EName"]).map(([code, name, englishName]) => [
       code!,
@@ -70,15 +94,43 @@ export function readGcat(active: string, orgs: string): Map<number, GcatDetails>
   const rows = readTable(active, ["JCAT", "Owner", "Manu", "LaunchMass", "Category", "Class"]);
   const details = new Map<number, GcatDetails>();
   for (const [id, owner, maker, mass, category, operatorClass] of rows) {
-    // S and a number is a NORAD number. Other letters are objects NORAD doesn't list.
-    if (!/^S\d+$/.test(id!)) continue;
-    details.set(Number(id!.slice(1)), {
+    const noradId = noradIdOf(id!);
+    if (noradId === undefined) continue;
+    details.set(noradId, {
       operator: nameOf(owner!),
       maker: nameOf(maker!),
       mass: Math.round(Number(mass) * 10) / 10 || 0,
-      category: category!.replace(/[?*]/g, ""),
+      category: tidyCategory(category!),
       operatorClass: operatorClass!,
+      design: "",
+      stopped: 0,
     });
+  }
+
+  for (const list of payloads) {
+    for (const [id, launched, ended, program, operatorClass, category] of readTable(list, [
+      "JCAT",
+      "LDate",
+      "TDate",
+      "Program",
+      "Class",
+      "Category",
+    ])) {
+      const noradId = noradIdOf(id!);
+      if (noradId === undefined) continue;
+      const known = details.get(noradId);
+      details.set(noradId, {
+        operator: known?.operator ?? "",
+        maker: known?.maker ?? "",
+        mass: known?.mass ?? 0,
+        category: known?.category || tidyCategory(category!),
+        operatorClass: known?.operatorClass || operatorClass!,
+        // Such as "Starlink 1.0V2" or "Starlink 2MO S4". The rest is which group it flies in.
+        design: /^Starlink (\d\.\d|\d(?:MO|M D|M)?)/.exec(program!)?.[1] ?? "",
+        // Things with nothing in them to stop, such as reflectors, end when they launch.
+        stopped: known || yearOf(ended!) === yearOf(launched!) ? 0 : yearOf(ended!),
+      });
+    }
   }
   return details;
 }

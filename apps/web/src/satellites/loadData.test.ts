@@ -34,14 +34,14 @@ it.each([
   expect((await loadSnapshot("/")).fetchedAt).toBe("built in");
 });
 
-it("only uses a live catalogue that says what satellites are for", async () => {
+it("only uses a live catalogue with every column", async () => {
   const copy =
     (fetchedAt: string, ...fields: string[]) =>
     () =>
       Response.json({ ...snapshot(fetchedAt), fields });
-  const files = { "/data/catalog.json": copy("built in", "OWNER", "CATEGORY") };
+  const files = { "/data/catalog.json": copy("built in", "OWNER", "DESIGN") };
   serve({ ...files, "/api/catalog": copy("live", "OWNER") });
   expect((await loadCatalog("/")).fetchedAt).toBe("built in");
-  serve({ ...files, "/api/catalog": copy("live", "OWNER", "CATEGORY") });
+  serve({ ...files, "/api/catalog": copy("live", "OWNER", "DESIGN") });
   expect((await loadCatalog("/")).fetchedAt).toBe("live");
 });

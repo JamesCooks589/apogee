@@ -128,7 +128,8 @@ A menu rather than a fixed list. Pick what's worth it after milestone 5.
 - [ ] Observatories mode: all telescopes and their targets, as a mode on the same page
 - [ ] "Over me": what's above you, and the next visible ISS pass
 - [ ] End-of-life notes. Low orbits differ widely: above roughly 1,000 km, natural decay can take centuries
-- [ ] Portfolio card and case study, once the rest is finished, so they only need writing once
+- [x] Descriptions for satellites GCAT thinks have stopped, and which design each Starlink is
+- [x] Portfolio card and case study
 
 ## Parked
 
