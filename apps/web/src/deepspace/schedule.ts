@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 
-/** One thing on Webb's schedule, from server/webb.ts. */
+/** One thing on Webb's or Hubble's schedule, from server/telescope.ts. */
 export interface Visit {
   id: string;
   start: string;
@@ -16,7 +16,7 @@ export interface Visit {
   constellation?: string;
 }
 
-export interface WebbSchedule {
+export interface Schedule {
   fetchedAt: string;
   /** What each programme is called, by number. */
   programmes: Record<string, string>;
@@ -24,7 +24,7 @@ export interface WebbSchedule {
 }
 
 export interface Moment {
-  /** What's on now. Undefined while Webb turns from one thing to the next. */
+  /** What's on now. Undefined while it turns from one thing to the next. */
   now: Visit | undefined;
   next: Visit | undefined;
 }
@@ -34,7 +34,7 @@ const startOf = (visit: Visit) => Date.parse(visit.start);
 const endOf = (visit: Visit) => startOf(visit) + visit.minutes * MINUTE;
 
 /** What's on the schedule at this time, or undefined when it doesn't cover it. */
-export function momentAt({ visits }: WebbSchedule, time: number): Moment | undefined {
+export function momentAt({ visits }: Schedule, time: number): Moment | undefined {
   const after = visits.findIndex((visit) => startOf(visit) > time);
   const index = (after === -1 ? visits.length : after) - 1;
   const latest = visits[index];
@@ -59,8 +59,8 @@ export interface Aim {
 /** How long to take over a turn, at most. Really it depends on how far it is. */
 const LONGEST_TURN = 40 * MINUTE;
 
-/** Which way Webb points, turning between targets just before the next one starts. */
-export function aimAt(schedule: WebbSchedule, time: number): Aim | undefined {
+/** Which way the telescope points, turning between targets just before the next one starts. */
+export function aimAt(schedule: Schedule, time: number): Aim | undefined {
   if (!momentAt(schedule, time)) return undefined;
   const aimed = schedule.visits.filter(({ ra }) => ra !== undefined);
   const after = aimed.findIndex((visit) => startOf(visit) > time);
@@ -91,23 +91,31 @@ const KINDS: [RegExp, string][] = [
   [/sky background|_(bkg|background|sky)$|-background/i, "Empty sky, to compare with"],
   [/supernova remnant/i, "What’s left of an exploded star"],
   [/supernova/i, "An exploding star"],
-  [/quasar/i, "A galaxy outshone by its black hole"],
-  [/high-redshift cluster/i, "A very distant cluster of galaxies"],
-  [/high-redshift|lyman-(break|alpha)/i, "A very distant galaxy"],
+  [/quasar|\bQSO\b/i, "A galaxy outshone by its black hole"],
+  [/high[- ]redshift cluster/i, "A very distant cluster of galaxies"],
+  [/gravitational lens/i, "A galaxy bending the light from behind it"],
+  [/high[- ]redshift|lyman-(break|alpha)/i, "A very distant galaxy"],
   [/active gal|seyfert/i, "A galaxy with a busy black hole"],
   [/brown dwarf/i, "A brown dwarf, not quite a star"],
   [/exoplanet/i, "A star with planets"],
   [/circumstellar|protoplanetary|debris dis/i, "A star with dust around it"],
-  [/white dwarf/i, "The core of a dead star"],
+  [/extra-solar planet/i, "A star with planets"],
+  [/pre-main sequence|t tauri/i, "A very young star"],
+  [/cepheid/i, "A star that swells and shrinks"],
+  [/white dwarf|\bD[ABCOQZ]\b|degenerate/i, "The core of a dead star"],
   [/asteroid/i, "An asteroid"],
   [/comet/i, "A comet"],
+  [/\boffset\b.*(jupiter|saturn|mars)/i, "The sky beside a planet"],
   [/satellite/i, "A moon"],
   [/planet\b/i, "A planet"],
   [/merg|interacting gal/i, "Galaxies colliding"],
-  [/spiral gal/i, "A spiral galaxy"],
+  [/starburst/i, "A galaxy making stars fast"],
+  [/spiral gal|galaxy.*spiral/i, "A spiral galaxy"],
+  [/dwarf (compact|elliptical|irregular|spheroidal)/i, "A small galaxy"],
+  [/globular/i, "A ball of ancient stars"],
   [/star clusters|stellar cluster/i, "A cluster of stars"],
   [/clusters of galaxies|abell|rich cluster|galaxy group/i, "A cluster of galaxies"],
-  [/nebula|\bISM\b/i, "A cloud of gas and dust"],
+  [/nebula|\bISM\b|HII region/i, "A cloud of gas and dust"],
   [/calibration/i, "A target for checking its instruments"],
   [/galax/i, "A galaxy"],
   [/star/i, "A star"],
@@ -135,13 +143,40 @@ const WORK: [RegExp, string][] = [
   [/imaging|interferometry/i, "Taking pictures"],
 ];
 
-/** What Webb is doing in a visit, in a few words. */
+/** What it's doing in a visit, in a few words. */
 export function workOf({ mode }: Visit): string {
   return WORK.find(([pattern]) => pattern.test(mode))?.[1] ?? "Working";
 }
 
+/** Planets are named for the part of them it's after, such as JUPITER-AURORA-SOUTH1. */
+const PLANET = /^(mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto)\b/i;
+/** Catalogues whose numbers Hubble's schedule pads and joins up, such as MESSIER-086. */
+const NUMBERED = /^(NGC|IC|UGC|HD|M|MESSIER)[- ]?0*(\d+)$/;
+/** Better known by another name. */
+const FAMOUS: Record<string, string> = {
+  "NGC 104": "47 Tucanae",
+  "NGC 5139": "Omega Centauri",
+  "NGC 5128": "Centaurus A",
+  "NGC 4594": "the Sombrero Galaxy",
+  "Messier 1": "the Crab Nebula",
+  "Messier 16": "the Eagle Nebula",
+  "Messier 31": "the Andromeda Galaxy",
+  "Messier 33": "the Triangulum Galaxy",
+  "Messier 42": "the Orion Nebula",
+  "Messier 51": "the Whirlpool Galaxy",
+  "Messier 101": "the Pinwheel Galaxy",
+};
+
 /** The name astronomers gave a target, made easier to read. */
-export const nameOf = (target: string) =>
-  target.replaceAll("_", " ").replaceAll(/\s+/g, " ").trim();
+export function nameOf(target: string): string {
+  const name = target.replaceAll("_", " ").replaceAll(/\s+/g, " ").trim();
+  const planet = PLANET.exec(name)?.[1];
+  if (planet) return planet[0]!.toUpperCase() + planet.slice(1).toLowerCase();
+  const [, list, number] = NUMBERED.exec(name) ?? [];
+  if (!list) return name.replace(/^-/, "");
+  const numbered = `${list.startsWith("M") ? "Messier" : list} ${number}`;
+  const famous = FAMOUS[numbered];
+  return famous ? `${numbered}, ${famous}` : numbered;
+}
 
 export const programmeOf = ({ id }: Visit) => id.split(":")[0]!;

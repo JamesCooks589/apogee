@@ -6,7 +6,7 @@ import {
   programmeOf,
   workOf,
   type Moment,
-  type WebbSchedule,
+  type Schedule,
 } from "./deepspace/schedule";
 import type { Clock } from "./scene/clock";
 
@@ -25,35 +25,68 @@ const dayFormat = new Intl.DateTimeFormat("en-GB", {
 const when = (time: number, now: number) =>
   (Math.abs(time - now) < DAY ? timeFormat : dayFormat).format(time);
 
-/** What's on Webb's schedule at the time shown in the scene. */
-export function useWebbMoment(schedule: WebbSchedule | undefined, clock: Clock) {
+/** What's on a telescope's schedule at the time shown in the scene. */
+export function useMoment(schedule: Schedule | "failed" | undefined, clock: Clock) {
   const [moment, setMoment] = useState<Moment>();
+  const loaded = schedule === "failed" ? undefined : schedule;
   useEffect(() => {
-    if (!schedule) return;
+    if (!loaded) return;
     const refresh = () => {
-      const latest = momentAt(schedule, clock.now());
+      const latest = momentAt(loaded, clock.now());
       // Only when it has changed, or everything would be drawn again twice a second.
       setMoment((old) => (old?.now === latest?.now && old?.next === latest?.next ? old : latest));
     };
     refresh();
     const timer = setInterval(refresh, UPDATE_EVERY);
     return () => clearInterval(timer);
-  }, [schedule, clock]);
-  return schedule ? moment : undefined;
+  }, [loaded, clock]);
+  return loaded ? moment : undefined;
 }
 
-interface WebbNowProps {
+/** Loads a telescope's schedule once it's wanted. A failed load is tried again next time. */
+export function useSchedule(load: (base: string) => Promise<Schedule>, wanted: boolean) {
+  const [schedule, setSchedule] = useState<Schedule | "failed">();
+  const isLoaded = schedule !== undefined && schedule !== "failed";
+  useEffect(() => {
+    if (!wanted || isLoaded) return;
+    let cancelled = false;
+    load(import.meta.env.BASE_URL).then(
+      (file) => !cancelled && setSchedule(file),
+      (error: unknown) => {
+        console.error(error);
+        if (!cancelled) setSchedule("failed");
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [load, wanted, isLoaded]);
+  return schedule;
+}
+
+interface ScheduleNowProps {
+  telescope: "Webb" | "Hubble";
   /** Undefined until it's here. */
-  schedule: WebbSchedule | "failed" | undefined;
+  schedule: Schedule | "failed" | undefined;
   moment: Moment | undefined;
   clock: Clock;
+  /** Whether the Earth is between it and its target. */
+  blocked?: boolean;
 }
 
-/** What Webb is scheduled to be doing, for its panel. */
-export function WebbNow({ schedule, moment, clock }: WebbNowProps) {
-  if (schedule === undefined) return <p className="pending">Loading Webb’s schedule…</p>;
-  if (schedule === "failed") return <p className="pending">Webb’s schedule couldn’t load.</p>;
-  if (!moment) return <p className="pending">Webb’s schedule doesn’t cover this date.</p>;
+/** Where to read about a programme, by number. */
+const PROGRAMMES = {
+  Webb: "https://www.stsci.edu/jwst-program-info/program/?program=",
+  Hubble: "https://www.stsci.edu/hst-program-info/program/?program=",
+};
+
+/** What a telescope is scheduled to be doing, for its panel. */
+export function ScheduleNow({ telescope, schedule, moment, clock, blocked }: ScheduleNowProps) {
+  if (schedule === undefined) return <p className="pending">Loading {telescope}’s schedule…</p>;
+  if (schedule === "failed") {
+    return <p className="pending">{telescope}’s schedule couldn’t load.</p>;
+  }
+  if (!moment) return <p className="pending">{telescope}’s schedule doesn’t cover this date.</p>;
 
   const { now, next } = moment;
   const programme = now && programmeOf(now);
@@ -74,16 +107,15 @@ export function WebbNow({ schedule, moment, clock }: WebbNowProps) {
             {nameOf(now.target)}
             {now.constellation ? `, in ${now.constellation}` : ", at an unknown position"}
           </p>
-          <p className="now-work">{workOf(now)}</p>
+          <p className="now-work">
+            {blocked ? "Waiting for the Earth to get out of the way" : workOf(now)}
+          </p>
         </>
       )}
       <div className="now-more">
         {title && (
           <p>
-            For{" "}
-            <a href={`https://www.stsci.edu/jwst-program-info/program/?program=${programme}`}>
-              {title}
-            </a>
+            For <a href={PROGRAMMES[telescope] + programme}>{title}</a>
           </p>
         )}
         {next && (

@@ -4,8 +4,9 @@ import { Caption } from "./Caption";
 import { CraftPanel } from "./CraftPanel";
 import { craftById, crafts, regions, WEBB, type Region } from "./deepspace/crafts";
 import { MOON } from "./deepspace/positions";
-import { aimAt, kindOf, type WebbSchedule } from "./deepspace/schedule";
+import { aimAt, kindOf } from "./deepspace/schedule";
 import { Guide } from "./Guide";
+import { HUBBLE } from "./HubbleNow";
 import { InfoPanel } from "./InfoPanel";
 import { Landmarks } from "./Landmarks";
 import {
@@ -21,7 +22,7 @@ import { TimeControls } from "./TimeControls";
 import { ViewControls } from "./ViewControls";
 import { Search } from "./Search";
 import { TargetMark } from "./TargetMark";
-import { useWebbMoment } from "./WebbNow";
+import { useMoment, useSchedule } from "./ScheduleNow";
 import { readCatalog, type CatalogEntry } from "./satellites/catalog";
 import { countOrbits, groups, groupSatellites, reachOf } from "./satellites/groups";
 import type { Landmark } from "./deepspace/createDeepSpace";
@@ -79,7 +80,7 @@ export function App() {
   const [atMoon, setAtMoon] = useState(false);
   /** The selected spacecraft, by its Horizons number. Never at the same time as a satellite. */
   const [craft, setCraft] = useState<number>();
-  const [schedule, setSchedule] = useState<WebbSchedule | "failed">();
+  const schedule = useSchedule(loadWebbSchedule, craft === WEBB);
   const [colored, setColored] = useState(false);
   const [hovered, setHovered] = useState<number>();
   const [selected, setSelected] = useState<number>();
@@ -220,27 +221,10 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [scene, selected, craft]);
 
-  // Webb's schedule only loads once it's selected. A failed load is tried again next time.
-  const hasSchedule = schedule !== undefined && schedule !== "failed";
-  useEffect(() => {
-    if (craft !== WEBB || hasSchedule) return;
-    let cancelled = false;
-    loadWebbSchedule(import.meta.env.BASE_URL).then(
-      (file) => !cancelled && setSchedule(file),
-      (error: unknown) => {
-        console.error(error);
-        if (!cancelled) setSchedule("failed");
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [craft, hasSchedule]);
-
   useEffect(() => {
     if (schedule && schedule !== "failed") scene?.aimWebb((time) => aimAt(schedule, time));
   }, [scene, schedule]);
-  const moment = useWebbMoment(schedule === "failed" ? undefined : schedule, clock);
+  const moment = useMoment(schedule, clock);
 
   // The catalogue only loads once someone asks for something in it. A failed load is tried again next time.
   useEffect(() => {
@@ -487,6 +471,7 @@ export function App() {
             satellites={info}
             shown={filter?.count}
             selected={selected !== undefined}
+            aimed={selected !== undefined && info.details(selected).noradId === HUBBLE}
             region={!deep ? undefined : atMoon ? "moon" : region}
             close={close}
           />

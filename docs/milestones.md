@@ -10,7 +10,7 @@ We work through one milestone at a time. Each ends with something that works, an
 | 2   | Live and deployed       | The same globe on a public URL with self-updating data | Built, two-day check running |
 | 3   | Explore satellites      | Search, filter, click, share. **Public v1**            | Done                         |
 | 4   | Out to Webb             | The zoom from Earth to L2                              | Done                         |
-| 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              | Done, except Hubble          |
+| 5   | What Webb is looking at | Webb's scheduled target, shown on the sky              | Done                         |
 | 6   | Rich data and extras    | Photos, stories, more telescopes                       |                              |
 
 ## Decisions that apply throughout
@@ -115,7 +115,7 @@ STScI's schedule lists target name, instrument and start time but no sky coordin
 - [x] Pointing beam and target marker on the sky
 - [x] Panel: target, type, instrument, start time, what's next
 - [x] Clear states for "between observations" and "coordinates unknown"
-- [ ] The same for Hubble, after checking its timeline format
+- [x] The same for Hubble, from its weekly timelines and proposals. All 468 visits over seven weeks got a position. The panel says when the Earth is in the way, which agrees with the timeline: in the week checked, all 424 exposures start with a clear view
 
 **Done when:** the page shows Webb's current scheduled target, labelled as scheduled, and is still honest when data is missing.
 

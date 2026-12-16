@@ -1,13 +1,6 @@
 import { expect, it } from "vitest";
-import {
-  combine,
-  parseProposal,
-  readLinks,
-  readMoving,
-  readPosition,
-  readSchedule,
-  type Visit,
-} from "./webb";
+import { combine, readMoving, readPosition, type Visit } from "./telescope";
+import { parseProposal, readLinks, readSchedule } from "./webb";
 
 const SCHEDULE = `Visit Information for OP Package 2632008f01
 

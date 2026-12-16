@@ -21,6 +21,10 @@
     "refresh-webb": {
       "schedule": "5 5 * * *",
       "function": "api/refresh-webb"
+    },
+    "refresh-hubble": {
+      "schedule": "20 5 * * *",
+      "function": "api/refresh-hubble"
     }
   },
   "functions": {
@@ -57,6 +61,14 @@
       ]
     },
     "api/refresh-webb.ts": {
+      "maxDuration": 120,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "api/refresh-hubble.ts": {
       "maxDuration": 120,
       "experimentalTriggers": [
         {

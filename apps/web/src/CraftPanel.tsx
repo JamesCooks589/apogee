@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { regions, WEBB, type Craft } from "./deepspace/crafts";
 import { MOON } from "./deepspace/positions";
-import type { Moment, WebbSchedule } from "./deepspace/schedule";
+import type { Moment, Schedule } from "./deepspace/schedule";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
 import { ShareButton } from "./ShareButton";
 import { usePanelInsets } from "./usePanelInsets";
-import { WebbNow } from "./WebbNow";
+import { ScheduleNow } from "./ScheduleNow";
 import "./InfoPanel.css";
 
 interface CraftPanelProps {
@@ -18,7 +18,7 @@ interface CraftPanelProps {
   /** Whether the view has gone in to look at it. */
   close: boolean;
   /** What Webb is scheduled to look at. */
-  schedule: WebbSchedule | "failed" | undefined;
+  schedule: Schedule | "failed" | undefined;
   moment: Moment | undefined;
   onExpand: (expanded: boolean) => void;
   onClose: () => void;
@@ -103,7 +103,7 @@ export function CraftPanel({
         </button>
       </header>
 
-      {isWebb && <WebbNow schedule={schedule} moment={moment} clock={clock} />}
+      {isWebb && <ScheduleNow telescope="Webb" schedule={schedule} moment={moment} clock={clock} />}
 
       <p className="about">{text}</p>
 

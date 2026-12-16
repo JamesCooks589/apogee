@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { aimAt, kindOf, momentAt, skyDirection, workOf, type Visit } from "./schedule";
+import { aimAt, kindOf, momentAt, nameOf, skyDirection, workOf, type Visit } from "./schedule";
 
 const at = (hour: number) => Date.UTC(2026, 11, 15) + hour * 3_600_000;
 const visit = (hour: number, minutes: number, more: Partial<Visit> = {}): Visit => ({
@@ -47,6 +47,15 @@ it.each([
   [{ category: "Solar System", keywords: "Planet" }, "A planet"],
   [{ target: "z6uf", mode: "NIRSpec MultiObject Spectroscopy" }, "Many faint objects at once"],
   [{ category: "Unidentified", keywords: "Blank field" }, "A patch of sky"],
+  // From Hubble's proposals.
+  [{ keywords: "STELLAR CLUSTER, GLOBULAR CLUSTER" }, "A ball of ancient stars"],
+  [{ keywords: "GALAXY, QSO" }, "A galaxy outshone by its black hole"],
+  [{ keywords: "GALAXY, HIGH REDSHIFT GALAXY" }, "A very distant galaxy"],
+  [{ keywords: "GALAXY, DISK, SPIRAL" }, "A spiral galaxy"],
+  [{ keywords: "STAR, DA" }, "The core of a dead star"],
+  [{ keywords: "STAR, M V-IV, EXTRA-SOLAR PLANETARY SYSTEM" }, "A star with planets"],
+  [{ keywords: "PLANET JUPITER" }, "A planet"],
+  [{ keywords: "OFFSET Jupiter at 1 degree from FOV" }, "The sky beside a planet"],
 ])("describes %o", (about, kind) => {
   expect(kindOf(visit(1, 1, about))).toBe(kind);
 });
@@ -58,4 +67,16 @@ it.each([
   ["NIRSpec Bright Object Time Series", "Watching its light change"],
 ])("describes %s", (mode, work) => {
   expect(workOf(visit(1, 1, { mode }))).toBe(work);
+});
+
+it.each([
+  ["NGC-104", "NGC 104, 47 Tucanae"],
+  ["MESSIER-086", "Messier 86"],
+  ["M-51", "Messier 51, the Whirlpool Galaxy"],
+  ["JUPITER-AURORA-SOUTH1", "Jupiter"],
+  ["-11-LMI", "11-LMI"],
+  ["SDSS-J130600.68+000125.0", "SDSS-J130600.68+000125.0"],
+  ["bet_Pic", "bet Pic"],
+])("calls %s %s", (target, name) => {
+  expect(nameOf(target)).toBe(name);
 });

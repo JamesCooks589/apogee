@@ -29,15 +29,13 @@ const MIRROR = new Vector3(0, 0.95, 1.6);
 const MIRROR_RADIUS = 3.1;
 const LIGHT_LENGTH = 70;
 
-/** A line from Webb to whatever it's looking at, with the light from there falling on the mirror. */
-export function createBeam(): Beam {
-  const object = new Group();
-
+/** A line of length 1 that fades away towards the far end, along z. */
+export function createFadingLine(color: string, width: number): Line2 {
   const geometry = new LineGeometry();
   const steps = 24;
   const points: number[] = [];
   const colors: number[] = [];
-  const [near, far] = [new Color("#ff6a2b"), new Color("#090a0b")];
+  const [near, far] = [new Color(color), new Color("#090a0b")];
   for (let i = 0; i <= steps; i++) {
     points.push(0, 0, i / steps);
     new Color().lerpColors(near, far, (i / steps) ** 0.8).toArray(colors, i * 3);
@@ -46,9 +44,22 @@ export function createBeam(): Beam {
   geometry.setColors(colors);
   const line = new Line2(
     geometry,
-    new LineMaterial({ vertexColors: true, linewidth: 1.5, transparent: true, depthWrite: false }),
+    new LineMaterial({
+      vertexColors: true,
+      linewidth: width,
+      transparent: true,
+      depthWrite: false,
+    }),
   );
+  line.frustumCulled = false;
+  return line;
+}
 
+/** A line from Webb to whatever it's looking at, with the light from there falling on the mirror. */
+export function createBeam(): Beam {
+  const object = new Group();
+
+  const line = createFadingLine("#ff6a2b", 1.5);
   const light = new Mesh(
     new CylinderGeometry(MIRROR_RADIUS, MIRROR_RADIUS, 1, 64, 1, true)
       .rotateX(Math.PI / 2)
@@ -98,7 +109,7 @@ export function createBeam(): Beam {
       light.matrix.setPosition(start);
     },
     dispose: () => {
-      geometry.dispose();
+      line.geometry.dispose();
       line.material.dispose();
       light.geometry.dispose();
       light.material.dispose();

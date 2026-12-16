@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { HUBBLE, HubbleNow } from "./HubbleNow";
 import { describe, nicknameOf } from "./satellites/about";
 import type { CatalogEntry } from "./satellites/catalog";
 import type { HeightRange, SatelliteInfo } from "./satellites/createSatellites";
@@ -110,6 +111,8 @@ export function InfoPanel({
           </svg>
         </button>
       </header>
+
+      {noradId === HUBBLE && <HubbleNow scene={scene} satellite={selected} clock={clock} />}
 
       {about ? (
         <p className="about">{about.text}</p>
@@ -236,7 +239,10 @@ export function InfoPanel({
               : "Launch details aren’t in the catalogue yet."}
         </p>
       )}
-      <p className="band-note">The pale band is the ground it passes over next.</p>
+      <p className="band-note">
+        The pale band is the ground it passes over next
+        {noradId === HUBBLE && ", and the line is where it’s looking"}.
+      </p>
       <p className="sources">
         Details from <a href="https://celestrak.org">CelesTrak</a> and Jonathan McDowell’s{" "}
         <a href="https://planet4589.org/space/gcat">GCAT</a> (CC BY 4.0)

@@ -52,6 +52,7 @@ import { createEarth } from "./createEarth";
 import { createGroundTrack } from "./createGroundTrack";
 import { createOrbitLine } from "./createOrbitLine";
 import { createPointer, type PointerSpot } from "./createPointer";
+import { createSight, isBlocked } from "./createSight";
 import { createStars } from "./createStars";
 import { between, viewpointFor } from "./flight";
 import { sunDirection } from "./sky";
@@ -136,6 +137,10 @@ export interface SceneHandle {
   selectCraft: (craft: number | undefined) => void;
   /** How far a spacecraft is from Earth's centre, in kilometres, if that's known. */
   craftDistance: (craft: number) => number | undefined;
+  /** Draw a line from this satellite towards what it's looking at, or stop. */
+  aimSatellite: (satellite: number, aimAt: ((time: number) => Aim | undefined) | undefined) => void;
+  /** Whether the Earth is between that satellite and what it's looking at. */
+  isSightBlocked: () => boolean;
   /** Draw this satellite's orbit and the ground it's about to pass over, or none. */
   showOrbit: (satellite: number | undefined) => void;
   /** Move the camera to where a satellite and its orbit can be seen. Dragging or zooming stops it. */
@@ -263,7 +268,9 @@ export function createScene(
   const stars = createStars();
   /** What fades away on the way out to L2. */
   const near = new Group();
-  near.add(groundTrack.object, satellites.points, orbitLine.object);
+  const sight = createSight();
+  let watcher: { satellite: number; aimAt: (time: number) => Aim | undefined } | undefined;
+  near.add(groundTrack.object, satellites.points, orbitLine.object, sight.object);
   const beam = createBeam();
   beam.object.visible = false;
   scene.add(earth.object, near, stars.points, beam.object);
@@ -768,6 +775,10 @@ export function createScene(
     near.visible = fades.satellites > 0.02;
     satellites.setOpacity(arrival * fades.satellites);
     orbitLine.setOpacity(fades.satellites);
+    const aim = watcher?.aimAt(time);
+    const shown = satellites.moment();
+    const isThere = watcher && shown && positionAt(shown, watcher.satellite, point);
+    sight.update(isThere ? point : undefined, aim);
     const pixel = halfView / (height / 2);
     const away = camera.position.distanceTo(controls.target);
     const atMoon = homing === MOON ? atMoonAt(away) : 0;
@@ -937,6 +948,16 @@ export function createScene(
     },
     craftDistance: (craft) =>
       deepSpace?.locate(craft, clock.now(), point) ? point.length() * EARTH_RADIUS_KM : undefined,
+    aimSatellite: (satellite, aimAt) => {
+      watcher = aimAt && { satellite, aimAt };
+    },
+    isSightBlocked: () => {
+      const aim = watcher?.aimAt(clock.now());
+      const moment = satellites.moment();
+      if (!watcher || !aim || !moment || !positionAt(moment, watcher.satellite, point))
+        return false;
+      return isBlocked(point, aim.direction);
+    },
     showOrbit: (satellite) => {
       orbitLine.show(undefined);
       groundTrack.show(undefined);
@@ -979,6 +1000,7 @@ export function createScene(
       earth.dispose();
       satellites.dispose();
       orbitLine.dispose();
+      sight.dispose();
       groundTrack.dispose();
       deepSpace?.dispose();
       moon.dispose();

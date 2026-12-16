@@ -19,13 +19,15 @@ interface CaptionProps {
   shown: number | undefined;
   /** Whether a satellite is selected, so its lines need explaining. */
   selected: boolean;
+  /** Whether that's Hubble, with a line to what it's looking at. */
+  aimed: boolean;
   /** What's in view, when zoomed out past the Moon. */
   region: Region | "moon" | undefined;
   /** Whether the view has gone in to look at a spacecraft there. */
   close: boolean;
 }
 
-export function Caption({ satellites, shown, selected, region, close }: CaptionProps) {
+export function Caption({ satellites, shown, selected, aimed, region, close }: CaptionProps) {
   const fetchedAt = Date.parse(satellites.fetchedAt);
   const [openedAt] = useState(Date.now);
   const age = openedAt - fetchedAt;
@@ -61,7 +63,7 @@ export function Caption({ satellites, shown, selected, region, close }: CaptionP
       </span>
       <span>
         {selected
-          ? "The pale band is the ground it passes over next"
+          ? `The pale band is the ground it passes over next${aimed ? ", and the line is where it’s looking" : ""}`
           : "Select one to see its orbit"}
       </span>
       {age >= STALE_AFTER ? (
