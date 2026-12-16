@@ -91,7 +91,8 @@ const airFragmentShader = /* glsl */ `
   void main() {
     // How close this line of sight passes to the ground decides how much air it crosses.
     vec3 direction = normalize(worldPosition - cameraPosition);
-    vec3 closest = cameraPosition - direction * dot(cameraPosition, direction);
+    // Looking up from inside the glow, that's right here rather than somewhere behind.
+    vec3 closest = cameraPosition - direction * min(dot(cameraPosition, direction), 0.0);
     float distanceOut = length(closest);
     float height = (distanceOut - 1.0) / ${(ATMOSPHERE_RADIUS - 1).toFixed(3)};
     float glow = exp(-5.0 * max(height, 0.0)) * smoothstep(1.0, 0.6, height);

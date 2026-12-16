@@ -9,8 +9,8 @@ const FORWARD = new Vector3(0, 0, 1);
 
 export interface Sight {
   object: Line2;
-  /** Draw it from here, or not at all. */
-  update: (from: Vector3 | undefined, aim: Aim | undefined) => void;
+  /** Draw it from here, or not at all. From close by it's shorter, so that it stays in view. */
+  update: (from: Vector3 | undefined, aim: Aim | undefined, distance: number) => void;
   dispose: () => void;
 }
 
@@ -27,12 +27,12 @@ export function createSight(): Sight {
   const turn = new Quaternion();
   return {
     object,
-    update: (from, aim) => {
+    update: (from, aim, distance) => {
       object.visible = from !== undefined && aim !== undefined;
       if (!from || !aim) return;
       object.position.copy(from);
       object.quaternion.copy(turn.setFromUnitVectors(FORWARD, aim.direction));
-      object.scale.setScalar(LENGTH);
+      object.scale.setScalar(Math.min(LENGTH, distance * 0.35));
       const isLooking = aim.steady && !isBlocked(from, aim.direction);
       object.material.opacity = isLooking ? 1 : 0.35;
     },

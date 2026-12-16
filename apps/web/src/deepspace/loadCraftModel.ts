@@ -10,6 +10,7 @@ import {
   Scene,
   ShaderMaterial,
   SphereGeometry,
+  type Object3D,
   type Vector3,
   type WebGLRenderer,
   type WebGLRenderTarget,
@@ -20,13 +21,22 @@ import { METRE } from "./approach";
 
 export interface CraftModel {
   object: Group;
-  /** Puts it somewhere, turned to these axes, with the Sun in this direction. */
-  place: (position: Vector3, axes: Matrix4, sun: Vector3) => void;
+  /**
+   * Puts it somewhere, turned to these axes, with the Sun in this direction. sunlight is how much of
+   * the Sun's light reaches it, from 0 to 1. Without any it's dim, but still there to see.
+   */
+  place: (position: Vector3, axes: Matrix4, sun: Vector3, sunlight?: number) => void;
+  /** A part that turns on its own. */
+  part: (name: string) => Object3D | undefined;
   dispose: () => void;
 }
 
 /** How far it can turn before its surroundings have to be drawn again, in radians. */
 const TURN = 0.05;
+
+const SUNLIGHT = 1.5;
+/** How much of its surroundings' light is left in Earth's shadow. */
+const IN_SHADOW = 0.75;
 
 /**
  * What its foil and mirrors reflect. Really that's black sky, which would leave the side facing away
@@ -63,7 +73,9 @@ export async function loadCraftModel(url: string, renderer: WebGLRenderer): Prom
   const { scene: body } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
   const materials = new Set<MeshStandardMaterial>();
   const meshes: Mesh[] = [];
+  const parts = new Map<string, Object3D>();
   body.traverse((part) => {
+    parts.set(part.name, part);
     if (!(part instanceof Mesh)) return;
     meshes.push(part);
     if (part.material instanceof MeshStandardMaterial) materials.add(part.material);
@@ -71,7 +83,7 @@ export async function loadCraftModel(url: string, renderer: WebGLRenderer): Prom
   body.matrixAutoUpdate = false;
 
   const object = new Group();
-  const light = new DirectionalLight("#fff6ea", 1.5);
+  const light = new DirectionalLight("#fff6ea", SUNLIGHT);
   object.add(body, light, light.target);
 
   const sphere = new Mesh(new SphereGeometry(10, 32, 16), surroundings);
@@ -93,7 +105,7 @@ export async function loadCraftModel(url: string, renderer: WebGLRenderer): Prom
 
   return {
     object,
-    place: (position, axes, sun) => {
+    place: (position, axes, sun, sunlight = 1) => {
       turn.setFromRotationMatrix(axes);
       if (!reflected || turn.angleTo(turned) > TURN) {
         turned.copy(turn);
@@ -101,10 +113,18 @@ export async function loadCraftModel(url: string, renderer: WebGLRenderer): Prom
       }
       body.matrix.copy(axes).scale(sphere.scale.clone().setScalar(METRE)).setPosition(position);
       light.position.copy(sun);
+      light.intensity = SUNLIGHT * sunlight;
+      for (const material of materials) {
+        material.envMapIntensity = IN_SHADOW + (1 - IN_SHADOW) * sunlight;
+      }
     },
+    part: (name) => parts.get(name),
     dispose: () => {
       for (const mesh of meshes) mesh.geometry.dispose();
-      for (const material of materials) material.dispose();
+      for (const material of materials) {
+        for (const picture of [material.map, material.normalMap]) picture?.dispose();
+        material.dispose();
+      }
       sphere.geometry.dispose();
       reflected?.dispose();
       generator.dispose();

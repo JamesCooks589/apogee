@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { regions, type Region } from "./deepspace/crafts";
+import { LightNote } from "./LightNote";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
@@ -23,18 +24,34 @@ interface CaptionProps {
   aimed: boolean;
   /** What's in view, when zoomed out past the Moon. */
   region: Region | "moon" | undefined;
-  /** Whether the view has gone in to look at a spacecraft there. */
+  /** Whether the view has gone in to look at a spacecraft there, or at a satellite. */
   close: boolean;
+  /** Whether the Earth is keeping the Sun off that satellite. */
+  isInShadow: () => boolean;
 }
 
-export function Caption({ satellites, shown, selected, aimed, region, close }: CaptionProps) {
+export function Caption({
+  satellites,
+  shown,
+  selected,
+  aimed,
+  region,
+  close,
+  isInShadow,
+}: CaptionProps) {
   const fetchedAt = Date.parse(satellites.fetchedAt);
   const [openedAt] = useState(Date.now);
   const age = openedAt - fetchedAt;
   if (close) {
     return (
       <p className="caption">
-        <span>The mirror side never sees the Sun, so it’s lit here to show it</span>
+        <span>
+          {selected ? (
+            <LightNote isInShadow={isInShadow} />
+          ) : (
+            "The mirror side never sees the Sun, so it’s lit here to show it"
+          )}
+        </span>
         <span>Model from NASA</span>
       </p>
     );

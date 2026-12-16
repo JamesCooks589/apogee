@@ -52,6 +52,10 @@
   display: none;
 }
 
+.info .failed {
+  margin: 8px 0 0;
+}
+
 .info .sources {
   margin: 14px 0 0;
   color: var(--text-quiet);
@@ -292,7 +296,8 @@
     -webkit-line-clamp: 2;
   }
 
-  .info:not(.expanded) .here {
+  /* What it's doing and the buttons come first. */
+  .info:not(.expanded) :is(.here, .now ~ .live) {
     display: none;
   }
 }

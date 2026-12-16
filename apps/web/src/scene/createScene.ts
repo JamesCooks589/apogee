@@ -36,6 +36,7 @@ import type { ScreenCircle } from "../loader/orbit";
 import { EARTH_RADIUS_KM } from "../satellites/keyframe";
 import {
   createSatellites,
+  HIDDEN_REACH,
   type HeightRange,
   type SatelliteInfo,
 } from "../satellites/createSatellites";
@@ -48,6 +49,7 @@ import {
 } from "../satellites/pick";
 import { telemetryAt, type Telemetry } from "../satellites/telemetry";
 import type { Clock } from "./clock";
+import { createCloseUp, type CloseMoment } from "./createCloseUp";
 import { createEarth } from "./createEarth";
 import { createGroundTrack } from "./createGroundTrack";
 import { createOrbitLine } from "./createOrbitLine";
@@ -125,13 +127,17 @@ export interface SceneHandle {
    * be loaded.
    */
   approach: (craft: number) => Promise<void>;
+  /** The same for a satellite, once it's been given to showOrbit. noradId says which model it has. */
+  approachSatellite: (satellite: number, noradId: number) => Promise<void>;
+  /** Whether the Earth is keeping the Sun off the satellite the view has gone in to. */
+  isInShadow: () => boolean;
   /** Say which way Webb points at any time, or undefined when that isn't known. */
   aimWebb: (aimAt: (time: number) => Aim | undefined) => void;
   /** Turn the view to see past Webb to what it's looking at, or back to see its mirror. */
   lookAlong: (along: boolean) => void;
   /** On every frame during a close look, where Webb's target is, or undefined when it's out of view. */
   followTarget: (onMove: (spot: ScreenSpot | undefined) => void) => () => void;
-  /** Back out from that to everything around L1 or L2. */
+  /** Back out from either of those, to everything around L1 or L2 or to the whole Earth. */
   leave: () => void;
   /** Make a spacecraft's path stand out, or none. If it has a model, zooming in now leads to it. */
   selectCraft: (craft: number | undefined) => void;
@@ -186,14 +192,19 @@ type Destination =
   | { satellite: number }
   | { reach: number }
   | { region: Region }
+  | { closeUp: number; noradId: number; model: CraftModel }
   | { craft: number; leaving: boolean; along?: boolean };
-type Flight = Destination & {
+type CloseUpDestination = Extract<Destination, { closeUp: number }>;
+type Flight = Exclude<Destination, CloseUpDestination> & {
   /** Where it started, and how L1 or L2 was seen then. */
   from: Spherical;
   direction: Vector3;
   stage: Framing;
   started: number;
 };
+
+/** How far above a satellite's horizon the camera has to be to go straight in, as a sine. */
+const ABOVE_HORIZON = 0.3;
 
 /** How long it takes to get there, in milliseconds. L1 and L2 are much further. */
 const FLIGHT_TIME = 1600;
@@ -226,6 +237,9 @@ const AT_MOON = 25;
 
 /** What zooming in leads to when this is selected: the Moon, for anything orbiting it. */
 const homeOf = (craft: number) => (craftById(craft)?.region === "moon" ? MOON : craft);
+
+/** How big a model has to be on screen to take the place of the dot, in pixels from its centre. */
+const DOT_SIZE = 8;
 
 /** Closer than this, the view is of one spacecraft rather than of everything around it. */
 const CLOSE = 1;
@@ -397,6 +411,72 @@ export function createScene(
     turning._quatInverse.copy(roll).invert();
   };
 
+  const closeUp = createCloseUp({
+    scene,
+    camera,
+    controls,
+    renderer,
+    setUp,
+    isStill: () => reducedMotion.matches,
+    onClose,
+  });
+  /** The satellite given to showOrbit. */
+  let tracked: number | undefined;
+
+  const closeMoment = (time: number, satellite: number): CloseMoment | undefined => {
+    const moment = satellites.moment();
+    const position = new Vector3();
+    if (!moment || !positionAt(moment, satellite, position)) return undefined;
+    return {
+      position,
+      velocity: velocityAt(moment, satellite, new Vector3()),
+      sun: sunDirection(time),
+      looking: watcher?.satellite === satellite ? watcher.aimAt(time)?.direction : undefined,
+    };
+  };
+
+  /** Goes in, by way of where the whole orbit shows if the Earth could be in between. */
+  const enterCloseUp = (going: CloseUpDestination) => {
+    const moment = closeMoment(clock.now(), going.closeUp);
+    if (!moment) return;
+    const towards = camera.position.clone().sub(moment.position).normalize();
+    const isAbove = towards.dot(moment.position.clone().normalize()) > ABOVE_HORIZON;
+    if (homing === undefined && depth === 0 && isAbove) {
+      stopFlying();
+      closeUp.enter(going.closeUp, going.noradId, going.model, moment);
+    } else {
+      launch({ satellite: going.closeUp }, going);
+    }
+  };
+
+  const leaveCloseUp = (then?: Destination) => {
+    next = then ?? next;
+    closeUp.leave();
+  };
+
+  /** How many times its reach to stand back from something, for it to fit in what's left of the page. */
+  const fitting = (below: number) => {
+    const across = Math.max(width - insets.left - 40, width * 0.3) / height;
+    const upwards = Math.max(1 - (insets.top + insets.bottom + below) / height, 0.25);
+    return 1 / (halfView * Math.min(across, upwards));
+  };
+
+  const updateCloseUp = (satellite: number, now: number, time: number) => {
+    const moment = closeMoment(time, satellite);
+    const home = destination({
+      satellite,
+      from: new Spherical().setFromVector3(camera.position),
+      direction: camera.position,
+      stage,
+      started: now,
+    });
+    const place = new Vector3().setFromSpherical(home ?? new Spherical(FARTHEST / 10));
+    if (closeUp.update(now, moment, fitting(130), place) && next) {
+      const then = next;
+      launch(then);
+    }
+  };
+
   const moonPole = (time: number) =>
     new Vector3().setFromMatrixColumn(moonAxes(time, new Matrix4()), 1);
 
@@ -561,13 +641,11 @@ export function createScene(
   const flyCraft = (going: Extract<Flight, { craft: number }>, progress: number) => {
     const eased = MathUtils.smootherstep(progress, 0, 1);
     const { from, direction, leaving } = going;
-    const across = Math.max(width - insets.left - 40, width * 0.3) / height;
     const isMoon = homeOf(going.craft) === MOON;
     // The Moon is round, so on a phone on its side it would reach the buttons below.
-    const ends = insets.top + insets.bottom + (isMoon && height < 480 ? 200 : 130);
-    const upwards = Math.max(1 - ends / height, 0.25);
+    const below = isMoon && height < 480 ? 200 : 130;
     const reach = isMoon ? moonReach(going.craft) : MODEL_REACH * METRE;
-    const near = reach / (halfView * Math.min(across, upwards));
+    const near = reach * fitting(below);
     const distance = leaving ? stage.distance : Math.max(near, isMoon ? 0 : CLOSEST * METRE);
     const towards = leaving
       ? regionDirection(direction)
@@ -621,7 +699,7 @@ export function createScene(
     return isFar && isThere ? SETTLE_TIME : REGION_FLIGHT_TIME;
   };
 
-  const take = (going: Destination) => {
+  const take = (going: Exclude<Destination, CloseUpDestination>) => {
     if ("region" in going) region = going.region;
     const from = cameraOffset();
     const direction = new Vector3().subVectors(camera.position, controls.target).normalize();
@@ -632,6 +710,8 @@ export function createScene(
   /** Starts a flight, by way of the whole of L1 or L2 if the camera has gone in from there. */
   const launch = (going: Destination, then?: Destination) => {
     moved = true;
+    if ("closeUp" in going) return enterCloseUp(going);
+    if (closeUp.satellite() !== undefined) return leaveCloseUp(going);
     const isInside = homing !== undefined && cameraOffset().radius < stage.distance * 0.97;
     if (homing === undefined || !isInside || "craft" in going) {
       next = then;
@@ -681,7 +761,18 @@ export function createScene(
     if (!moment || !controls.enabled || !near.visible) return undefined;
     const area = { x, y, reach, width, height };
     const shown = satellites.shown();
-    return pickSatellite(moment, viewProjection, camera.position, area, point, shown);
+    const found = pickSatellite(moment, viewProjection, camera.position, area, point, shown);
+    // The model counts as the satellite, and so does anything docked to it.
+    const close = closeUp.satellite();
+    if (close === undefined || closeUp.size(height) < DOT_SIZE) return found;
+    point.copy(closeUp.position).applyMatrix4(viewProjection);
+    const away = Math.hypot(((point.x + 1) / 2) * width - x, ((1 - point.y) / 2) * height - y);
+    const isOnModel = point.z < 1 && away < closeUp.size(height);
+    const isDocked =
+      found !== undefined &&
+      positionAt(moment, found, point) &&
+      point.distanceTo(closeUp.position) < HIDDEN_REACH;
+    return isOnModel || isDocked ? close : found;
   };
   const pointer = createPointer(canvas, (spot) => {
     if (controls.enabled) onPress(pick(spot));
@@ -700,6 +791,7 @@ export function createScene(
   const locate = (satellite: number): ScreenSpot | undefined => {
     const moment = satellites.moment();
     if (!near.visible || !moment || !positionAt(moment, satellite, point)) return undefined;
+    if (satellite === closeUp.satellite() && closeUp.size(height) > DOT_SIZE) return undefined;
     const behind = behindEarth(camera.position, point);
     point.applyMatrix4(viewProjection);
     if (point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) return undefined;
@@ -743,8 +835,14 @@ export function createScene(
     const elapsed = now - lastRender;
     lastRender = now;
     const time = clock.now();
+    // First, because a model and the line from it have to be in exactly the same place.
+    satellites.update(time);
+    const closeTo = closeUp.satellite();
     if (view) {
       frameEarth(view);
+    } else if (controls.enabled && closeTo !== undefined) {
+      updateCloseUp(closeTo, now, time);
+      applyShift(elapsed);
     } else if (controls.enabled) {
       // Slow down near the surface, where the same drag would otherwise fling you round the world.
       const offset = camera.position.distanceTo(controls.target);
@@ -767,18 +865,27 @@ export function createScene(
       applyShift(elapsed);
       if (!flight && next) {
         // A spacecraft may no longer be selected by the time the view gets there.
-        if (!("craft" in next) || homeOf(next.craft) === homing) launch(next);
-        else next = undefined;
+        const isStale =
+          ("craft" in next && homeOf(next.craft) !== homing) ||
+          ("closeUp" in next && next.closeUp !== tracked);
+        const then = next;
+        next = undefined;
+        if (!isStale) launch(then);
       }
     }
     const fades = fadesAt(depth);
     near.visible = fades.satellites > 0.02;
-    satellites.setOpacity(arrival * fades.satellites);
-    orbitLine.setOpacity(fades.satellites);
+    const nearness = closeUp.nearness();
+    // From inside the crowd, the rest would be all over the sky.
+    satellites.setOpacity(arrival * fades.satellites * (1 - 0.7 * nearness));
+    orbitLine.setOpacity(fades.satellites * (1 - nearness));
+    groundTrack.setOpacity(1 - nearness);
+    const modelSize = closeUp.size(height);
+    satellites.hideAt(closeUp.position, MathUtils.smoothstep(modelSize, DOT_SIZE / 3, DOT_SIZE));
     const aim = watcher?.aimAt(time);
     const shown = satellites.moment();
     const isThere = watcher && shown && positionAt(shown, watcher.satellite, point);
-    sight.update(isThere ? point : undefined, aim);
+    sight.update(isThere ? point : undefined, aim, camera.position.distanceTo(point));
     const pixel = halfView / (height / 2);
     const away = camera.position.distanceTo(controls.target);
     const atMoon = homing === MOON ? atMoonAt(away) : 0;
@@ -786,7 +893,6 @@ export function createScene(
     deepSpace?.update(time, camera.position, pixel, fades, { apart, moon: atMoon });
     placeBeam(time, fades.l2);
     earth.update(time);
-    satellites.update(time);
     groundTrack.update(time, camera);
     stars.follow(camera);
     camera.updateMatrixWorld();
@@ -817,7 +923,8 @@ export function createScene(
   const farthest = () => (deepSpace ? stage.distance * 1.3 : FARTHEST);
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!controls.enabled || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!controls.enabled || closeUp.isFlying() || event.ctrlKey || event.metaKey || event.altKey)
+      return;
     const turn = 0.12 * controls.rotateSpeed;
     const orbit = cameraOffset();
     const limit = Math.max(farthest(), orbit.radius);
@@ -897,6 +1004,16 @@ export function createScene(
       if (homing === craft) launch(going);
       else launch({ region }, going);
     },
+    approachSatellite: async (satellite, noradId) => {
+      const model = await closeUp.load(noradId);
+      // Something else may have been selected in the meantime.
+      if (tracked !== satellite || closeUp.satellite() !== undefined) return;
+      const going: Destination = { closeUp: satellite, noradId, model };
+      // Already on the way to where that starts.
+      if (flight && "satellite" in flight && flight.satellite === satellite) next = going;
+      else launch(going);
+    },
+    isInShadow: () => closeUp.sunlight() < 0.5,
     aimWebb: (next) => {
       aimAt = next;
     },
@@ -921,6 +1038,7 @@ export function createScene(
       return () => followers.delete(follower);
     },
     leave: () => {
+      if (closeUp.satellite() !== undefined) leaveCloseUp();
       if (homing !== undefined) launch({ craft: homing, leaving: true });
     },
     followLandmarks: (onMove) => {
@@ -959,11 +1077,17 @@ export function createScene(
       return isBlocked(point, aim.direction);
     },
     showOrbit: (satellite) => {
+      tracked = satellite;
+      const close = closeUp.satellite();
+      if (close !== undefined && close !== satellite && !closeUp.isLeaving()) {
+        leaveCloseUp(satellite === undefined ? undefined : { satellite });
+      }
       orbitLine.show(undefined);
       groundTrack.show(undefined);
       satellites.trackPath(satellite);
     },
     flyTo: (satellite) => {
+      if (satellite === closeUp.satellite() && !closeUp.isLeaving()) return;
       launch({ satellite });
     },
     follow: (satellite, onMove) => {
@@ -991,6 +1115,7 @@ export function createScene(
     dispose: () => {
       disposed = true;
       model?.dispose();
+      closeUp.dispose();
       beam.dispose();
       renderer.setAnimationLoop(null);
       observer.disconnect();

@@ -163,6 +163,11 @@ function GuideDialog({
           <li>Drag to turn the globe. Scroll or pinch to zoom.</li>
           <li>Filter shows one kind of satellite, such as weather or navigation.</li>
           <li>
+            Pick the space station or Hubble and press See it up close to fly alongside, with the
+            Earth turning below. Ships docked to the station come and go, so the model may not match
+            who’s there now.
+          </li>
+          <li>
             Keep zooming out, or press Deep space, to see the Moon and the spacecraft beyond it.
             Each line shows the path taken to get there. Distances are to scale, but sizes aren’t.
           </li>
@@ -221,9 +226,9 @@ function GuideDialog({
           <a href="https://planet4589.org/space/gcat">
             General Catalog of Artificial Space Objects
           </a>{" "}
-          (CC BY 4.0), with some names shortened. The maps of Earth and the Moon and the model of
-          Webb are from NASA, which doesn’t endorse this project. The stars are from the Yale Bright
-          Star Catalogue.
+          (CC BY 4.0), with some names shortened. The maps of Earth and the Moon and the models of
+          Webb, Hubble and the space station are from NASA, which doesn’t endorse this project. The
+          stars are from the Yale Bright Star Catalogue.
         </p>
         <p>
           Made by James Cooks. The code is on{" "}

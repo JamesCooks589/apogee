@@ -181,6 +181,17 @@ button:focus-visible {
   }
 }
 
+/* And four when it's the longer one about old data. */
+@media (max-width: 400px) {
+  .welcome:has(~ .caption .stale) {
+    bottom: 116px;
+  }
+
+  .welcome:has(~ .caption .stale) ~ .deep-space {
+    bottom: 168px;
+  }
+}
+
 .stale {
   color: var(--text);
 }
@@ -207,6 +218,15 @@ button:focus-visible {
 @media (max-width: 359px) {
   :is(.deep-space, .view-buttons) button {
     padding: 0 8px;
+  }
+
+  .time .time-row {
+    gap: 6px;
+  }
+
+  .time .when {
+    min-width: 0;
+    padding: 0 4px;
   }
 
   .time .pause {

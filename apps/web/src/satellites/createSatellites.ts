@@ -7,6 +7,7 @@ import {
   InterleavedBufferAttribute,
   Points,
   ShaderMaterial,
+  Vector3,
 } from "three";
 import { KEYFRAME_SECONDS, KEYFRAME_STRIDE } from "./keyframe";
 import type { Track } from "../scene/createGroundTrack";
@@ -61,6 +62,8 @@ export interface Satellites {
   /** Keep drawing this satellite's orbit through onPath, or stop. */
   trackPath: (satellite: number | undefined) => void;
   setOpacity: (opacity: number) => void;
+  /** Hide the dots in one place by this much, from 0 to 1, for a model that takes their place. */
+  hideAt: (place: Vector3, amount: number) => void;
   /** Show only satellites with a 1 here, or all of them. */
   setFilter: (shown: Uint8Array<ArrayBuffer> | undefined) => void;
   /** Which are showing, in the same form. */
@@ -70,6 +73,9 @@ export interface Satellites {
   setPixelRatio: (pixelRatio: number) => void;
   dispose: () => void;
 }
+
+/** In Earth radii, about 6 km. Anything docked to a station has an orbit of its own, a little off. */
+export const HIDDEN_REACH = 0.001;
 
 const vertexShader = /* glsl */ `
   attribute vec3 velocity;
@@ -84,6 +90,8 @@ const vertexShader = /* glsl */ `
   uniform float colored;
   uniform float filtered;
   uniform float dotScale;
+  uniform vec3 hiddenPlace;
+  uniform float hidden;
   varying float strength;
   varying vec3 color;
 
@@ -116,6 +124,7 @@ const vertexShader = /* glsl */ `
     float far = smoothstep(5.0, 18.0, -viewPosition.z);
     float low = 1.0 - smoothstep(1.4, 2.5, length(current));
     strength = visibility * (1.0 - 0.75 * far * low * (1.0 - filtered));
+    strength *= 1.0 - hidden * step(distance(current, hiddenPlace), ${HIDDEN_REACH});
     // The few high satellites need bigger dots for their colour to show.
     float emphasis = 1.0 + 0.7 * colored * step(0.5, orbit);
     gl_PointSize = clamp(5.0 / -viewPosition.z, 1.7, 5.0) * emphasis
@@ -168,6 +177,8 @@ export function createSatellites(onPath: (points: Float32Array, track: Track) =>
       colored: { value: 0 },
       filtered: { value: 0 },
       dotScale: { value: 1 },
+      hiddenPlace: { value: new Vector3() },
+      hidden: { value: 0 },
     },
   });
 
@@ -330,6 +341,10 @@ export function createSatellites(onPath: (points: Float32Array, track: Track) =>
     },
     setOpacity: (opacity) => {
       material.uniforms.opacity!.value = opacity;
+    },
+    hideAt: (place, amount) => {
+      (material.uniforms.hiddenPlace!.value as Vector3).copy(place);
+      material.uniforms.hidden!.value = amount;
     },
     setFilter: (shown) => {
       shownOnly = shown;
