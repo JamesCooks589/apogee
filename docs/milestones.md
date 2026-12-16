@@ -124,7 +124,8 @@ STScI's schedule lists target name, instrument and start time but no sky coordin
 A menu rather than a fixed list. Pick what's worth it after milestone 5.
 
 - [ ] Notable satellites: photo, rocket and mission from Wikidata, Wikipedia and Launch Library
-- [ ] More detailed models (Hubble, ISS) and simple shapes for nearby satellites
+- [x] Models of the space station and Hubble to fly alongside, with solar panels that follow the Sun
+- [ ] More models: Starlink, and the European spacecraft that need permission first
 - [ ] Observatories mode: all telescopes and their targets, as a mode on the same page
 - [ ] "Over me": what's above you, and the next visible ISS pass
 - [ ] End-of-life notes. Low orbits differ widely: above roughly 1,000 km, natural decay can take centuries

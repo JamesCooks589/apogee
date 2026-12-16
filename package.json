@@ -24,7 +24,8 @@
     "earth-maps": "node scripts/earth-maps.mjs",
     "moon-maps": "node scripts/moon-maps.mjs",
     "stars": "node scripts/stars.mjs",
-    "webb-model": "node scripts/webb-model.mjs"
+    "webb-model": "node scripts/webb-model.mjs",
+    "satellite-models": "node scripts/satellite-models.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

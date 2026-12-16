@@ -24,6 +24,7 @@ export interface GroundTrack {
   /** Draw this track, or nothing. */
   show: (track: Track | undefined) => void;
   update: (time: number, camera: Camera) => void;
+  setOpacity: (opacity: number) => void;
   dispose: () => void;
 }
 
@@ -45,6 +46,7 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   uniform vec3 color;
   uniform float now;
+  uniform float opacity;
   varying float across;
   varying float along;
 
@@ -53,7 +55,7 @@ const fragmentShader = /* glsl */ `
     float ahead = along - now;
     if (ahead < 0.0 || ahead > 1.0) discard;
     float soft = 1.0 - smoothstep(0.45, 1.0, abs(across));
-    gl_FragColor = vec4(color, 0.6 * soft * pow(1.0 - ahead, 1.5));
+    gl_FragColor = vec4(color, 0.6 * opacity * soft * pow(1.0 - ahead, 1.5));
     #include <colorspace_fragment>
   }
 `;
@@ -107,6 +109,7 @@ export function createGroundTrack(): GroundTrack {
     color: { value: new Color("#e4e7e9") },
     halfWidth: { value: 0.01 },
     now: { value: 0 },
+    opacity: { value: 1 },
   };
   const material = new ShaderMaterial({
     vertexShader,
@@ -139,6 +142,9 @@ export function createGroundTrack(): GroundTrack {
       object.rotation.y = earthRotation(time);
       // Just off the ground. Depth gets coarser with distance, so from far away it needs more room.
       object.scale.setScalar(1.002 + distance * distance * 1.2e-5);
+    },
+    setOpacity: (opacity) => {
+      uniforms.opacity.value = opacity;
     },
     dispose: () => {
       object.geometry.dispose();

@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { HUBBLE, HubbleNow } from "./HubbleNow";
+import { LightNote } from "./LightNote";
 import { describe, nicknameOf } from "./satellites/about";
 import type { CatalogEntry } from "./satellites/catalog";
 import type { HeightRange, SatelliteInfo } from "./satellites/createSatellites";
+import { models } from "./satellites/models";
 import { orbitFacts } from "./satellites/orbitFacts";
 import { orbitTypes } from "./satellites/orbitTypes";
 import type { Telemetry } from "./satellites/telemetry";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
+import { useApproach } from "./useApproach";
 import { ShareButton } from "./ShareButton";
 import { usePanelInsets } from "./usePanelInsets";
 import "./InfoPanel.css";
@@ -21,6 +24,8 @@ interface InfoPanelProps {
   catalog: Map<number, CatalogEntry> | "failed" | undefined;
   /** On phones only the top of the panel shows until it's expanded. */
   expanded: boolean;
+  /** Whether the view has gone in to look at it. */
+  close: boolean;
   onExpand: (expanded: boolean) => void;
   /** Show one of the other satellites in the same place. */
   onSwitch: (satellite: number) => void;
@@ -80,6 +85,7 @@ export function InfoPanel({
   selected,
   catalog,
   expanded,
+  close,
   onExpand,
   onSwitch,
   onClose,
@@ -97,7 +103,10 @@ export function InfoPanel({
   const orbitName = `${orbitTypes[orbit]?.name} orbit`;
   const host = entry?.dockedTo ? satellites.find(entry.dockedTo) : undefined;
 
-  usePanelInsets(ref, scene, false);
+  const hasModel = noradId in models;
+  const [model, approach] = useApproach(() => scene.approachSatellite(selected, noradId));
+
+  usePanelInsets(ref, scene, close);
 
   return (
     <section ref={ref} className={expanded ? "info expanded" : "info"} aria-labelledby="info-name">
@@ -131,6 +140,16 @@ export function InfoPanel({
         </div>
       </dl>
 
+      {hasModel && (
+        <button type="button" className="approach" onClick={close ? scene.leave : approach}>
+          <span aria-live="polite">
+            {close && "See where it is"}
+            {!close && (model === "loading" ? "Loading the model…" : "See it up close")}
+          </span>
+        </button>
+      )}
+      {model === "failed" && <p className="failed">The model couldn’t load. Try again.</p>}
+
       <div className="actions">
         <button
           type="button"
@@ -140,7 +159,7 @@ export function InfoPanel({
         >
           {expanded ? "Fewer details" : "Details"}
         </button>
-        <ShareButton name={nickname ?? name} target={noradId} clock={clock} />
+        <ShareButton name={nickname ?? name} target={noradId} clock={clock} close={close} />
       </div>
 
       {companions.length > 0 && (
@@ -240,12 +259,21 @@ export function InfoPanel({
         </p>
       )}
       <p className="band-note">
-        The pale band is the ground it passes over next
-        {noradId === HUBBLE && ", and the line is where it’s looking"}.
+        {close ? (
+          <LightNote isInShadow={scene.isInShadow} />
+        ) : (
+          `The pale band is the ground it passes over next${noradId === HUBBLE ? ", and the line is where it’s looking" : ""}`
+        )}
+        .
       </p>
       <p className="sources">
         Details from <a href="https://celestrak.org">CelesTrak</a> and Jonathan McDowell’s{" "}
         <a href="https://planet4589.org/space/gcat">GCAT</a> (CC BY 4.0)
+        {hasModel && (
+          <>
+            , and model from <a href={models[noradId]!.source}>NASA</a>
+          </>
+        )}
       </p>
     </section>
   );

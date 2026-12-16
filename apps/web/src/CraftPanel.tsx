@@ -5,6 +5,7 @@ import type { Moment, Schedule } from "./deepspace/schedule";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
 import { ShareButton } from "./ShareButton";
+import { useApproach } from "./useApproach";
 import { usePanelInsets } from "./usePanelInsets";
 import { ScheduleNow } from "./ScheduleNow";
 import "./InfoPanel.css";
@@ -70,17 +71,7 @@ export function CraftPanel({
   const { distance, orbit } = useReadings(scene, craft.id);
   const isMoon = craft.id === MOON;
   usePanelInsets(ref, scene, true);
-  const [model, setModel] = useState<"loading" | "failed">();
-  const approach = () => {
-    setModel("loading");
-    scene.approach(craft.id).then(
-      () => setModel(undefined),
-      (error: unknown) => {
-        console.error(error);
-        setModel("failed");
-      },
-    );
-  };
+  const [model, approach] = useApproach(() => scene.approach(craft.id));
   /** Whether the view is past Webb to what it's looking at. */
   const [along, setAlong] = useState(false);
   if (along && !close) setAlong(false);
@@ -157,7 +148,7 @@ export function CraftPanel({
           </span>
         </button>
       )}
-      {model === "failed" && <p className="pending">The model couldn’t load. Try again.</p>}
+      {model === "failed" && <p className="failed">The model couldn’t load. Try again.</p>}
 
       <div className="actions">
         <button

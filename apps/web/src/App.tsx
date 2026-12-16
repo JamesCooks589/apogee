@@ -27,6 +27,7 @@ import { readCatalog, type CatalogEntry } from "./satellites/catalog";
 import { countOrbits, groups, groupSatellites, reachOf } from "./satellites/groups";
 import type { Landmark } from "./deepspace/createDeepSpace";
 import { loadCatalog, loadDeepSpace, loadOrbiters, loadWebbSchedule } from "./satellites/loadData";
+import { models } from "./satellites/models";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock, isWithinReach } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
@@ -281,8 +282,13 @@ export function App() {
     markVisited();
     setLoading(false);
     const linked = linkedId === undefined ? undefined : info?.find(linkedId);
-    if (linked !== undefined) goTo(linked);
-    else if (info) setMissing(linkedId);
+    if (linked !== undefined) {
+      goTo(linked);
+      // Without the model, the view stays on the whole Earth.
+      if (linkedClose && linkedId! in models) {
+        scene?.approachSatellite(linked, linkedId!).catch((error: unknown) => console.error(error));
+      }
+    } else if (info) setMissing(linkedId);
     const linkedCraft = crafts.find(({ slug }) => slug === linkedSlug);
     if (!linkedCraft || !landmarks) return;
     goToCraft(linkedCraft.id);
@@ -388,6 +394,7 @@ export function App() {
               selected={selected}
               catalog={catalog}
               expanded={expanded}
+              close={close}
               onExpand={setExpanded}
               onSwitch={setSelected}
               onClose={() => setSelected(undefined)}
@@ -467,14 +474,17 @@ export function App() {
               )}
             </div>
           )}
-          <Caption
-            satellites={info}
-            shown={filter?.count}
-            selected={selected !== undefined}
-            aimed={selected !== undefined && info.details(selected).noradId === HUBBLE}
-            region={!deep ? undefined : atMoon ? "moon" : region}
-            close={close}
-          />
+          {scene && (
+            <Caption
+              isInShadow={scene.isInShadow}
+              satellites={info}
+              shown={filter?.count}
+              selected={selected !== undefined}
+              aimed={selected !== undefined && info.details(selected).noradId === HUBBLE}
+              region={!deep ? undefined : atMoon ? "moon" : region}
+              close={close}
+            />
+          )}
         </>
       )}
       {!loading && tooFar && missing === undefined && (

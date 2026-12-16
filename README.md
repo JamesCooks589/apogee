@@ -17,6 +17,7 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 
 - **Pick any satellite** to see its orbit, the ground it passes over next, its live height and speed, what it's for and who runs it.
 - **Search** by name, everyday name ("Hubble"), owner, purpose or catalogue number.
+- **Fly alongside** [the space station](https://apogee.jamescooks.dev/?sat=25544&view=close) or [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=close), at their real size, with the Earth passing below and their solar panels turning to face the Sun.
 - **Filter** by purpose, such as weather, navigation or space stations.
 - **Colour by orbit** to see how high everything flies.
 - **Change the time**: pause, speed up, or jump up to 30 days either way.
@@ -30,6 +31,8 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 It works on phones and from the keyboard too.
 
 ![A close look at the Webb telescope, with an orange line from its gold mirror towards its target, and a panel saying what that is](docs/images/webb-close.jpg)
+
+![The International Space Station from close by, with its solar wings turned to the Sun and the Earth below](docs/images/station-close.jpg)
 
 ![The Moon part in shadow, with the orbits of the spacecraft around it](docs/images/moon.jpg)
 
@@ -45,6 +48,8 @@ It works on phones and from the keyboard too.
 **Moving 17,000 satellites smoothly.** Working out every position on every frame would be too slow. Instead, a Web Worker runs the standard orbit model (SGP4, through satellite.js) once per simulated minute, giving each satellite's position and velocity. The graphics card then draws a smooth curve between one minute and the next. Clicking uses the same curve, so you select exactly what you see.
 
 **One scene, from 1.7 million km to 13 metres.** Webb is drawn at its true size and distance, so the zoom to it covers eight powers of ten without a cut. Positions are worked out relative to the camera in double precision before they reach the graphics card, which would otherwise be out by about 100 metres at that distance. NASA's model is cut down from 99,000 triangles to 68,000, and only downloads when Webb is selected.
+
+**Flying beside the space station.** NASA's model has 2.7 million triangles and is 96 MB. A script drops the bolts and handrails and simplifies the rest to 174,000 triangles and 3.3 MB, while keeping the ten joints that turn its solar wings. Each wing's angle is worked out from where the Sun is. The camera goes round the Earth with the station at 27,600 km/h, and when the station enters Earth's shadow its light dims and the page says so. The models only download when someone asks to see them.
 
 **Keeping the orbits up to date.** A scheduled job downloads the latest orbits from CelesTrak four times a day. Another runs once a day for launch details from CelesTrak, and for purposes, operators, makers and weights from GCAT. A third, also daily, gets the paths of the Moon and the spacecraft beyond it from NASA's JPL Horizons. A fourth does the same for what's orbiting the Moon, and a fifth and sixth keep up with Webb's and Hubble's schedules. The site reads only our stored copy, so visitors never add load to any of them.
 
@@ -73,12 +78,12 @@ pnpm dev
 
 There's nothing to configure: on your own machine, the site uses the built-in copy of the data. `pnpm check` runs everything CI does: formatting, lint, types, tests and build.
 
-| Where             | What's there                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------- |
-| `apps/web/src`    | The site: interface, 3D scene and satellite calculations                           |
-| `apps/web/api`    | Scheduled jobs, and the addresses the site reads data from                         |
-| `apps/web/server` | Downloading, checking and storing the data                                         |
-| `scripts`         | One-off scripts that make the Earth and Moon maps, stars, Webb model and data copy |
+| Where             | What's there                                                                   |
+| ----------------- | ------------------------------------------------------------------------------ |
+| `apps/web/src`    | The site: interface, 3D scene and satellite calculations                       |
+| `apps/web/api`    | Scheduled jobs, and the addresses the site reads data from                     |
+| `apps/web/server` | Downloading, checking and storing the data                                     |
+| `scripts`         | One-off scripts that make the Earth and Moon maps, stars, models and data copy |
 
 Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Vercel.
 
@@ -92,7 +97,8 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 - What Webb is looking at: the [weekly schedules](https://www.stsci.edu/jwst/science-execution/observing-schedules) and public proposals from the Space Telescope Science Institute (STScI)
 - Constellation boundaries: Nancy Roman's 1987 table, from the CDS catalogue service (VI/42)
 - Maps of the Moon: NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), from Lunar Reconnaissance Orbiter data
-- Model of Webb: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified and recoloured
+- Models of Webb and the space station: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified, with Webb recoloured
+- Model of Hubble: [NASA Science](https://science.nasa.gov/mission/hubble/), simplified
 - Stars: Yale Bright Star Catalogue, 5th edition
 
 This project isn't affiliated with or endorsed by NASA or STScI.
