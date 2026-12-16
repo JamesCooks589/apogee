@@ -1,6 +1,6 @@
 import type { OrbitersFile } from "../deepspace/orbiters";
 import type { DeepSpaceFile } from "../deepspace/positions";
-import type { WebbSchedule } from "../deepspace/schedule";
+import type { Schedule } from "../deepspace/schedule";
 import type { CatalogFile } from "./catalog";
 import type { Snapshot } from "./snapshot";
 
@@ -74,6 +74,11 @@ export function loadOrbiters(base: string): Promise<OrbitersFile> {
 }
 
 /** What Webb is scheduled to look at. */
-export function loadWebbSchedule(base: string): Promise<WebbSchedule> {
+export function loadWebbSchedule(base: string): Promise<Schedule> {
   return fetchLatest(`${base}api/webb`, `${base}data/webb.json`);
+}
+
+/** The same for Hubble. */
+export function loadHubbleSchedule(base: string): Promise<Schedule> {
+  return fetchLatest(`${base}api/hubble`, `${base}data/hubble.json`);
 }
