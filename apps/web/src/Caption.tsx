@@ -18,6 +18,8 @@ interface CaptionProps {
   satellites: SatelliteInfo;
   /** How many are showing, with a filter on. */
   shown: number | undefined;
+  /** Whether only what's over the visitor is showing. */
+  over: boolean;
   /** Whether a satellite is selected, so its lines need explaining. */
   selected: boolean;
   /** Whether that's Hubble, with a line to what it's looking at. */
@@ -33,6 +35,7 @@ interface CaptionProps {
 export function Caption({
   satellites,
   shown,
+  over,
   selected,
   aimed,
   region,
@@ -74,10 +77,14 @@ export function Caption({
   }
   return (
     <p className="caption">
-      <span>
-        {shown !== undefined && `${shown.toLocaleString("en")} of `}
-        {satellites.count.toLocaleString("en")} active satellites
-      </span>
+      {/* Old data needs the room more than the count does, once one is selected. */}
+      {!(selected && age >= STALE_AFTER) && (
+        <span>
+          {over && "Only what’s above your horizon, out of "}
+          {shown !== undefined && `${shown.toLocaleString("en")} of `}
+          {satellites.count.toLocaleString("en")} active satellites
+        </span>
+      )}
       <span>
         {selected
           ? `The pale band is the ground it passes over next${aimed ? ", and the line is where it’s looking" : ""}`
@@ -85,7 +92,7 @@ export function Caption({
       </span>
       {age >= STALE_AFTER ? (
         <span className="stale">
-          Orbits from CelesTrak are {Math.floor(age / DAY)} days old, so positions may be off
+          Orbits are {Math.floor(age / DAY)} days old, so positions may be off
         </span>
       ) : (
         // The info panel credits CelesTrak, and there isn't room for both.

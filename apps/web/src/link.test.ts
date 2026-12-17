@@ -3,6 +3,7 @@ import {
   craftInLink,
   groupInLink,
   isCloseInLink,
+  isOverInLink,
   linkTo,
   satelliteInLink,
   shareLink,
@@ -75,4 +76,12 @@ it("links to a close look at a spacecraft", () => {
   expect(isCloseInLink(link)).toBe(true);
   expect(linkTo(link, "webb")).toBe(`${site}?craft=webb`);
   expect(isCloseInLink(`${site}?craft=webb`)).toBe(false);
+});
+
+it("links to what's over the visitor, without saying where that is", () => {
+  const link = linkTo(site, undefined, undefined, "over");
+  expect(link).toBe(`${site}?view=over`);
+  expect(isOverInLink(link)).toBe(true);
+  expect(isCloseInLink(link)).toBe(false);
+  expect(linkTo(link, 25544)).toBe(`${site}?sat=25544`);
 });

@@ -24,6 +24,7 @@
     "earth-maps": "node scripts/earth-maps.mjs",
     "moon-maps": "node scripts/moon-maps.mjs",
     "stars": "node scripts/stars.mjs",
+    "places": "node scripts/places.mjs",
     "webb-model": "node scripts/webb-model.mjs",
     "satellite-models": "node scripts/satellite-models.mjs"
   },

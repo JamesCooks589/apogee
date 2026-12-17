@@ -10,6 +10,8 @@ import {
   Vector3,
 } from "three";
 import { KEYFRAME_SECONDS, KEYFRAME_STRIDE } from "./keyframe";
+import type { Pass } from "../over/passes";
+import type { Place } from "../over/sky";
 import type { Track } from "../scene/createGroundTrack";
 import { orbitTypes } from "./orbitTypes";
 import type { Moment } from "./pick";
@@ -61,6 +63,8 @@ export interface Satellites {
   heights: () => HeightRange | undefined;
   /** Keep drawing this satellite's orbit through onPath, or stop. */
   trackPath: (satellite: number | undefined) => void;
+  /** When any of these can be seen from somewhere between two times, soonest first. */
+  findPasses: (satellites: number[], place: Place, from: number, until: number) => Promise<Pass[]>;
   setOpacity: (opacity: number) => void;
   /** Hide the dots in one place by this much, from 0 to 1, for a model that takes their place. */
   hideAt: (place: Vector3, amount: number) => void;
@@ -211,6 +215,9 @@ export function createSatellites(onPath: (points: Float32Array, track: Track) =>
     }
   };
 
+  const searches = new Map<number, (passes: Pass[]) => void>();
+  let lastSearch = 0;
+
   let tracked: number | undefined;
   let pathTime = 0;
   let pathExpires = 0;
@@ -311,6 +318,10 @@ export function createSatellites(onPath: (points: Float32Array, track: Track) =>
         heights = { satellite: data.satellite, lowest: data.lowest, highest: data.highest };
         onPath(data.points, { points: data.track, time: data.time, span: data.span });
       }
+      if (data.type === "passes") {
+        searches.get(data.id)?.(data.passes);
+        searches.delete(data.id);
+      }
       if (data.type === "failed") reject(new Error(data.reason));
       if (data.type === "keyframe") {
         store(data.index, data.data);
@@ -339,6 +350,13 @@ export function createSatellites(onPath: (points: Float32Array, track: Track) =>
       pathRequested = false;
       pathExpires = 0;
     },
+    findPasses: (stations, { latitude, longitude }, from, until) =>
+      new Promise((resolve) => {
+        const id = ++lastSearch;
+        searches.set(id, resolve);
+        const place = { latitude, longitude };
+        request({ type: "passes", id, satellites: stations, place, from, until });
+      }),
     setOpacity: (opacity) => {
       material.uniforms.opacity!.value = opacity;
     },

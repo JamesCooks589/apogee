@@ -127,7 +127,7 @@ A menu rather than a fixed list. Pick what's worth it after milestone 5.
 - [x] Models of the space station and Hubble to fly alongside, with solar panels that follow the Sun
 - [ ] More models: Starlink, and the European spacecraft that need permission first
 - [ ] Observatories mode: all telescopes and their targets, as a mode on the same page
-- [ ] "Over me": what's above you, and the next visible ISS pass
+- [x] "Over me": what's above you, and the next visible pass of either space station. Checked against Skyfield for six cities over ten days: the same 37 passes, to within 5 seconds
 - [ ] End-of-life notes. Low orbits differ widely: above roughly 1,000 km, natural decay can take centuries
 - [x] Descriptions for satellites GCAT thinks have stopped, and which design each Starlink is
 - [x] Portfolio card and case study

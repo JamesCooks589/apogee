@@ -79,7 +79,7 @@
   },
   "headers": [
     {
-      "source": "/(earth/.*|moon/.*|models/.*|stars.bin)",
+      "source": "/(earth/.*|moon/.*|models/.*|stars.bin|places.json)",
       "headers": [
         {
           "key": "Cache-Control",

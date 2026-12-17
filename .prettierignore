@@ -1,3 +1,4 @@
 dist/
 pnpm-lock.yaml
 apps/web/public/data/
+apps/web/public/places.json
