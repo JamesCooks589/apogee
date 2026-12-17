@@ -26,7 +26,8 @@ interface LoaderProps {
   /** Undefined until the 3D code has arrived and drawn its first frame. */
   scene: SceneHandle | undefined;
   fontReady: boolean;
-  failed: boolean;
+  /** Whether it can't load, or is taking too long. It still carries on if the rest turns up. */
+  trouble: "failed" | "slow" | undefined;
   pace: Pace;
   onDone: () => void;
 }
@@ -47,7 +48,7 @@ function between(from: ScreenCircle, to: ScreenCircle, t: number): ScreenCircle 
 }
 
 export function Loader(props: LoaderProps) {
-  const { scene, fontReady, failed } = props;
+  const { scene, fontReady, trouble } = props;
   const [layout, setLayout] = useState(() => layoutOrbit(window.innerWidth, window.innerHeight));
   const [phase, setPhase] = useState<"travelling" | "arrived" | "leaving">("travelling");
 
@@ -181,9 +182,13 @@ export function Loader(props: LoaderProps) {
           </li>
           <li>The highest point of something.</li>
         </ol>
-        {failed && (
-          <div className="failed" role="alert">
-            <p>The globe couldn’t load.</p>
+        {trouble && (
+          <div className="trouble" role="alert">
+            <p>
+              {trouble === "failed"
+                ? "The globe couldn’t load."
+                : "This is taking longer than it should."}
+            </p>
             <button type="button" onClick={() => window.location.reload()}>
               Try again
             </button>

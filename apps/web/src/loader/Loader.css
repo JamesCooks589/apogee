@@ -164,7 +164,7 @@
   opacity: 0;
 }
 
-.failed {
+.trouble {
   position: absolute;
   top: calc(100% + 20px);
   display: flex;
@@ -173,7 +173,7 @@
   gap: 10px 16px;
 }
 
-.failed p {
+.trouble p {
   margin: 0;
 }
 
