@@ -33,7 +33,9 @@ import type { CraftModel } from "../deepspace/loadCraftModel";
 import type { Aim } from "../deepspace/schedule";
 import { L_DISTANCE, MOON, sunAxes, type DeepSpaceFile } from "../deepspace/positions";
 import type { ScreenCircle } from "../loader/orbit";
-import { EARTH_RADIUS_KM } from "../satellites/keyframe";
+import type { Pass } from "../over/passes";
+import { horizonAt, lookAt, sunAt, sunHeight, type Look, type Place } from "../over/sky";
+import { EARTH_RADIUS_KM, KEYFRAME_STRIDE } from "../satellites/keyframe";
 import {
   createSatellites,
   HIDDEN_REACH,
@@ -80,6 +82,16 @@ export interface Insets {
   top?: number;
   bottom?: number;
   left?: number;
+}
+
+/** What's above the horizon somewhere, at the time shown. */
+export interface Overhead {
+  time: number;
+  satellites: ({ satellite: number } & Look)[];
+  /** The same, in the form filter takes. */
+  shown: Uint8Array<ArrayBuffer>;
+  /** How high the Sun is there, in degrees. */
+  sunHeight: number;
 }
 
 export interface SceneEvents {
@@ -151,6 +163,14 @@ export interface SceneHandle {
   showOrbit: (satellite: number | undefined) => void;
   /** Move the camera to where a satellite and its orbit can be seen. Dragging or zooming stops it. */
   flyTo: (satellite: number) => void;
+  /** Everything in the sky above a place. Undefined while positions are being worked out. */
+  lookUp: (place: Place) => Overhead | undefined;
+  /** When any of these can be seen from a place between two times, soonest first. */
+  findPasses: (satellites: number[], place: Place, from: number, until: number) => Promise<Pass[]>;
+  /** Move the camera to above a place on the ground. */
+  flyToPlace: (place: Place) => void;
+  /** Report where a place on the ground is on every frame, or undefined when it's out of view. */
+  followPlace: (place: Place, onMove: (spot: ScreenSpot | undefined) => void) => () => void;
   /** Report where a satellite is on every frame, or undefined when it's out of view. */
   follow: (satellite: number, onMove: (spot: ScreenSpot | undefined) => void) => () => void;
   /** Where a satellite is and how fast it's going. Undefined if its orbit can't be worked out. */
@@ -190,6 +210,7 @@ const VIEWPOINT_TALL = new Vector3(-0.68, 0.68, 0.28);
  */
 type Destination =
   | { satellite: number }
+  | { place: Place }
   | { reach: number }
   | { region: Region }
   | { closeUp: number; noradId: number; model: CraftModel }
@@ -202,6 +223,9 @@ type Flight = Exclude<Destination, CloseUpDestination> & {
   stage: Framing;
   started: number;
 };
+
+/** How far towards the equator of a place to look at it from, so what's above it stands clear. */
+const PLACE_TILT = MathUtils.degToRad(14);
 
 /** How far above a satellite's horizon the camera has to be to go straight in, as a sine. */
 const ABOVE_HORIZON = 0.3;
@@ -676,6 +700,16 @@ export function createScene(
       const radius = Math.min(restView().radius, (clear * 0.46) / going.reach);
       return new Spherical(distanceFor(radius), going.from.phi, going.from.theta);
     }
+    if ("place" in going) {
+      const { up, east } = horizonAt(going.place, clock.now());
+      const towards = new Vector3().copy(up).applyAxisAngle(
+        // North of the equator the camera goes south of the place, and the other way round.
+        new Vector3().copy(east),
+        going.place.latitude < 0 ? -PLACE_TILT : PLACE_TILT,
+      );
+      towards.multiplyScalar(distanceFor(clear * 0.62));
+      return new Spherical().setFromVector3(towards).makeSafe();
+    }
     const moment = satellites.moment();
     if (!moment || !positionAt(moment, going.satellite, point)) return undefined;
     const clearView = halfView * (clear / height);
@@ -792,6 +826,15 @@ export function createScene(
     const moment = satellites.moment();
     if (!near.visible || !moment || !positionAt(moment, satellite, point)) return undefined;
     if (satellite === closeUp.satellite() && closeUp.size(height) > DOT_SIZE) return undefined;
+    const behind = behindEarth(camera.position, point);
+    point.applyMatrix4(viewProjection);
+    if (point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) return undefined;
+    return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height, behind };
+  };
+
+  const locatePlace = (place: Place): ScreenSpot | undefined => {
+    if (!near.visible || closeUp.satellite() !== undefined) return undefined;
+    point.copy(horizonAt(place, clock.now()).up);
     const behind = behindEarth(camera.position, point);
     point.applyMatrix4(viewProjection);
     if (point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) return undefined;
@@ -1089,6 +1132,30 @@ export function createScene(
     flyTo: (satellite) => {
       if (satellite === closeUp.satellite() && !closeUp.isLeaving()) return;
       launch({ satellite });
+    },
+    lookUp: (place) => {
+      const moment = satellites.moment();
+      if (!moment) return undefined;
+      const time = clock.now();
+      const horizon = horizonAt(place, time);
+      const count = moment.from.length / KEYFRAME_STRIDE;
+      const shown = new Uint8Array(count);
+      const found: Overhead["satellites"] = [];
+      for (let satellite = 0; satellite < count; satellite++) {
+        if (!positionAt(moment, satellite, point)) continue;
+        const look = lookAt(horizon, point);
+        if (look.elevation <= 0) continue;
+        shown[satellite] = 1;
+        found.push({ satellite, ...look });
+      }
+      return { time, satellites: found, shown, sunHeight: sunHeight(horizon, sunAt(time)) };
+    },
+    findPasses: satellites.findPasses,
+    flyToPlace: (place) => launch({ place }),
+    followPlace: (place, onMove) => {
+      const follower = () => onMove(locatePlace(place));
+      followers.add(follower);
+      return () => followers.delete(follower);
     },
     follow: (satellite, onMove) => {
       const follower = () => onMove(locate(satellite));

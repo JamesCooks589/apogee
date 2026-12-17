@@ -28,20 +28,30 @@ export function isCloseInLink(href: string): boolean {
   return new URL(href).searchParams.get("view") === "close";
 }
 
+/** Whether a link such as ?view=over starts with what's over the visitor. */
+export function isOverInLink(href: string): boolean {
+  return new URL(href).searchParams.get("view") === "over";
+}
+
 /** What a link points at: a satellite's catalogue number, or the name of a spacecraft further out. */
 export type LinkTarget = number | string | undefined;
 
 /**
  * The same address, pointing at this satellite or spacecraft and this group, or at none, right now.
- * close is for a close look at a spacecraft.
+ * view is for a close look at a spacecraft, or for what's over the visitor.
  */
-export function linkTo(href: string, target: LinkTarget, group?: string, close = false): string {
+export function linkTo(
+  href: string,
+  target: LinkTarget,
+  group?: string,
+  view?: "close" | "over",
+): string {
   const url = new URL(href);
   const noradId = typeof target === "number" ? target : undefined;
   url.searchParams.delete("at");
   if (typeof target === "string") url.searchParams.set("craft", target);
   else url.searchParams.delete("craft");
-  if (close) url.searchParams.set("view", "close");
+  if (view) url.searchParams.set("view", view);
   else url.searchParams.delete("view");
   if (noradId === undefined) url.searchParams.delete("sat");
   else url.searchParams.set("sat", String(noradId));
@@ -58,7 +68,7 @@ export function shareLink(
   close?: boolean,
 ): string {
   const { origin, pathname } = new URL(href);
-  const link = linkTo(origin + pathname, target, undefined, close);
+  const link = linkTo(origin + pathname, target, undefined, close ? "close" : undefined);
   if (time === undefined) return link;
   return `${link}&at=${new Date(time).toISOString().slice(0, 19)}Z`;
 }

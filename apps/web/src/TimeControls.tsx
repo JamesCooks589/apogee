@@ -50,7 +50,11 @@ export function TimeControls({ clock, onJump }: TimeControlsProps) {
   };
 
   useEffect(() => {
-    const timer = setInterval(() => setReading(read(clock)), UPDATE_EVERY);
+    const timer = setInterval(() => {
+      setReading(read(clock));
+      // It can be changed from elsewhere too.
+      setRate(clock.rate());
+    }, UPDATE_EVERY);
     return () => clearInterval(timer);
   }, [clock]);
 

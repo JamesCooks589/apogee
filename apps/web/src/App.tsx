@@ -13,11 +13,15 @@ import {
   craftInLink,
   groupInLink,
   isCloseInLink,
+  isOverInLink,
   linkTo,
   satelliteInLink,
   timeInLink,
 } from "./link";
 import { Marker } from "./Marker";
+import { OverPanel } from "./over/OverPanel";
+import { PlaceMark } from "./over/PlaceMark";
+import { usePlace } from "./over/usePlace";
 import { TimeControls } from "./TimeControls";
 import { ViewControls } from "./ViewControls";
 import { Search } from "./Search";
@@ -112,6 +116,14 @@ export function App() {
   const [loading, setLoading] = useState(true);
   const [pace] = useState(() => (hasVisited() ? RETURN_VISIT : FIRST_VISIT));
 
+  /** Whether it shows what's over the visitor, when nothing is selected. */
+  const [over, setOver] = useState(false);
+  /** A space station that's up there now. */
+  const [station, setStation] = useState<number>();
+  const [linkedOver] = useState(() => isOverInLink(window.location.href));
+  const placeState = usePlace(over);
+  const isLookingUp = over && selected === undefined && craft === undefined;
+
   const info = satellites === "failed" ? undefined : satellites;
   const wantsGroups = group !== undefined || filterOpened > 0;
   const grouping = useMemo(() => {
@@ -204,23 +216,26 @@ export function App() {
     if (loading || !scene || !info || group === fittedGroup.current) return;
     if (group !== undefined && !filter) return;
     fittedGroup.current = group;
+    if (over) return;
     if (selected !== undefined) return;
     if (filter && filter.count < TINY_GROUP) scene.flyTo(filter.shown.indexOf(1));
     else scene.fitOrbits(filter ? reachOf(info, filter.shown) : 1);
-  }, [loading, scene, info, group, filter, selected]);
+  }, [loading, scene, info, group, filter, selected, over]);
 
   useEffect(() => {
     scene?.showOrbit(selected);
     scene?.selectCraft(craft);
-    if (selected === undefined && craft === undefined) return;
+    if (selected === undefined && craft === undefined && !over) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       setSelected(undefined);
       setCraft(undefined);
+      // The first Escape goes back to what's over the visitor, and the next one leaves that.
+      if (selected === undefined && craft === undefined) setOver(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [scene, selected, craft]);
+  }, [scene, selected, craft, over]);
 
   useEffect(() => {
     if (schedule && schedule !== "failed") scene?.aimWebb((time) => aimAt(schedule, time));
@@ -249,11 +264,13 @@ export function App() {
     const details = selected === undefined ? undefined : info?.details(selected);
     const groupId = group === undefined ? undefined : groups[group]!.id;
     const distant = craft === undefined ? undefined : craftById(craft);
-    const href = linkTo(window.location.href, details?.noradId ?? distant?.slug, groupId, close);
+    const target = details?.noradId ?? distant?.slug;
+    const view = close ? "close" : isLookingUp ? "over" : undefined;
+    const href = linkTo(window.location.href, target, groupId, view);
     if (href !== window.location.href) window.history.replaceState(null, "", href);
     const name = details?.name ?? distant?.name;
     document.title = name ? `${name} · Apogee` : "Apogee";
-  }, [loading, selected, craft, close, info, group]);
+  }, [loading, selected, craft, close, isLookingUp, info, group]);
 
   const goTo = (satellite: number) => {
     setCraft(undefined);
@@ -262,7 +279,16 @@ export function App() {
     scene?.flyTo(satellite);
   };
 
+  const lookUp = () => {
+    setSelected(undefined);
+    setCraft(undefined);
+    setGroup(undefined);
+    setIsNew(false);
+    setOver(true);
+  };
+
   const goToRegion = (next: Region, chosen?: number) => {
+    setOver(false);
     setSelected(undefined);
     setCraft(chosen);
     setRegion(next);
@@ -271,6 +297,7 @@ export function App() {
 
   const goToCraft = (id: number) => {
     setIsNew(false);
+    setOver(false);
     const place = craftById(id)!.region;
     if (place !== "moon") return goToRegion(place, id);
     setSelected(undefined);
@@ -289,6 +316,7 @@ export function App() {
         scene?.approachSatellite(linked, linkedId!).catch((error: unknown) => console.error(error));
       }
     } else if (info) setMissing(linkedId);
+    if (linkedOver) lookUp();
     const linkedCraft = crafts.find(({ slug }) => slug === linkedSlug);
     if (!linkedCraft || !landmarks) return;
     goToCraft(linkedCraft.id);
@@ -304,7 +332,7 @@ export function App() {
     satellites !== undefined,
     craftReady,
   ];
-  const station = info?.find(ISS);
+  const iss = info?.find(ISS);
   const distant = craft === undefined ? undefined : craftById(craft);
   /** At the Moon, or on the way there. */
   const moonward = atMoon || distant?.region === "moon";
@@ -341,6 +369,18 @@ export function App() {
             name={info.details(hovered).name}
           />
         )}
+        {scene && info && isLookingUp && station !== undefined && (
+          <Marker
+            key={`station-${station}`}
+            scene={scene}
+            satellite={station}
+            name={info.details(station).name}
+            selected
+          />
+        )}
+        {scene && isLookingUp && placeState.place && (
+          <PlaceMark scene={scene} place={placeState.place} />
+        )}
         {scene && landmarks && !loading && (
           <Landmarks scene={scene} landmarks={landmarks} selected={craft} onChoose={goToCraft} />
         )}
@@ -373,14 +413,15 @@ export function App() {
               // Otherwise the view would stay on the satellite.
               setSelected(undefined);
               setCraft(undefined);
+              setOver(false);
               setGroup(next);
             }}
             onOpen={() => setSearched(true)}
           />
-          {isNew && !deep && station !== undefined && (
+          {isNew && !deep && iss !== undefined && (
             <p className="welcome">
               <span>New here?</span>
-              <button type="button" onClick={() => goTo(station)}>
+              <button type="button" onClick={() => goTo(iss)}>
                 See the space station
               </button>
             </p>
@@ -398,6 +439,19 @@ export function App() {
               onExpand={setExpanded}
               onSwitch={setSelected}
               onClose={() => setSelected(undefined)}
+            />
+          )}
+          {scene && isLookingUp && (
+            <OverPanel
+              scene={scene}
+              clock={clock}
+              satellites={info}
+              state={placeState}
+              expanded={expanded}
+              onExpand={setExpanded}
+              onChoose={goTo}
+              onStation={setStation}
+              onClose={() => setOver(false)}
             />
           )}
           {scene && distant && (
@@ -420,6 +474,7 @@ export function App() {
             group={group}
             onGroup={(next) => {
               setCraft(undefined);
+              setOver(false);
               setGroup(next);
             }}
             onOpen={() => setFilterOpened((times) => times + 1)}
@@ -434,13 +489,16 @@ export function App() {
             onJump={() => {
               // It's somewhere else by then, often behind Earth.
               if (selected !== undefined) scene?.flyTo(selected);
+              else if (isLookingUp && placeState.place) scene?.flyToPlace(placeState.place);
             }}
           />
-          {scene && landmarks && (
+          {scene && (
             <div
-              className={selectedName || distant ? "deep-space with-panel" : "deep-space"}
+              className={
+                selectedName || distant || isLookingUp ? "deep-space with-panel" : "deep-space"
+              }
               role="group"
-              aria-label="Deep space"
+              aria-label="Where to look"
             >
               {deep ? (
                 <>
@@ -468,9 +526,18 @@ export function App() {
                   </button>
                 </>
               ) : (
-                <button type="button" onClick={() => goToRegion(region)}>
-                  Deep space
-                </button>
+                <>
+                  {!isLookingUp && (
+                    <button type="button" onClick={lookUp}>
+                      Over me
+                    </button>
+                  )}
+                  {landmarks && (
+                    <button type="button" onClick={() => goToRegion(region)}>
+                      Deep space
+                    </button>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -479,6 +546,7 @@ export function App() {
               isInShadow={scene.isInShadow}
               satellites={info}
               shown={filter?.count}
+              over={isLookingUp && placeState.place !== undefined}
               selected={selected !== undefined}
               aimed={selected !== undefined && info.details(selected).noradId === HUBBLE}
               region={!deep ? undefined : atMoon ? "moon" : region}

@@ -1,4 +1,6 @@
 import type { SatRec } from "satellite.js";
+import { findPasses, type Pass } from "../over/passes";
+import type { Place } from "../over/sky";
 import { computeGroundTrack, trackSpan } from "./groundTrack";
 import { computeKeyframe, KEYFRAME_SECONDS } from "./keyframe";
 import { computeOrbitPath, heightRange, orbitPeriod } from "./orbitPath";
@@ -10,7 +12,16 @@ export type WorkerRequest =
   /** The keyframe with this index, counted in keyframe lengths since 1970. */
   | { type: "keyframe"; index: number }
   /** One satellite's whole orbit and the ground it passes over, around this time, in milliseconds since 1970. */
-  | { type: "path"; satellite: number; time: number };
+  | { type: "path"; satellite: number; time: number }
+  /** When these can be seen from somewhere between two times. id comes back with the answer. */
+  | {
+      type: "passes";
+      id: number;
+      satellites: number[];
+      place: Place;
+      from: number;
+      until: number;
+    };
 
 export type WorkerMessage =
   | {
@@ -37,6 +48,7 @@ export type WorkerMessage =
       span: number;
       track: Float32Array<ArrayBuffer>;
     }
+  | { type: "passes"; id: number; passes: Pass[] }
   | { type: "failed"; reason: string };
 
 const send = (message: WorkerMessage, transfer: Transferable[] = []) =>
@@ -73,6 +85,16 @@ self.addEventListener("message", async ({ data: request }: MessageEvent<WorkerRe
       points.buffer,
       track.buffer,
     ]);
+    return;
+  }
+  if (request.type === "passes") {
+    const { id, place, from, until } = request;
+    const passes = request.satellites.flatMap((index) => {
+      const orbit = satellites[index];
+      return orbit ? findPasses(orbit, index, place, from, until) : [];
+    });
+    passes.sort((one, other) => one.start.time - other.start.time);
+    send({ type: "passes", id, passes });
     return;
   }
   const { index } = request;
