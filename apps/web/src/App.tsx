@@ -39,6 +39,10 @@ import type { SceneHandle } from "./scene/createScene";
 const FIRST_VISIT: Pace = { trip: 3000, rest: 700, flight: 1900 };
 const RETURN_VISIT: Pace = { trip: 800, rest: 200, flight: 1100 };
 const FONT_PATIENCE = 1500;
+/** A download can stall without ever failing, so after this long the page opens without the maps. */
+const MAP_PATIENCE = 12_000;
+/** The rest can't be left out, so after this long the loader offers another try. */
+const LOAD_PATIENCE = 15_000;
 /** The International Space Station's catalogue number. */
 const ISS = 25544;
 /** A group this small could all be behind Earth. */
@@ -74,7 +78,9 @@ export function App() {
   const [fontReady, setFontReady] = useState(false);
   const [failed, setFailed] = useState(false);
   // "failed" still counts as finished: the page works with a plain globe or without satellites.
-  const [earth, setEarth] = useState<"ready" | "failed">();
+  const [earth, setEarth] = useState<"ready" | "late" | "failed">();
+  /** Still loading after longer than it should take. */
+  const [slow, setSlow] = useState(false);
   const [satellites, setSatellites] = useState<SatelliteInfo | "failed">();
   const [landmarks, setLandmarks] = useState<Landmark[]>();
   /** Zoomed out past the Moon, where satellites are only a glow. */
@@ -139,6 +145,8 @@ export function App() {
   useEffect(() => {
     let cancelled = false;
     let handle: SceneHandle | undefined;
+    let mapTimer: number | undefined;
+    const slowTimer = window.setTimeout(() => setSlow(true), LOAD_PATIENCE);
 
     void loadFont().then(() => {
       if (!cancelled) setFontReady(true);
@@ -177,6 +185,8 @@ export function App() {
           })
           .catch((error: unknown) => console.error(error))
           .finally(() => !cancelled && setCraftReady(true));
+        // If they do turn up later, they go straight onto the globe.
+        mapTimer = window.setTimeout(() => setEarth((known) => known ?? "late"), MAP_PATIENCE);
         handle.earthReady.then(
           () => !cancelled && setEarth("ready"),
           (error: unknown) => {
@@ -199,6 +209,8 @@ export function App() {
 
     return () => {
       cancelled = true;
+      window.clearTimeout(mapTimer);
+      window.clearTimeout(slowTimer);
       handle?.dispose();
     };
   }, [clock]);
@@ -397,7 +409,7 @@ export function App() {
           loaded={loaded}
           scene={scene}
           fontReady={fontReady}
-          failed={failed}
+          trouble={failed ? "failed" : slow && loaded < 1 ? "slow" : undefined}
           pace={pace}
           onDone={onDone}
         />
@@ -570,6 +582,11 @@ export function App() {
         <p className="notice" role="alert">
           {satellites === "failed" ? "The satellites" : "The map of Earth"} couldn’t load. Refresh
           the page to try again.
+        </p>
+      )}
+      {!loading && satellites !== "failed" && earth === "late" && (
+        <p className="notice" role="status">
+          The map of Earth is still loading.
         </p>
       )}
     </>
