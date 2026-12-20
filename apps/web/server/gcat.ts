@@ -1,12 +1,14 @@
 /**
  * Reads Jonathan McDowell's General Catalog of Artificial Space Objects (GCAT), which says what
- * satellites are for, who runs them, who built them and what they weigh.
+ * satellites are for, who runs them, who built them, what they weigh and which rocket took them up.
  * https://planet4589.org/space/gcat, licensed CC BY 4.0: keep the credit in the app and README.
  */
 const ROOT = "https://planet4589.org/space/gcat/tsv";
 export const ACTIVE_URL = `${ROOT}/derived/active.tsv`;
 /** Every payload ever launched, including those thought to have stopped. The second starts at 100000. */
 export const PAYLOAD_URLS = [`${ROOT}/cat/psatcat.tsv`, `${ROOT}/cat/psatcat100k.tsv`];
+/** Every launch to orbit, with a line for each thing it carried. */
+export const LAUNCHES_URL = `${ROOT}/derived/launchlog.tsv`;
 export const ORGS_URL = `${ROOT}/tables/orgs.tsv`;
 
 export interface GcatDetails {
@@ -69,6 +71,46 @@ function noradIdOf(id: string): number | undefined {
 
 /** Drops the marks for a best guess, and for a less important mission. */
 const tidyCategory = (category: string) => category.replace(/[?*]/g, "");
+
+/** Rockets better known by another name, or by a shorter one than GCAT's. The first match wins. */
+const rockets: [pattern: RegExp, name: string][] = [
+  [/^Chang Zheng /, "Long March "],
+  [/^Soyuz-(2-|ST).*/, "Soyuz 2"],
+  [/^Ariane ([456]).*/, "Ariane $1"],
+  [/^Atlas V .*/, "Atlas V"],
+  [/^Atlas 3.*/, "Atlas III"],
+  [/^Atlas IIA.*/, "Atlas II"],
+  [/^Delta 4.*/, "Delta IV"],
+  [/^Delta [67]\d{3}.*/, "Delta II"],
+  [/^Delta \d{4}.*/, "Delta"],
+  [/^Titan 4.*/, "Titan IV"],
+  [/^(H-IIA|H3|PSLV|Minotaur-C|Taurus|Starship|Vulcan Centaur|Pegasus)\b.*/, "$1"],
+  [/^GSLV Mk III$/, "LVM3"],
+  [/^GSLV .*/, "GSLV"],
+  [/^Kosmos 11K65M.*/, "Kosmos-3M"],
+  [/^Lijian-/, "Kinetica-"],
+  [/^Gushenxing[ -]/, "Ceres-"],
+  [/^Jielong-/, "Smart Dragon-"],
+  [/^Yinli-/, "Gravity-"],
+  [/^Shuang Quxian /, "Hyperbola-"],
+];
+
+/** The everyday name for a rocket, without its upper stage. */
+export function tidyRocket(type: string): string {
+  const name = type.split("/")[0]!;
+  const [pattern, better] = rockets.find(([start]) => start.test(name)) ?? ["", ""];
+  return name.replace(pattern, better);
+}
+
+/** Which rocket took up each thing, by NORAD number. */
+export function readRockets(launches: string): Map<number, string> {
+  const rockets = new Map<number, string>();
+  for (const [id, type] of readTable(launches, ["JCAT", "LV_Type"])) {
+    const noradId = noradIdOf(id!);
+    if (noradId !== undefined && type) rockets.set(noradId, tidyRocket(type));
+  }
+  return rockets;
+}
 
 /** The year in a date, or 0 for the * that means it's still working. */
 const yearOf = (date: string) => Number(/^\d{4}/.exec(date)?.[0] ?? 0);

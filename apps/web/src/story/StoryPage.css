@@ -1,0 +1,639 @@
+.story {
+  --column: 660px;
+  --timeline: 76px;
+  --side: max(20px, env(safe-area-inset-left));
+
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 0;
+  background: var(--space);
+  color: var(--text);
+  font: 400 18px/1.65 var(--font);
+}
+
+.story-page:focus {
+  outline: none;
+}
+
+.story a {
+  color: inherit;
+}
+
+.story-close {
+  position: fixed;
+  z-index: 3;
+  top: 16px;
+  right: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.story-close path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+.story-wait {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  height: 100dvh;
+}
+
+/* The opening picture, with the title over the bottom of it. */
+.story-top {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  /* Leaves the timeline showing at the bottom of the screen. */
+  min-height: min(100dvh - var(--timeline), 1100px);
+}
+
+.story-top img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.story-top::after {
+  content: "";
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, rgb(9 10 11 / 85%) 75%, var(--space));
+}
+
+.story-top div {
+  position: relative;
+  z-index: 1;
+  width: min(1400px, 100%);
+  margin: 0 auto;
+  padding: 0 var(--side) 40px;
+}
+
+.story h1 {
+  margin: 0 0 0 -0.04em;
+  font-size: clamp(64px, 15vw, 210px);
+  font-weight: 750;
+  font-stretch: 118%;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+.story-top p {
+  max-width: 30em;
+  margin: 20px 0 0;
+  font-size: clamp(18px, 1.8vw, 23px);
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.story-facts {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 20px 32px;
+  width: min(1400px, 100%);
+  margin: 0 auto;
+  padding: 40px var(--side) 0;
+}
+
+.story-facts dt {
+  color: var(--text-quiet);
+  font-size: 15px;
+}
+
+.story-facts dd {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* The dates, which stay at the top on the way down. */
+.timeline {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  height: var(--timeline);
+  /* Clear of the Close button. */
+  padding: 0 132px 0 8px;
+  border-bottom: 1px solid var(--line);
+  background: var(--space);
+}
+
+.timeline ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--count), 1fr);
+  width: min(1260px, 100%);
+  height: 100%;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  cursor: grab;
+  user-select: none;
+  /* Sideways drags are for this, and up and down still scrolls. */
+  touch-action: pan-y;
+}
+
+.timeline ol:active {
+  cursor: grabbing;
+}
+
+/* From the middle of the first date to the middle of the last, and how much of that is behind you. */
+.timeline ol::before,
+.timeline ol::after {
+  content: "";
+  position: absolute;
+  top: 19px;
+  left: calc(50% / var(--count));
+  width: calc(100% - 100% / var(--count));
+  height: 2px;
+  background: var(--line);
+}
+
+.timeline ol::after {
+  width: calc(var(--place, 0) * 100% / var(--count));
+  background: var(--accent);
+}
+
+.timeline button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 32px 0 0;
+  border: 0;
+  background: none;
+  color: var(--text-quiet);
+  font-size: 13px;
+  line-height: 1.1;
+  cursor: inherit;
+}
+
+.timeline button::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line-bright);
+  border-radius: 50%;
+  background: var(--space);
+}
+
+.timeline .when {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline .passed button::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.timeline button[aria-current] {
+  color: var(--text);
+}
+
+.timeline button[aria-current]::before {
+  box-shadow: 0 0 0 4px rgb(255 106 43 / 30%);
+}
+
+.timeline button:hover::before {
+  border-color: var(--text);
+}
+
+.timeline button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Text */
+.story section,
+.story footer {
+  width: min(var(--column) + 2 * var(--side), 100%);
+  margin: 0 auto;
+  padding: 0 var(--side);
+}
+
+/* So that a picture beside the text never runs into the next one. */
+.story section {
+  display: flow-root;
+}
+
+.story section:has(> h2) {
+  margin-top: clamp(80px, 11vw, 140px);
+}
+
+.story h2 {
+  margin: 0 0 22px;
+  font-size: clamp(32px, 4.6vw, 50px);
+  font-weight: 750;
+  font-stretch: 118%;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.story h3 {
+  margin: 34px 0 4px;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.story section > p {
+  margin: 0 0 1.1em;
+  text-wrap: pretty;
+}
+
+/* Where it comes from */
+.story .read-more {
+  margin-top: 28px;
+  color: var(--text-quiet);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.story .read-more h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.story .read-more ul {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story .read-more a {
+  display: inline-block;
+  padding: 3px 0;
+}
+
+.story .source {
+  color: var(--text-quiet);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* Pictures */
+.story figure {
+  margin: 0;
+}
+
+.story :is(figure, .pair) img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #121416;
+}
+
+.story figcaption {
+  max-width: 44em;
+  padding-top: 10px;
+  color: var(--text-quiet);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.story figcaption strong {
+  display: block;
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.story :is(.wide, .full, .before-after, .story-row) {
+  margin: 56px auto;
+}
+
+.story .wide {
+  width: min(1000px, 100%);
+}
+
+.story .full img {
+  max-height: 100dvh;
+  object-fit: cover;
+}
+
+.story .full figcaption {
+  margin: 0 auto;
+  padding-right: var(--side);
+  padding-left: var(--side);
+}
+
+.story .aside {
+  float: right;
+  width: 340px;
+  margin: 8px -170px 20px 36px;
+}
+
+.story section > figure:not(.aside) {
+  margin-top: 28px;
+}
+
+.story-row {
+  display: flex;
+  gap: 16px;
+  width: min(1400px, 100%);
+  padding: 0 var(--side);
+}
+
+/* With flex-grow set to each picture's shape, they all come out the same height. */
+.story-row figure {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.gallery .reef {
+  width: min(1400px, 100%);
+  margin: 0 auto;
+  padding: 0 var(--side);
+}
+
+.gallery .story-row {
+  margin: 40px auto 0;
+}
+
+/* Before and after */
+.before-after {
+  width: min(760px, 100%);
+}
+
+.pair {
+  position: relative;
+  overflow: hidden;
+}
+
+.before {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(100% - var(--share)) 0 0);
+}
+
+/* Half a thumb wider on each side, so the middle of the thumb reaches both edges. */
+.pair input {
+  position: absolute;
+  top: 0;
+  left: -22px;
+  width: calc(100% + 44px);
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.pair input::-webkit-slider-thumb {
+  width: 44px;
+  height: 44px;
+}
+
+.pair input::-moz-range-thumb {
+  width: 44px;
+  height: 44px;
+}
+
+.divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--share);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+  pointer-events: none;
+}
+
+.divider svg {
+  position: absolute;
+  top: calc(50% - 22px);
+  left: -21px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--text);
+}
+
+.divider path {
+  fill: none;
+  stroke: var(--space);
+  stroke-width: 2;
+}
+
+.pair input:focus-visible + .divider svg {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The five visits */
+.visits {
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visits li {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+
+.visits h3 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 750;
+  font-stretch: 118%;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.visits p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+/* Today */
+.looking-at {
+  margin: 30px 0;
+  padding: 18px 0;
+  border: solid var(--line);
+  border-width: 1px 0;
+}
+
+.looking-at p {
+  margin: 0;
+  color: var(--text-quiet);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.looking-at .kind {
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.story-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 30px;
+}
+
+.story footer {
+  margin-top: 100px;
+  padding-bottom: max(60px, env(safe-area-inset-bottom));
+  color: var(--text-quiet);
+  font-size: 14px;
+}
+
+.story summary {
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+.story summary:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+.story footer ul {
+  margin: 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+
+.story footer li {
+  margin-top: 6px;
+}
+
+/* No room beside the text. */
+@media (max-width: 1060px) {
+  .story .aside {
+    width: 280px;
+    margin-right: 0;
+  }
+}
+
+@media (max-width: 1000px) {
+  .story .wide figcaption {
+    padding-right: var(--side);
+    padding-left: var(--side);
+  }
+}
+
+/* No room for what happened, only when. */
+@media (max-width: 900px) {
+  .story {
+    --timeline: 60px;
+  }
+
+  .timeline .what {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 700px) {
+  .story {
+    font-size: 17px;
+  }
+
+  .timeline {
+    padding: 0 60px 0 4px;
+  }
+
+  .timeline .when {
+    font-size: 13px;
+  }
+
+  /* Only the cross, to cover less of the text. */
+  .story-close {
+    top: 8px;
+    right: 12px;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+    font-size: 0;
+    gap: 0;
+  }
+
+  .story-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .story .aside {
+    float: none;
+    width: 100%;
+    margin: 28px 0;
+  }
+
+  /* Edge to edge, with the captions lined up with the text. */
+  .story-row,
+  .gallery .reef {
+    display: block;
+    padding: 0;
+  }
+
+  .story-row figure + figure {
+    margin-top: 36px;
+  }
+
+  .story :is(.story-row, .reef, .before-after) figcaption {
+    padding-right: var(--side);
+    padding-left: var(--side);
+  }
+
+  .visits li {
+    grid-template-columns: 92px 1fr;
+  }
+
+  .visits h3 {
+    font-size: 27px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .story {
+    animation: story-in 300ms ease-out;
+  }
+
+  @keyframes story-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* The smallest phones. */
+@media (max-width: 350px) {
+  .timeline .when {
+    font-size: 11px;
+  }
+}

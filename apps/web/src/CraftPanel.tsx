@@ -4,6 +4,8 @@ import { MOON } from "./deepspace/positions";
 import type { Moment, Schedule } from "./deepspace/schedule";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
+import { PictureOf } from "./pictures/PictureOf";
+import { useReference } from "./pictures/pictures";
 import { ShareButton } from "./ShareButton";
 import { useApproach } from "./useApproach";
 import { usePanelInsets } from "./usePanelInsets";
@@ -77,6 +79,7 @@ export function CraftPanel({
   if (along && !close) setAlong(false);
   const isWebb = craft.id === WEBB;
   const { name, fullName, region, purpose, text, mission } = craft;
+  const reference = useReference(craft.id, name);
 
   return (
     <section ref={ref} className={expanded ? "info expanded" : "info"} aria-labelledby="info-name">
@@ -94,9 +97,16 @@ export function CraftPanel({
         </button>
       </header>
 
+      {reference?.picture && <PictureOf key={reference.picture.id} picture={reference.picture} />}
+
       {isWebb && <ScheduleNow telescope="Webb" schedule={schedule} moment={moment} clock={clock} />}
 
       <p className="about">{text}</p>
+      {reference?.article && (
+        <p className="read-more">
+          <a href={reference.article}>Read more: {reference.title} on Wikipedia</a>
+        </p>
+      )}
 
       {distance === undefined ? (
         <p className="about">NASA’s JPL hasn’t published where it is on this date.</p>
@@ -159,7 +169,12 @@ export function CraftPanel({
         >
           {expanded ? "Fewer details" : "Details"}
         </button>
-        <ShareButton name={fullName} target={craft.slug} clock={clock} close={close} />
+        <ShareButton
+          name={fullName}
+          target={craft.slug}
+          clock={clock}
+          view={close ? "close" : undefined}
+        />
       </div>
 
       <dl className="facts">

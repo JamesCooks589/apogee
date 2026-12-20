@@ -2,15 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { HUBBLE, HubbleNow } from "./HubbleNow";
 import { LightNote } from "./LightNote";
 import { describe, nicknameOf } from "./satellites/about";
+import { anecdotes } from "./satellites/anecdotes";
 import type { CatalogEntry } from "./satellites/catalog";
 import type { HeightRange, SatelliteInfo } from "./satellites/createSatellites";
 import { models } from "./satellites/models";
+import { PictureOf } from "./pictures/PictureOf";
+import { useReference } from "./pictures/pictures";
 import { orbitFacts } from "./satellites/orbitFacts";
 import { orbitTypes } from "./satellites/orbitTypes";
 import type { Telemetry } from "./satellites/telemetry";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
 import { useApproach } from "./useApproach";
+import { stories } from "./story/stories";
 import { ShareButton } from "./ShareButton";
 import { usePanelInsets } from "./usePanelInsets";
 import "./InfoPanel.css";
@@ -29,6 +33,8 @@ interface InfoPanelProps {
   onExpand: (expanded: boolean) => void;
   /** Show one of the other satellites in the same place. */
   onSwitch: (satellite: number) => void;
+  /** Open the page about its history. */
+  onStory: () => void;
   onClose: () => void;
 }
 
@@ -88,6 +94,7 @@ export function InfoPanel({
   close,
   onExpand,
   onSwitch,
+  onStory,
   onClose,
 }: InfoPanelProps) {
   const ref = useRef<HTMLElement>(null);
@@ -102,6 +109,8 @@ export function InfoPanel({
   const about = describe(noradId, name, entry);
   const orbitName = `${orbitTypes[orbit]?.name} orbit`;
   const host = entry?.dockedTo ? satellites.find(entry.dockedTo) : undefined;
+
+  const reference = useReference(noradId, name);
 
   const hasModel = noradId in models;
   const [model, approach] = useApproach(() => scene.approachSatellite(selected, noradId));
@@ -121,12 +130,25 @@ export function InfoPanel({
         </button>
       </header>
 
+      {reference?.picture && <PictureOf key={reference.picture.id} picture={reference.picture} />}
+
+      {noradId in stories && (
+        <button type="button" className="read-story" onClick={onStory}>
+          Read its story
+        </button>
+      )}
+
       {noradId === HUBBLE && <HubbleNow scene={scene} satellite={selected} clock={clock} />}
 
       {about ? (
         <p className="about">{about.text}</p>
       ) : (
         entry && <p className="about">The catalogues don’t say what this one is for.</p>
+      )}
+      {reference?.article && !(noradId in stories) && (
+        <p className="read-more">
+          <a href={reference.article}>Read more: {reference.title} on Wikipedia</a>
+        </p>
       )}
 
       <dl className="live">
@@ -159,8 +181,15 @@ export function InfoPanel({
         >
           {expanded ? "Fewer details" : "Details"}
         </button>
-        <ShareButton name={nickname ?? name} target={noradId} clock={clock} close={close} />
+        <ShareButton
+          name={nickname ?? name}
+          target={noradId}
+          clock={clock}
+          view={close ? "close" : undefined}
+        />
       </div>
+
+      {noradId in anecdotes && <p className="anecdote">{anecdotes[noradId]}</p>}
 
       {companions.length > 0 && (
         <section className="here" aria-labelledby="here-title">
@@ -209,6 +238,12 @@ export function InfoPanel({
           <dd>{entry.launchDate ? dateFormat.format(Date.parse(entry.launchDate)) : "Unknown"}</dd>
           <dt>From</dt>
           <dd>{entry.launchSite ?? "Unknown"}</dd>
+          {entry.rocket && (
+            <>
+              <dt>Rocket</dt>
+              <dd>{entry.rocket}</dd>
+            </>
+          )}
           {entry.operator && (
             <>
               <dt>Run by</dt>

@@ -1,0 +1,35 @@
+.picture {
+  flex: none;
+  margin: 14px 0 0;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.picture figcaption {
+  margin-top: 6px;
+  color: var(--text-quiet);
+  font-size: 12px;
+}
+
+.picture a,
+.info .read-more a {
+  color: inherit;
+}
+
+.info .read-more {
+  margin: 8px 0 0;
+  color: var(--text-quiet);
+}
+
+/* The short panel is for seeing the globe. */
+@media (max-width: 600px) {
+  .info:not(.expanded) :is(.picture, .read-more) {
+    display: none;
+  }
+}

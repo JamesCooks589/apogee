@@ -45,11 +45,13 @@ describe("orbit path", () => {
   it.each(samples.map((row) => [row[1], row] as const))("bounds the height of %s", (_, row) => {
     const satellite = toSatrec(row);
     const { lowest, highest } = heightRange(computeOrbitPath(satellite, time));
+    // Large orbits shift a little more during one trip round.
+    const slack = 3 + highest / 5000;
     for (let part = -0.5; part <= 0.5; part += 0.01) {
       const date = new Date(time + part * orbitPeriod(satellite));
       const { height } = eciToGeodetic(propagate(satellite, date)!.position, 0);
-      expect(height).toBeGreaterThan(lowest - 3);
-      expect(height).toBeLessThan(highest + 3);
+      expect(height).toBeGreaterThan(lowest - slack);
+      expect(height).toBeLessThan(highest + slack);
     }
   });
 

@@ -14,6 +14,7 @@ import {
   groupInLink,
   isCloseInLink,
   isOverInLink,
+  isStoryInLink,
   linkTo,
   satelliteInLink,
   timeInLink,
@@ -35,6 +36,8 @@ import { models } from "./satellites/models";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock, isWithinReach } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
+import { stories } from "./story/stories";
+import { StoryPage } from "./story/StoryPage";
 
 const FIRST_VISIT: Pace = { trip: 3000, rest: 700, flight: 1900 };
 const RETURN_VISIT: Pace = { trip: 800, rest: 200, flight: 1100 };
@@ -115,6 +118,7 @@ export function App() {
   /** Spacecraft are only worth waiting for when the link is to one. */
   const [craftReady, setCraftReady] = useState(linkedSlug === undefined);
   const [linkedId] = useState(() => satelliteInLink(window.location.href));
+  const [linkedStory] = useState(() => isStoryInLink(window.location.href));
   const [linkedTime] = useState(() => timeInLink(window.location.href));
   const [tooFar] = useState(() => linkedTime !== undefined && !isWithinReach(linkedTime));
   const [clock] = useState(() => createClock(tooFar ? undefined : linkedTime));
@@ -129,6 +133,9 @@ export function App() {
   const [linkedOver] = useState(() => isOverInLink(window.location.href));
   const placeState = usePlace(over);
   const isLookingUp = over && selected === undefined && craft === undefined;
+
+  /** Whether the selected satellite's story covers the page. */
+  const [reading, setReading] = useState(false);
 
   const info = satellites === "failed" ? undefined : satellites;
   const wantsGroups = group !== undefined || filterOpened > 0;
@@ -215,6 +222,30 @@ export function App() {
     };
   }, [clock]);
 
+  const selectedId = selected === undefined ? undefined : info?.details(selected).noradId;
+  const story = reading && selectedId !== undefined ? stories[selectedId] : undefined;
+  const isCovered = story !== undefined;
+
+  useEffect(() => {
+    scene?.pause(isCovered);
+  }, [scene, isCovered]);
+
+  // A story is the only thing with its own place in the browser's history, so Back leaves it.
+  useEffect(() => {
+    const onPopState = () => {
+      const wanted = isStoryInLink(window.location.href);
+      const id = satelliteInLink(window.location.href);
+      const satellite = wanted && id !== undefined ? info?.find(id) : undefined;
+      if (satellite !== undefined) {
+        setCraft(undefined);
+        setSelected(satellite);
+      }
+      setReading(satellite !== undefined);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [info]);
+
   useEffect(() => {
     scene?.colorByOrbit(colored);
   }, [scene, colored]);
@@ -277,18 +308,31 @@ export function App() {
     const groupId = group === undefined ? undefined : groups[group]!.id;
     const distant = craft === undefined ? undefined : craftById(craft);
     const target = details?.noradId ?? distant?.slug;
-    const view = close ? "close" : isLookingUp ? "over" : undefined;
+    const view = isCovered ? "story" : close ? "close" : isLookingUp ? "over" : undefined;
     const href = linkTo(window.location.href, target, groupId, view);
-    if (href !== window.location.href) window.history.replaceState(null, "", href);
+    if (href !== window.location.href) window.history.replaceState(window.history.state, "", href);
     const name = details?.name ?? distant?.name;
-    document.title = name ? `${name} · Apogee` : "Apogee";
-  }, [loading, selected, craft, close, isLookingUp, info, group]);
+    document.title = story ? `${story.title} · Apogee` : name ? `${name} · Apogee` : "Apogee";
+  }, [loading, selected, craft, close, isCovered, story, isLookingUp, info, group]);
 
   const goTo = (satellite: number) => {
     setCraft(undefined);
     setSelected(satellite);
     setIsNew(false);
     scene?.flyTo(satellite);
+  };
+
+  const openStory = () => {
+    const href = linkTo(window.location.href, selectedId, undefined, "story");
+    window.history.pushState({ story: true }, "", href);
+    setReading(true);
+  };
+
+  const closeStory = () => {
+    // Opened from a link, there's nothing of ours to go back to.
+    const state = window.history.state as { story?: boolean } | null;
+    if (state?.story) window.history.back();
+    else setReading(false);
   };
 
   const lookUp = () => {
@@ -323,6 +367,7 @@ export function App() {
     const linked = linkedId === undefined ? undefined : info?.find(linkedId);
     if (linked !== undefined) {
       goTo(linked);
+      setReading(linkedStory);
       // Without the model, the view stays on the whole Earth.
       if (linkedClose && linkedId! in models) {
         scene?.approachSatellite(linked, linkedId!).catch((error: unknown) => console.error(error));
@@ -450,6 +495,7 @@ export function App() {
               close={close}
               onExpand={setExpanded}
               onSwitch={setSelected}
+              onStory={openStory}
               onClose={() => setSelected(undefined)}
             />
           )}
@@ -566,6 +612,21 @@ export function App() {
             />
           )}
         </>
+      )}
+      {scene && story && selected !== undefined && (
+        <StoryPage
+          key={selectedId}
+          story={story}
+          clock={clock}
+          height={scene.measure(selected)?.height}
+          onApproach={() => {
+            closeStory();
+            scene
+              .approachSatellite(selected, selectedId!)
+              .catch((error: unknown) => console.error(error));
+          }}
+          onClose={closeStory}
+        />
       )}
       {!loading && tooFar && missing === undefined && (
         <p className="notice" role="alert">

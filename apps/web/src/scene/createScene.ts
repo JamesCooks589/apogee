@@ -110,6 +110,8 @@ export interface SceneEvents {
 export interface SceneHandle {
   /** Place Earth at a spot and size on screen. Undefined hands the camera to the visitor. */
   setView: (view: ScreenCircle | undefined) => void;
+  /** Stop drawing while something covers the whole page. */
+  pause: (paused: boolean) => void;
   /** Where Earth sits once the page has loaded. */
   restView: () => ScreenCircle;
   colorByOrbit: (colored: boolean) => void;
@@ -993,6 +995,7 @@ export function createScene(
   renderer.setAnimationLoop(render);
 
   return {
+    pause: (paused) => renderer.setAnimationLoop(paused ? null : render),
     setView: (next) => {
       view = next;
       if (!next) {
