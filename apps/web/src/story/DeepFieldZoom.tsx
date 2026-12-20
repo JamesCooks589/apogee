@@ -16,9 +16,11 @@ import {
   viewAt,
   type View,
 } from "./deepField";
+import { PlayerControls, usePlayer } from "./Player";
 
 /** How long it takes to play from one end to the other. */
 const LENGTH = 24_000;
+const STOPS = [0.3, ARRIVED, EXPOSED, 1];
 const FOLDER = `${import.meta.env.BASE_URL}stories/deep-field/`;
 /** The square around the patch never gets smaller than this, in pixels. */
 const SMALLEST_SQUARE = 16;
@@ -67,8 +69,8 @@ function drawStars(canvas: HTMLCanvasElement, stars: Int16Array, view: View) {
 
 /** Zooms from the night sky into the spot Hubble looked at for ten days. */
 export function DeepFieldZoom() {
-  const [place, setPlace] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const player = usePlayer({ length: LENGTH, stops: STOPS });
+  const { place } = player;
   const [stars, setStars] = useState<Int16Array>();
   const [size, setSize] = useState(0);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -102,32 +104,6 @@ export function DeepFieldZoom() {
     if (stars && size && starlight > 0) drawStars(canvasRef.current!, stars, viewAt(place));
   }, [stars, size, starlight, place]);
 
-  useEffect(() => {
-    if (!playing) return;
-    let last = performance.now();
-    let frame = requestAnimationFrame(function step(now) {
-      const passed = Math.max(0, now - last) / LENGTH;
-      last = now;
-      setPlace((from) => Math.min(1, from + passed));
-      frame = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [playing]);
-
-  const isOver = place >= 1;
-  const isPlaying = playing && !isOver;
-
-  const onPress = () => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      // One step at a time, without the movement between.
-      const stops = [0, 0.3, ARRIVED, EXPOSED, 1];
-      setPlace(stops.find((stop) => stop > place + 0.001) ?? 0);
-      return;
-    }
-    if (isOver) setPlace(0);
-    setPlaying(!isPlaying);
-  };
-
   /** Puts something this wide on the sky in its place. */
   const placed = (span: number, strength: number): CSSProperties => ({
     opacity: strength,
@@ -141,7 +117,7 @@ export function DeepFieldZoom() {
   const times = closeness(view);
 
   return (
-    <figure className="deep-zoom">
+    <figure className="player deep-zoom">
       <div className="deep-view" role="img" aria-label={`${stage.title}. ${stage.text}`}>
         {/* Everything in here turns together, around the middle of the view. */}
         <canvas ref={canvasRef} style={{ opacity: starlight }} />
@@ -199,42 +175,19 @@ export function DeepFieldZoom() {
             opacity: 1 - exposed,
           }}
         />
-        <span className="deep-readout" aria-hidden="true">
+        <span className="player-readout" aria-hidden="true">
           {view.exposure > 0 && view.exposure < 1
             ? `Day ${day} of 10`
             : times > 1.5 && `${whole.format(times)} times closer`}
         </span>
       </div>
-      <div className="deep-controls">
-        <button type="button" onClick={onPress}>
-          {isPlaying ? "Pause" : isOver ? "Start again" : "Zoom in"}
-        </button>
-        <input
-          type="range"
-          min="0"
-          max="1000"
-          value={Math.round(place * 1000)}
-          aria-label="How far to zoom in"
-          aria-valuetext={stage.title}
-          style={{ "--done": `${place * 100}%` } as CSSProperties}
-          onChange={(event) => {
-            setPlaying(false);
-            setPlace(event.target.valueAsNumber / 1000);
-          }}
-        />
-      </div>
-      <figcaption>
-        {/* All of them, so the page below doesn't move when one is longer than the last. */}
-        {stages.map((one) => (
-          <p
-            key={one.title}
-            className={one === stage ? undefined : "waiting"}
-            aria-hidden={one !== stage}
-          >
-            <strong>{one.title}</strong> {one.text}
-          </p>
-        ))}
-      </figcaption>
+      <PlayerControls
+        player={player}
+        start="Zoom in"
+        label="How far to zoom in"
+        stages={stages}
+        stage={stage}
+      />
     </figure>
   );
 }

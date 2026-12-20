@@ -320,7 +320,7 @@
   font-weight: 650;
 }
 
-.story :is(.wide, .full, .before-after, .deep-zoom, .story-row) {
+.story :is(.wide, .full, .before-after, .player, .story-row) {
   margin: 56px auto;
 }
 
@@ -444,6 +444,52 @@
   outline-offset: 2px;
 }
 
+.story blockquote {
+  margin: 0 0 1.25rem;
+  padding-left: 1.25rem;
+  border-left: 1px solid var(--line);
+}
+
+.story blockquote cite {
+  display: block;
+  margin-top: 0.5rem;
+  color: var(--text-quiet);
+  font-style: normal;
+}
+
+/* The station being put together */
+.station-builder {
+  width: min(1000px, 100%);
+}
+
+.station-view {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  max-height: calc(100dvh - var(--timeline) - 190px);
+  width: 100%;
+  background: radial-gradient(circle at 50% 45%, #14181b, var(--space) 72%);
+}
+
+.station-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.station-view canvas:active {
+  cursor: grabbing;
+}
+
+.station-wait {
+  position: absolute;
+  inset: auto 0 45%;
+  margin: 0;
+  color: var(--text-quiet);
+  text-align: center;
+}
+
 /* The zoom into the Deep Field */
 .deep-zoom {
   width: min(760px, 100%, 100dvh - var(--timeline) - 190px);
@@ -489,7 +535,7 @@
   border: 1px solid var(--accent);
 }
 
-.deep-readout {
+.player-readout {
   position: absolute;
   top: 14px;
   left: 16px;
@@ -498,19 +544,19 @@
   text-shadow: 0 0 6px #000;
 }
 
-.deep-controls {
+.player-controls {
   display: flex;
   gap: 18px;
   align-items: center;
   padding-top: 14px;
 }
 
-.deep-controls button {
+.player-controls button {
   flex: none;
   width: 118px;
 }
 
-.deep-controls input {
+.player-controls input {
   flex: 1;
   min-width: 0;
   height: 44px;
@@ -521,17 +567,17 @@
   touch-action: pan-y;
 }
 
-.deep-controls input::-webkit-slider-runnable-track {
+.player-controls input::-webkit-slider-runnable-track {
   height: 2px;
   background: linear-gradient(90deg, var(--text) var(--done), var(--line) var(--done));
 }
 
-.deep-controls input::-moz-range-track {
+.player-controls input::-moz-range-track {
   height: 2px;
   background: linear-gradient(90deg, var(--text) var(--done), var(--line) var(--done));
 }
 
-.deep-controls input::-webkit-slider-thumb {
+.player-controls input::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   margin-top: -9px;
@@ -540,21 +586,21 @@
   appearance: none;
 }
 
-.deep-controls input:focus-visible {
+.player-controls input:focus-visible {
   outline: none;
 }
 
-.deep-controls input:focus-visible::-webkit-slider-thumb {
+.player-controls input:focus-visible::-webkit-slider-thumb {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
-.deep-controls input:focus-visible::-moz-range-thumb {
+.player-controls input:focus-visible::-moz-range-thumb {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
-.deep-controls input::-moz-range-thumb {
+.player-controls input::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border: 0;
@@ -562,16 +608,16 @@
   background: var(--text);
 }
 
-.deep-zoom figcaption {
+.player figcaption {
   display: grid;
 }
 
-.deep-zoom figcaption p {
+.player figcaption p {
   grid-area: 1 / 1;
   margin: 0;
 }
 
-.deep-zoom .waiting {
+.player .waiting {
   visibility: hidden;
 }
 
@@ -736,8 +782,8 @@
     margin-top: 36px;
   }
 
-  .story :is(.story-row, .reef, .before-after, .deep-zoom) figcaption,
-  .deep-controls {
+  .story :is(.story-row, .reef, .before-after, .player) figcaption,
+  .player-controls {
     padding-right: var(--side);
     padding-left: var(--side);
   }

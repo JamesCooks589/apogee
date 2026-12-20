@@ -26,7 +26,7 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 - **Visit the Moon**, lit as it is right now, with [five spacecraft in orbit](https://apogee.jamescooks.dev/?craft=moon) around it.
 - **See Webb up close**: [keep zooming](https://apogee.jamescooks.dev/?craft=webb&view=close) and you arrive at the telescope itself, at its real size and with its sunshield facing the Sun.
 - **See what Webb is looking at**: its scheduled target right now, what kind of thing it is and why it's being studied, with the telescope turned to face it.
-- **Read the story** of [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=story), from its blurred first pictures to the Pillars of Creation, with a source for every section. Most other satellites link to their Wikipedia article.
+- **Read the story** of [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=story), from its blurred first pictures to the Pillars of Creation, with a source for every section. Or of [the space station](https://apogee.jamescooks.dev/?sat=25544&view=story), where you can build it yourself, in the order its pieces went up. Most other satellites link to their Wikipedia article.
 - **See what Hubble is looking at** too: [select it](https://apogee.jamescooks.dev/?sat=20580) and a line points from the telescope to its scheduled target. Once an orbit the Earth usually gets in the way, and the panel says so.
 - **Share a link** to a satellite, a spacecraft or a filter: [Hubble](https://apogee.jamescooks.dev/?sat=20580), [Webb](https://apogee.jamescooks.dev/?craft=webb), [LRO](https://apogee.jamescooks.dev/?craft=lro), [navigation satellites](https://apogee.jamescooks.dev/?show=navigation).
 
@@ -53,7 +53,7 @@ It works on phones and from the keyboard too.
 
 **One scene, from 1.7 million km to 13 metres.** Webb is drawn at its true size and distance, so the zoom to it covers eight powers of ten without a cut. Positions are worked out relative to the camera in double precision before they reach the graphics card, which would otherwise be out by about 100 metres at that distance. NASA's model is cut down from 99,000 triangles to 68,000, and only downloads when Webb is selected.
 
-**Flying beside the space station.** NASA's model has 2.7 million triangles and is 96 MB. A script drops the bolts and handrails and simplifies the rest to 174,000 triangles and 3.3 MB, while keeping the ten joints that turn its solar wings. Each wing's angle is worked out from where the Sun is. The camera goes round the Earth with the station at 27,600 km/h, and when the station enters Earth's shadow its light dims and the page says so. The models only download when someone asks to see them.
+**Flying beside the space station.** NASA's model has 2.7 million triangles and is 96 MB. A script drops the bolts and handrails and simplifies the rest to 183,000 triangles and 3.5 MB, while keeping the ten joints that turn its solar wings. Each wing's angle is worked out from where the Sun is. The camera goes round the Earth with the station at 27,600 km/h, and when the station enters Earth's shadow its light dims and the page says so. The models only download when someone asks to see them.
 
 **Knowing when you can see the space station.** It's only visible when it's dark where you are but the station, 420 km up, is still in sunlight. The Web Worker follows both stations for ten days ahead and looks for those few minutes. I checked it against [Skyfield](https://rhodesmill.org/skyfield/), a separate astronomy library, for six cities: both found the same 37 passes, with start and end times within 5 seconds.
 
@@ -105,7 +105,7 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 - Maps of the Moon: NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), from Lunar Reconnaissance Orbiter data
 - Models of Webb and the space station: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified, with Webb recoloured
 - The zoom into the Hubble Deep Field: [ESA/Hubble](https://esahubble.org/images/opo9601c1/), R. Williams (STScI), the Hubble Deep Field Team and NASA/ESA, CC BY 4.0, and the [Sloan Digital Sky Survey](https://www.sdss.org/), CC BY
-- Photos of Hubble and the pictures it took: NASA, ESA and the teams named under the story's picture credits, all in the public domain, from [Wikimedia Commons](https://commons.wikimedia.org/)
+- Photos of Hubble, the pictures it took and the space station: NASA, ESA and the people and teams named under the story's picture credits, all in the public domain, from [Wikimedia Commons](https://commons.wikimedia.org/)
 - Model of Hubble: [NASA Science](https://science.nasa.gov/mission/hubble/), simplified
 - Stars: Yale Bright Star Catalogue, 5th edition
 - Towns: [Natural Earth](https://www.naturalearthdata.com)
