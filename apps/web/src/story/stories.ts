@@ -1,10 +1,11 @@
 import type { ComponentType } from "react";
+import type { Telemetry } from "../satellites/telemetry";
 import type { Clock } from "../scene/clock";
 
 export interface StoryProps {
   clock: Clock;
-  /** How high it was when the story was opened, in kilometres. */
-  height: number | undefined;
+  /** How high and fast it is now, and where. */
+  measure: () => Telemetry | undefined;
   /** Leave the story to fly alongside it. */
   onApproach: () => void;
 }

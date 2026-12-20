@@ -81,17 +81,23 @@ const RADIANS = Math.PI / 180;
 /** Further than this, a town's name would be misleading. In kilometres. */
 const NEAR = 60;
 
+/** The closest town to a spot on the map, and how far away it is in kilometres. */
+export function nearestTown(towns: Town[], { latitude, longitude }: Place) {
+  let best: { town: Town; distance: number } | undefined;
+  for (const town of towns) {
+    const north = Math.sin(((town.latitude - latitude) * RADIANS) / 2) ** 2;
+    const east = Math.sin(((town.longitude - longitude) * RADIANS) / 2) ** 2;
+    const across = Math.cos(latitude * RADIANS) * Math.cos(town.latitude * RADIANS);
+    const distance = 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(north + across * east)));
+    if (!best || distance < best.distance) best = { town, distance };
+  }
+  return best;
+}
+
 /** What to call a spot on the map: the nearest town, if there's one around. */
 export function nameOfPlace(towns: Town[], { latitude, longitude }: Place): string {
-  const across = Math.cos(latitude * RADIANS);
-  let best: Town | undefined;
-  let bestDistance = NEAR;
-  for (const town of towns) {
-    const east = ((town.longitude - longitude + 540) % 360) - 180;
-    const distance = 111.2 * Math.hypot(town.latitude - latitude, east * across);
-    if (distance < bestDistance) [best, bestDistance] = [town, distance];
-  }
-  if (best) return `Near ${best.name}`;
+  const nearest = nearestTown(towns, { latitude, longitude });
+  if (nearest && nearest.distance < NEAR) return `Near ${nearest.town.name}`;
   const degrees = (value: number, letters: string) =>
     `${Math.abs(value).toFixed(1)}° ${letters[value < 0 ? 1 : 0]}`;
   return `${degrees(latitude, "NS")}, ${degrees(longitude, "EW")}`;

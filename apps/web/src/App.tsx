@@ -621,7 +621,7 @@ export function App() {
           key={selectedId}
           story={story}
           clock={clock}
-          height={scene.measure(selected)?.height}
+          measure={() => scene.measure(selected)}
           onApproach={() => {
             closeStory();
             scene

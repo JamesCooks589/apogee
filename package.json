@@ -26,6 +26,7 @@
     "stars": "node scripts/stars.mjs",
     "places": "node scripts/places.mjs",
     "stories": "node scripts/stories.mjs",
+    "deep-field": "node scripts/deep-field.mjs",
     "webb-model": "node scripts/webb-model.mjs",
     "satellite-models": "node scripts/satellite-models.mjs"
   },

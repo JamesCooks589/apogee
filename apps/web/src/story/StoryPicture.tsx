@@ -81,8 +81,14 @@ export function RowFigure({ picture, alt, of, children }: RowFigureProps) {
   );
 }
 
+interface PictureCreditsProps {
+  pictures: Record<string, StoryPicture>;
+  /** Any that didn't come from Commons. */
+  children?: ReactNode;
+}
+
 /** Who made each picture, and where it came from. */
-export function PictureCredits({ pictures }: { pictures: Record<string, StoryPicture> }) {
+export function PictureCredits({ pictures, children }: PictureCreditsProps) {
   // Two crops of the same one only need one credit.
   const bySource = new Map(Object.values(pictures).map(({ source, by }) => [source, by]));
   return (
@@ -97,6 +103,7 @@ export function PictureCredits({ pictures }: { pictures: Record<string, StoryPic
             : {by}
           </li>
         ))}
+        {children}
       </ul>
     </details>
   );
