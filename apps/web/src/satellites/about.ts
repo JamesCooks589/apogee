@@ -550,9 +550,17 @@ const operators: Record<string, string> = {
   D: "Run for the military.",
 };
 
+/** The same for satellites with no description of their own in the list above. */
+const nicknames: Record<number, string> = {
+  39417: "TshepisoSat",
+  39574: "Global Precipitation Measurement",
+  42758: "Insight",
+  59588: "Advanced Composite Solar Sail System",
+};
+
 /** What people call a satellite, when its catalogue name doesn't say. */
 export function nicknameOf(noradId: number): string | undefined {
-  return notable[noradId]?.name;
+  return notable[noradId]?.name ?? nicknames[noradId];
 }
 
 /** What a satellite is for, if that's clear from its name alone. Needs no catalogue. */

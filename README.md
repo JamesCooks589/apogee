@@ -26,6 +26,7 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 - **Visit the Moon**, lit as it is right now, with [five spacecraft in orbit](https://apogee.jamescooks.dev/?craft=moon) around it.
 - **See Webb up close**: [keep zooming](https://apogee.jamescooks.dev/?craft=webb&view=close) and you arrive at the telescope itself, at its real size and with its sunshield facing the Sun.
 - **See what Webb is looking at**: its scheduled target right now, what kind of thing it is and why it's being studied, with the telescope turned to face it.
+- **Read the story** of [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=story), from its blurred first pictures to the Pillars of Creation, with a source for every section. Most other satellites link to their Wikipedia article.
 - **See what Hubble is looking at** too: [select it](https://apogee.jamescooks.dev/?sat=20580) and a line points from the telescope to its scheduled target. Once an orbit the Earth usually gets in the way, and the panel says so.
 - **Share a link** to a satellite, a spacecraft or a filter: [Hubble](https://apogee.jamescooks.dev/?sat=20580), [Webb](https://apogee.jamescooks.dev/?craft=webb), [LRO](https://apogee.jamescooks.dev/?craft=lro), [navigation satellites](https://apogee.jamescooks.dev/?show=navigation).
 
@@ -103,6 +104,7 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 - Constellation boundaries: Nancy Roman's 1987 table, from the CDS catalogue service (VI/42)
 - Maps of the Moon: NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), from Lunar Reconnaissance Orbiter data
 - Models of Webb and the space station: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified, with Webb recoloured
+- Photos of Hubble and the pictures it took: NASA, ESA and the teams named under the story's picture credits, all in the public domain, from [Wikimedia Commons](https://commons.wikimedia.org/)
 - Model of Hubble: [NASA Science](https://science.nasa.gov/mission/hubble/), simplified
 - Stars: Yale Bright Star Catalogue, 5th edition
 - Towns: [Natural Earth](https://www.naturalearthdata.com)

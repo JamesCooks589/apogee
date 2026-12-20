@@ -55,7 +55,7 @@ export function loadCatalog(base: string): Promise<CatalogFile> {
   return fetchLatest(
     `${base}api/catalog`,
     `${base}data/catalog.json`,
-    (file) => file.fields?.includes("DESIGN") ?? false,
+    (file) => file.fields?.includes("ROCKET") ?? false,
   );
 }
 

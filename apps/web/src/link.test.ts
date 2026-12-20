@@ -4,6 +4,7 @@ import {
   groupInLink,
   isCloseInLink,
   isOverInLink,
+  isStoryInLink,
   linkTo,
   satelliteInLink,
   shareLink,
@@ -71,7 +72,7 @@ it("links to a spacecraft instead of a satellite", () => {
 });
 
 it("links to a close look at a spacecraft", () => {
-  const link = shareLink(site, "webb", undefined, true);
+  const link = shareLink(site, "webb", undefined, "close");
   expect(link).toBe(`${site}?craft=webb&view=close`);
   expect(isCloseInLink(link)).toBe(true);
   expect(linkTo(link, "webb")).toBe(`${site}?craft=webb`);
@@ -84,4 +85,12 @@ it("links to what's over the visitor, without saying where that is", () => {
   expect(isOverInLink(link)).toBe(true);
   expect(isCloseInLink(link)).toBe(false);
   expect(linkTo(link, 25544)).toBe(`${site}?sat=25544`);
+});
+
+it("links to a satellite's story", () => {
+  const link = shareLink(site, 20580, undefined, "story");
+  expect(link).toBe(`${site}?view=story&sat=20580`);
+  expect(isStoryInLink(link)).toBe(true);
+  expect(isCloseInLink(link)).toBe(false);
+  expect(linkTo(link, 20580)).toBe(`${site}?sat=20580`);
 });

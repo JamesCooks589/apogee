@@ -13,6 +13,7 @@ export type CatalogRow = [
   operatorClass: string,
   design: string,
   stopped: number,
+  rocket: string,
 ];
 
 export interface CatalogFile {
@@ -37,6 +38,8 @@ export interface CatalogEntry {
   /** Which design of Starlink it is, and how wide. */
   design: string | undefined;
   status: string | undefined;
+  /** Which rocket took it up, such as "Falcon 9". */
+  rocket: string | undefined;
   /** The year it may have stopped working, whatever its status says. */
   stopped: number | undefined;
   /** The catalogue number of the spacecraft this one is docked to. */
@@ -260,7 +263,7 @@ function nameFor(names: Record<string, string>, code: string): string | undefine
 
 function readRow(row: CatalogRow): CatalogEntry {
   const [, launchDate, site, owner, status, center, ...fromGcat] = row;
-  const [operator, maker, mass, category, operatorClass, design, stopped] = fromGcat;
+  const [operator, maker, mass, category, operatorClass, design, stopped, rocket] = fromGcat;
   const ownerName = nameFor(owners, owner);
   const isCountry = !organisations.has(owner);
   return {
@@ -276,6 +279,7 @@ function readRow(row: CatalogRow): CatalogEntry {
     design: designs[design],
     status: nameFor(statuses, status),
     stopped: stopped || undefined,
+    rocket: rocket || undefined,
     dockedTo: /^\d+$/.test(center) ? Number(center) : undefined,
   };
 }

@@ -47,6 +47,11 @@
   text-wrap: pretty;
 }
 
+.info .anecdote {
+  margin: 0;
+  text-wrap: pretty;
+}
+
 /* On larger screens the caption says this. */
 .info .band-note {
   display: none;
@@ -128,7 +133,8 @@
 }
 
 .info .here,
-.info :is(.actions, .here) + .facts,
+.info .anecdote,
+.info :is(.actions, .here, .anecdote) + .facts,
 .info .facts + .facts,
 .info .pending {
   margin-top: 14px;
@@ -197,10 +203,14 @@
   color: var(--text);
 }
 
-.info .approach {
+.info :is(.approach, .read-story) {
   flex: none;
   width: 100%;
   margin-top: 16px;
+}
+
+.info .picture + .read-story {
+  margin-top: 12px;
 }
 
 .info .approach ~ :is(.approach, .actions) {
@@ -246,6 +256,11 @@
     display: none;
   }
 
+  /* The story needs a button of its own, and there isn't room for both. */
+  .info:not(.expanded) .read-story ~ .live {
+    display: none;
+  }
+
   .info .approach {
     margin-top: 14px;
   }
@@ -258,7 +273,7 @@
     display: block;
   }
 
-  .info:not(.expanded) :is(.facts, .pending, .sources, .band-note, .here ul) {
+  .info:not(.expanded) :is(.facts, .anecdote, .pending, .sources, .band-note, .here ul) {
     display: none;
   }
 
@@ -298,6 +313,10 @@
 
   /* What it's doing and the buttons come first. */
   .info:not(.expanded) :is(.here, .now ~ .live) {
+    display: none;
+  }
+
+  .info:not(.expanded):has(.read-story) :is(.nickname + p, .now-work) {
     display: none;
   }
 }

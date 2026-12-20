@@ -1,4 +1,4 @@
-import { ACTIVE_URL, ORGS_URL, PAYLOAD_URLS, readGcat } from "./gcat.js";
+import { ACTIVE_URL, LAUNCHES_URL, ORGS_URL, PAYLOAD_URLS, readGcat, readRockets } from "./gcat.js";
 
 /**
  * Downloads packed into the formats the app reads, mostly from CelesTrak. Used by the scheduled
@@ -38,13 +38,14 @@ export const orbits: Source = {
 export const catalog: Source = {
   minAge: 20 * HOUR,
   build: async () => {
-    const [csv, active, orgs, ...payloads] = await Promise.all([
+    const [csv, active, orgs, launches, ...payloads] = await Promise.all([
       download("https://celestrak.org/satcat/records.php?GROUP=active&FORMAT=CSV"),
       download(ACTIVE_URL),
       download(ORGS_URL),
+      download(LAUNCHES_URL),
       ...PAYLOAD_URLS.map(download),
     ]);
-    return packCatalog(csv, { active, payloads, orgs }, new Date());
+    return packCatalog(csv, { active, payloads, orgs, launches }, new Date());
   },
 };
 
@@ -135,17 +136,28 @@ const CATALOG_FIELDS = [
 ];
 
 /** Added after those, from GCAT. */
-const GCAT_FIELDS = ["OPERATOR", "MAKER", "MASS_KG", "CATEGORY", "CLASS", "DESIGN", "STOPPED"];
+const GCAT_FIELDS = [
+  "OPERATOR",
+  "MAKER",
+  "MASS_KG",
+  "CATEGORY",
+  "CLASS",
+  "DESIGN",
+  "STOPPED",
+  "ROCKET",
+];
 
 /** Adds GCAT's details to CelesTrak's. Gaps are fine: the app leaves out what isn't known. */
 export function packCatalog(
   csv: string,
-  gcat: { active: string; payloads: string[]; orgs: string },
+  gcat: { active: string; payloads: string[]; orgs: string; launches: string },
   fetchedAt: Date,
   fewest = FEWEST_EXPECTED,
 ): string {
   const details = readGcat(gcat.active, gcat.payloads, gcat.orgs);
   if (details.size < fewest) throw new Error(`Only ${details.size} satellites in GCAT`);
+  const rockets = readRockets(gcat.launches);
+  if (rockets.size < fewest) throw new Error(`Only ${rockets.size} launches in GCAT`);
   const rows = readColumns(csv, CATALOG_FIELDS, fewest).map((row) => {
     const id = toNumber(row[0]!, row);
     const more = details.get(id);
@@ -159,6 +171,7 @@ export function packCatalog(
       more?.operatorClass ?? "",
       more?.design ?? "",
       more?.stopped ?? 0,
+      rockets.get(id) ?? "",
     ];
   });
   return toJson(fetchedAt, [...CATALOG_FIELDS, ...GCAT_FIELDS], rows);

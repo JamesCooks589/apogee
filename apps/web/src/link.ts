@@ -33,19 +33,21 @@ export function isOverInLink(href: string): boolean {
   return new URL(href).searchParams.get("view") === "over";
 }
 
+/** Whether a link such as ?sat=20580&view=story opens its story. */
+export function isStoryInLink(href: string): boolean {
+  return new URL(href).searchParams.get("view") === "story";
+}
+
+/** A close look at a spacecraft, what's over the visitor, or a satellite's story. */
+export type LinkView = "close" | "over" | "story";
+
 /** What a link points at: a satellite's catalogue number, or the name of a spacecraft further out. */
 export type LinkTarget = number | string | undefined;
 
 /**
  * The same address, pointing at this satellite or spacecraft and this group, or at none, right now.
- * view is for a close look at a spacecraft, or for what's over the visitor.
  */
-export function linkTo(
-  href: string,
-  target: LinkTarget,
-  group?: string,
-  view?: "close" | "over",
-): string {
+export function linkTo(href: string, target: LinkTarget, group?: string, view?: LinkView): string {
   const url = new URL(href);
   const noradId = typeof target === "number" ? target : undefined;
   url.searchParams.delete("at");
@@ -65,10 +67,10 @@ export function shareLink(
   href: string,
   target: number | string,
   time?: number,
-  close?: boolean,
+  view?: LinkView,
 ): string {
   const { origin, pathname } = new URL(href);
-  const link = linkTo(origin + pathname, target, undefined, close ? "close" : undefined);
+  const link = linkTo(origin + pathname, target, undefined, view);
   if (time === undefined) return link;
   return `${link}&at=${new Date(time).toISOString().slice(0, 19)}Z`;
 }

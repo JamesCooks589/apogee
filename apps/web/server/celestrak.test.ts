@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { packCatalog, packOrbits } from "./celestrak";
+import { tidyRocket } from "./gcat";
 
 const header =
   "OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,NORAD_CAT_ID,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT";
@@ -76,7 +77,13 @@ describe("packing the catalogue", () => {
       "S100004\tStarlink 4\t2026 Oct  1\t*\tStarlink 3 S1\tB\tCOM",
     ].join("\n"),
   ];
-  const gcat = { active, payloads, orgs };
+  const launches = [
+    "#Launch_Tag\tPiece\tJCAT\tLV_Type",
+    "1990-037\t1990-037B\tS20580\tSpace Shuttle",
+    "2026-226\t2026-226A\tS100882   \tFalcon 9",
+    "1998-043\t1998-043F\tS25398\tZenit-2",
+  ].join("\n");
+  const gcat = { active, payloads, orgs, launches };
   const row = (id: string) => `NEW,2026-001A,${id},PAY,+,,,,,,,,,,,EA,ORB`;
   const pack = (csv: string) => JSON.parse(packCatalog(csv, gcat, now, 1)).satellites;
 
@@ -100,6 +107,7 @@ CREW DRAGON 13,2026-226A,100882,PAY,+,US,2026-10-01,AFETR,,92.91,51.63,422,412,,
         "C",
         "",
         0,
+        "Space Shuttle",
       ],
       [
         100882,
@@ -115,20 +123,21 @@ CREW DRAGON 13,2026-226A,100882,PAY,+,US,2026-10-01,AFETR,,92.91,51.63,422,412,,
         "",
         "",
         0,
+        "Falcon 9",
       ],
     ]);
   });
 
   it("accepts gaps but not a missing number", () => {
     expect(pack(`${header}\n${row("5")}`)).toEqual([
-      [5, "", "", "", "+", "EA", "", "", 0, "", "", "", 0],
+      [5, "", "", "", "+", "EA", "", "", 0, "", "", "", 0, ""],
     ]);
     expect(() => pack(`${header}\n${row("")}`)).toThrow("Can't read");
   });
 
   it("knows what a satellite was for, and when it may have stopped, once it leaves the active list", () => {
-    expect(pack(`${header}\n${row("25560")}`)[0].slice(9)).toEqual(["AST", "C", "", 2005]);
-    expect(pack(`${header}\n${row("25398")}`)[0].slice(9)).toEqual(["GEOD", "C", "", 0]);
+    expect(pack(`${header}\n${row("25560")}`)[0].slice(9, 13)).toEqual(["AST", "C", "", 2005]);
+    expect(pack(`${header}\n${row("25398")}`)[0].slice(9, 13)).toEqual(["GEOD", "C", "", 0]);
   });
 
   it("tells the designs of Starlink apart", () => {
@@ -140,4 +149,22 @@ CREW DRAGON 13,2026-226A,100882,PAY,+,US,2026-10-01,AFETR,,92.91,51.63,422,412,,
       "3",
     ]);
   });
+});
+
+it.each([
+  ["Falcon 9", "Falcon 9"],
+  ["Chang Zheng 2C/YZ-1S", "Long March 2C"],
+  ["Soyuz-2-1B", "Soyuz 2"],
+  ["Soyuz-ST-A", "Soyuz 2"],
+  ["Soyuz-FG", "Soyuz-FG"],
+  ["Ariane 5ECA+", "Ariane 5"],
+  ["Delta 7925-9.5", "Delta II"],
+  ["Delta 4M+(5,4)", "Delta IV"],
+  ["Titan 401B/Centaur", "Titan IV"],
+  ["GSLV Mk II", "GSLV"],
+  ["GSLV Mk III", "LVM3"],
+  ["Proton-M/Briz-M", "Proton-M"],
+  ["Lijian-1", "Kinetica-1"],
+])("calls the rocket %s %s", (type, name) => {
+  expect(tidyRocket(type)).toBe(name);
 });

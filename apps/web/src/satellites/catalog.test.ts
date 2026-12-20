@@ -18,6 +18,7 @@ it("puts names to the codes", () => {
     mass: 10843,
     categories: ["AST"],
     operatorClass: "C",
+    rocket: "Space Shuttle",
     design: undefined,
     stopped: undefined,
     status: "Operational",
@@ -45,7 +46,7 @@ it("knows the design of every Starlink", () => {
 it("spots docked spacecraft, and shows codes it doesn't know", () => {
   const entries = readCatalog({
     fetchedAt: "",
-    satellites: [[1, "", "UNK", "XYZ", "?", "25544", "", "", 0, "", "", "", 0]],
+    satellites: [[1, "", "UNK", "XYZ", "?", "25544", "", "", 0, "", "", "", 0, ""]],
   });
   expect(entries.get(1)).toEqual({
     launchDate: undefined,
@@ -56,6 +57,7 @@ it("spots docked spacecraft, and shows codes it doesn't know", () => {
     mass: undefined,
     categories: [],
     operatorClass: "",
+    rocket: undefined,
     design: undefined,
     stopped: undefined,
     status: undefined,

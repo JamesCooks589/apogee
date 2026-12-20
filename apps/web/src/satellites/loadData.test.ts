@@ -39,9 +39,9 @@ it("only uses a live catalogue with every column", async () => {
     (fetchedAt: string, ...fields: string[]) =>
     () =>
       Response.json({ ...snapshot(fetchedAt), fields });
-  const files = { "/data/catalog.json": copy("built in", "OWNER", "DESIGN") };
+  const files = { "/data/catalog.json": copy("built in", "OWNER", "ROCKET") };
   serve({ ...files, "/api/catalog": copy("live", "OWNER") });
   expect((await loadCatalog("/")).fetchedAt).toBe("built in");
-  serve({ ...files, "/api/catalog": copy("live", "OWNER", "DESIGN") });
+  serve({ ...files, "/api/catalog": copy("live", "OWNER", "ROCKET") });
   expect((await loadCatalog("/")).fetchedAt).toBe("live");
 });

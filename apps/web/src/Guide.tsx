@@ -163,6 +163,9 @@ function GuideDialog({
           <li>Drag to turn the globe. Scroll or pinch to zoom.</li>
           <li>Filter shows one kind of satellite, such as weather or navigation.</li>
           <li>
+            Pick Hubble and press Read its story for its history, and the pictures it’s famous for.
+          </li>
+          <li>
             Press Over me for what’s in the sky above you, and when you can next see a space station
             go over.
           </li>
@@ -232,7 +235,8 @@ function GuideDialog({
           </a>{" "}
           (CC BY 4.0), with some names shortened. The maps of Earth and the Moon and the models of
           Webb, Hubble and the space station are from NASA, which doesn’t endorse this project. The
-          stars are from the Yale Bright Star Catalogue, and the towns from Natural Earth.
+          stars are from the Yale Bright Star Catalogue, and the towns from Natural Earth. Photos
+          are credited where they’re shown, and most satellites link to their article on Wikipedia.
         </p>
         <p>
           Made by James Cooks. The code is on{" "}

@@ -123,8 +123,15 @@ STScI's schedule lists target name, instrument and start time but no sky coordin
 
 A menu rather than a fixed list. Pick what's worth it after milestone 5.
 
-- [ ] Notable satellites: photo, rocket and mission from Wikidata, Wikipedia and Launch Library
+- [x] The rocket each satellite went up on, from GCAT, and a link to its Wikipedia article where one matches (about 14,500 of 17,000)
+- [x] A long story page with sources, starting with Hubble
+- [ ] Stories for the space stations, Webb, Chandra, Landsat, GPS, Starlink, SOHO and LRO
+- [ ] One interactive moment in each story that only suits that spacecraft, such as zooming into Hubble's Deep Field, and a closing line about how far it travelled while you read
+- [ ] Photos of other notable satellites
 - [x] Models of the space station and Hubble to fly alongside, with solar panels that follow the Sun
+- [ ] Make the best parts easier to find. Visitors like the site but may never learn that it has 3D models to fly alongside, or that it shows what Webb and Hubble are looking at
+- [ ] Help search engines and AI find it: stories readable without JavaScript at addresses of their own, a fuller title, `robots.txt`, a short sitemap and Google Search Console
+- [ ] A timeline on the globe: drag through the years and today's satellites appear as they were launched
 - [ ] More models: Starlink, and the European spacecraft that need permission first
 - [ ] Observatories mode: all telescopes and their targets, as a mode on the same page
 - [x] "Over me": what's above you, and the next visible pass of either space station. Checked against Skyfield for six cities over ten days: the same 37 passes, to within 5 seconds
