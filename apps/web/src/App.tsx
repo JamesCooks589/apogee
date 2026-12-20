@@ -135,7 +135,7 @@ export function App() {
   const placeState = usePlace(over);
   const isLookingUp = over && selected === undefined && craft === undefined;
 
-  /** Whether the selected satellite's story covers the page. */
+  /** Whether the story of the selected satellite or spacecraft covers the page. */
   const [reading, setReading] = useState(false);
 
   const info = satellites === "failed" ? undefined : satellites;
@@ -226,7 +226,8 @@ export function App() {
   }, [clock, linkedSlug]);
 
   const selectedId = selected === undefined ? undefined : info?.details(selected).noradId;
-  const story = reading && selectedId !== undefined ? stories[selectedId] : undefined;
+  const storyId = selectedId ?? craft;
+  const story = reading && storyId !== undefined ? stories[storyId] : undefined;
   const isCovered = story !== undefined;
 
   useEffect(() => {
@@ -239,11 +240,16 @@ export function App() {
       const wanted = isStoryInLink(window.location.href);
       const id = satelliteInLink(window.location.href);
       const satellite = wanted && id !== undefined ? info?.find(id) : undefined;
+      const slug = wanted ? craftInLink(window.location.href) : undefined;
+      const spacecraft = crafts.find((one) => one.slug === slug)?.id;
       if (satellite !== undefined) {
         setCraft(undefined);
         setSelected(satellite);
+      } else if (spacecraft !== undefined) {
+        setSelected(undefined);
+        setCraft(spacecraft);
       }
-      setReading(satellite !== undefined);
+      setReading(satellite !== undefined || spacecraft !== undefined);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
@@ -326,7 +332,7 @@ export function App() {
   };
 
   const openStory = () => {
-    const href = linkTo(window.location.href, selectedId, undefined, "story");
+    const href = linkTo(window.location.href, selectedId ?? distant?.slug, undefined, "story");
     window.history.pushState({ story: true }, "", href);
     setReading(true);
   };
@@ -380,6 +386,7 @@ export function App() {
     const linkedCraft = crafts.find(({ slug }) => slug === linkedSlug);
     if (!linkedCraft || !landmarks) return;
     goToCraft(linkedCraft.id);
+    setReading(linkedStory);
     if (!linkedClose || !linkedCraft.model) return;
     // Without the model, the view stays on everything around it.
     scene?.approach(linkedCraft.id).catch((error: unknown) => console.error(error));
@@ -526,6 +533,7 @@ export function App() {
               schedule={schedule}
               moment={moment}
               onExpand={setExpanded}
+              onStory={openStory}
               onClose={() => setCraft(undefined)}
             />
           )}
@@ -627,6 +635,21 @@ export function App() {
             scene
               .approachSatellite(selected, selectedId!)
               .catch((error: unknown) => console.error(error));
+          }}
+          onClose={closeStory}
+        />
+      )}
+      {scene && story && distant && (
+        <StoryPage
+          key={distant.id}
+          story={story}
+          clock={clock}
+          measure={() => undefined}
+          distance={() => scene.craftDistance(distant.id)}
+          moment={moment}
+          onApproach={() => {
+            closeStory();
+            scene.approach(distant.id).catch((error: unknown) => console.error(error));
           }}
           onClose={closeStory}
         />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { loadTowns, nearestTown, type Town } from "../over/places";
 import type { StoryProps } from "./stories";
 
@@ -17,18 +17,46 @@ function describePlace(towns: Town[], place: { latitude: number; longitude: numb
   return `Right now the nearest town below it is ${name}, ${rough.format(distance)} km away.`;
 }
 
+interface TravelledProps {
+  name: string;
+  /** In km/h. */
+  speed: number;
+  /** Anything to say after the distance, such as " around the Sun". */
+  where?: string;
+  children?: ReactNode;
+}
+
+/** How far something has gone since the story was opened. */
+export function Travelled({ name, speed, where, children }: TravelledProps) {
+  const [opened] = useState(() => performance.now());
+  const [now, setNow] = useState(opened);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(performance.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const distance = (speed * (now - opened)) / 3_600_000;
+  return (
+    <div className="looking-at">
+      <p>Since you opened this story, {name} has travelled</p>
+      <p className="kind">
+        {whole.format(Math.round(distance / 10) * 10)} km{where}
+      </p>
+      {children}
+    </div>
+  );
+}
+
 interface SinceOpenedProps extends Pick<StoryProps, "clock" | "measure"> {
   name: string;
 }
 
-/** How far it has flown while the story was being read. */
+/** How far a satellite has flown while the story was being read, and where it is. */
 export function SinceOpened({ name, clock, measure }: SinceOpenedProps) {
-  const [opened] = useState(() => performance.now());
-  const [now, setNow] = useState(() => ({ at: opened, reading: measure() }));
+  const [reading, setReading] = useState(measure);
   const [towns, setTowns] = useState<Town[]>();
 
   useEffect(() => {
-    const timer = setInterval(() => setNow({ at: performance.now(), reading: measure() }), 1000);
+    const timer = setInterval(() => setReading(measure()), 1000);
     return () => clearInterval(timer);
   }, [measure]);
 
@@ -43,14 +71,10 @@ export function SinceOpened({ name, clock, measure }: SinceOpenedProps) {
     };
   }, []);
 
-  const { at, reading } = now;
   if (!reading) return null;
-  const distance = (reading.speed * (at - opened)) / 3_600_000;
   return (
-    <div className="looking-at">
-      <p>Since you opened this story, {name} has travelled</p>
-      <p className="kind">{whole.format(Math.round(distance / 10) * 10)} km</p>
+    <Travelled name={name} speed={reading.speed}>
       {towns && clock.isLive() && <p>{describePlace(towns, reading)}</p>}
-    </div>
+    </Travelled>
   );
 }

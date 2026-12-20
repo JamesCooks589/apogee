@@ -1,25 +1,6 @@
-import {
-  Box3,
-  Matrix4,
-  PerspectiveCamera,
-  Quaternion,
-  Scene,
-  Sphere,
-  SRGBColorSpace,
-  Vector3,
-  WebGLRenderer,
-  type Object3D,
-} from "three";
-import { METRE } from "../deepspace/approach";
-import { loadCraftModel } from "../deepspace/loadCraftModel";
+import { Box3, Matrix4, Quaternion, Sphere, Vector3, type Object3D } from "three";
+import { openModel, type ModelScene } from "./modelView";
 import { deliveries, deliveryAt, MOVED } from "./stationStages";
-
-export interface StationScene {
-  /** place is how much has been built, from 0 to 1, and turn is how far it's been dragged round. */
-  draw: (place: number, turn: number) => void;
-  resize: () => void;
-  dispose: () => void;
-}
 
 /** How much of each delivery's time its pieces take to arrive. */
 const ARRIVING = 0.7;
@@ -47,21 +28,9 @@ interface Piece {
   delivery: number;
 }
 
-export async function createStationScene(canvas: HTMLCanvasElement): Promise<StationScene> {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.outputColorSpace = SRGBColorSpace;
-  const model = await loadCraftModel(
-    `${import.meta.env.BASE_URL}models/station-parts.glb`,
-    renderer,
-  ).catch((error: unknown) => {
-    renderer.dispose();
-    throw error;
-  });
-  const scene = new Scene();
-  scene.add(model.object);
-  const camera = new PerspectiveCamera(28, 1, 1 * METRE, 1000 * METRE);
+export async function createStationScene(canvas: HTMLCanvasElement): Promise<ModelScene> {
+  const { model, show, resize, dispose } = await openModel(canvas, "station-parts.glb", VIEW, SUN);
 
-  model.place(new Vector3(), new Matrix4(), SUN);
   // In metres, where the pieces are measured and moved.
   const boxOf = (object: Object3D) => {
     const box = new Box3();
@@ -121,7 +90,6 @@ export async function createStationScene(canvas: HTMLCanvasElement): Promise<Sta
   });
 
   const centre = new Vector3();
-  const up = new Vector3(0, 1, 0);
 
   const draw = (place: number, turn: number) => {
     const { index, progress } = deliveryAt(place);
@@ -146,37 +114,10 @@ export async function createStationScene(canvas: HTMLCanvasElement): Promise<Sta
     const before = frames[Math.max(0, index - 1)]!;
     const after = frames[index]!;
     const step = smooth(progress / 0.5);
-    centre.lerpVectors(before.center, after.center, step).multiplyScalar(METRE);
+    centre.lerpVectors(before.center, after.center, step);
     const radius = before.radius * (after.radius / before.radius) ** step;
-    const distance = (radius * 0.8) / Math.sin(((camera.fov / 2) * Math.PI) / 180);
-    const angle = turn + (place - 0.5) * 0.7;
-    camera.position
-      .copy(VIEW)
-      .applyAxisAngle(up, angle)
-      .multiplyScalar((distance / Math.min(1, camera.aspect)) * METRE)
-      .add(centre);
-    camera.lookAt(centre);
-    // The light comes round with the view, so no side of it is ever in the dark.
-    model.place(new Vector3(), new Matrix4(), SUN.clone().applyAxisAngle(up, angle));
-    renderer.render(scene, camera);
+    show(centre, radius * 0.8, turn + (place - 0.5) * 0.7);
   };
 
-  const resize = () => {
-    const { clientWidth, clientHeight } = canvas;
-    if (!clientWidth || !clientHeight) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(clientWidth, clientHeight, false);
-    camera.aspect = clientWidth / clientHeight;
-    camera.updateProjectionMatrix();
-  };
-  resize();
-
-  return {
-    draw,
-    resize,
-    dispose: () => {
-      model.dispose();
-      renderer.dispose();
-    },
-  };
+  return { draw, resize, dispose };
 }

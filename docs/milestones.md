@@ -126,7 +126,8 @@ A menu rather than a fixed list. Pick what's worth it after milestone 5.
 - [x] The rocket each satellite went up on, from GCAT, and a link to its Wikipedia article where one matches (about 14,500 of 17,000)
 - [x] A long story page with sources, starting with Hubble
 - [x] The space station's story, which lets you build it in 21 steps from NASA's model
-- [ ] Stories for Tiangong, Webb, Chandra, Landsat, GPS, Starlink, SOHO and LRO
+- [x] Webb's story, which lets you unfold it in ten steps, from NASA's model cut into hinged parts
+- [ ] Stories for Tiangong, Chandra, Landsat, GPS, Starlink, SOHO and LRO
 - [x] Hubble's interactive moment: a zoom from the naked-eye sky into the Deep Field, with every picture in its true place. And a closing line about how far it travelled while you read
 - [ ] One interactive moment in each of the other stories, that only suits that spacecraft
 - [ ] Photos of other notable satellites
