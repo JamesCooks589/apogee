@@ -43,6 +43,23 @@ const stories = {
     whirlpool: ["Messier51 sRGB.jpg"],
     jupiter: ["Jupiter showing SL9 impact sites.jpg"],
   },
+  station: {
+    docked: ["ISS and Endeavour seen from the Soyuz TMA-20 spacecraft 19.jpg"],
+    factory: ["Zarya during assembly.jpg"],
+    proton: ["Proton-K-Zarya.jpg"],
+    endeavour: ["Space Shuttle Endeavour lifts off on STS-88.jpg"],
+    joined: ["Unity-Zarya Meet on Orbit (49177404063).jpg"],
+    boarding: ["The Expedition 1 crew members pose for final photos prior to their launch.jpg"],
+    fruit: ["ISS Expedition 1 crew portrait.jpg"],
+    wings: ["Sts-97 slack blanket.jpg"],
+    reach: ["STS120EVA4.jpg"],
+    tear: ["STS-120 EVA Scott Parazynski.jpg"],
+    cupola: ["Tracy Caldwell Dyson in Cupola ISS.jpg"],
+    aurora: ["Aurora Australis From ISS.JPG"],
+    water: ["ISS-19 Crew members drink water from the Water Recovery System.jpg"],
+    nauka: ["Nauka docked to ISS.jpg"],
+    today: ["ISS from the SpaceX Crew Dragon Endeavor during Flyaround (iss066e080453).jpg"],
+  },
 };
 
 const exists = (path) =>

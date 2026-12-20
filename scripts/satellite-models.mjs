@@ -1,6 +1,7 @@
 // Builds the models of the space station and Hubble from NASA's: fewer triangles, smaller pictures,
 // at their real size in metres, and with the parts that follow the Sun still able to turn.
 // Usage: pnpm satellite-models [folder of already downloaded copies: station.glb and hubble.glb]
+//   [the only model to build: station, station-parts or hubble]
 //
 // Only needed to change how the models look: the results are committed.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -28,24 +29,49 @@ const OUTPUT = fileURLToPath(new URL("../apps/web/public/models/", import.meta.u
  * Both come out with y away from what they face and z ahead: the way the station flies, or the way
  * Hubble looks. Joints are matched from the innermost out, and each keeps the name of its match.
  */
+const STATION = {
+  source:
+    "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/" +
+    "International%20Space%20Station%20(ISS)%20(D)%20(IGOAL)/International%20Space%20Station%20(ISS).glb",
+  // In tens of metres, flying towards -x, and a mirror image: the lettering reads backwards.
+  toMetres: [0, 0, -10, 0, 0, 10, 0, 0, -10, 0, 0, 0, 0, 0, 0, 1],
+  skip: /handrail|connect|sticker|GITAI/i,
+  // The file's own picture is out of place on these, which left them brown.
+  plain: { nodes: /^[SP]1_Radiator$/, material: "MLI.Generic" },
+  fine: /Details/,
+  // Joints of the robot arms and mounts of the solar wings: without them there are gaps.
+  linking: /^(SSRMS_SH_LEE|SH[RYP]|ELP|WR[PYR]|SPDM_Arm)|Array_Details_Misc$/,
+  smallestLinking: 0.4,
+};
+
 const models = [
   {
+    ...STATION,
     name: "station",
-    source:
-      "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/" +
-      "International%20Space%20Station%20(ISS)%20(D)%20(IGOAL)/International%20Space%20Station%20(ISS).glb",
-    // In tens of metres, flying towards -x, and a mirror image: the lettering reads backwards.
-    toMetres: [0, 0, -10, 0, 0, 10, 0, 0, -10, 0, 0, 0, 0, 0, 0, 1],
     joint: /^(PORT|STBD)_(ALPHA|BETA)_ROT(_\w+)?$/,
-    skip: /handrail|connect|sticker|GITAI/i,
-    // The file's own picture is out of place on these, which left them brown.
-    plain: { nodes: /^[SP]1_Radiator$/, material: "MLI.Generic" },
-    fine: /Details/,
     smallest: 1.2,
     smallestFine: 3,
     triangles: 140_000,
     error: 0.03,
     pictures: 512,
+  },
+  {
+    ...STATION,
+    // For its story, where it's put together piece by piece. Seen from further away, so plainer.
+    name: "station-parts",
+    copy: "station",
+    joint: new RegExp(
+      "^(Zarya_FGB|Zvezda_SM|Node[123]|PMA[123]|IDA[23]|Z1|Truss_[PS]\\d|USLab|Airlock|Columbus|" +
+        "SSRMS_Base|SPDM_LEE_Base|MT_Location|JEM_(PS|PM|EF)|MRM[12]|ELC_[1-4]|ESP[123]|Cupola|PMM|" +
+        "AMS|BEAM|Bishop_Airlock|MLM|Russian_RSNode_DockingModule)$",
+    ),
+    // Side by side, so each can be moved without the others.
+    flat: true,
+    smallest: 1.8,
+    smallestFine: 4,
+    triangles: 70_000,
+    error: 0.05,
+    pictures: 256,
   },
   {
     name: "hubble",
@@ -72,8 +98,8 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies(
   "meshopt.encoder": MeshoptEncoder,
 });
 
-async function read({ name, source }) {
-  if (process.argv[2]) return readFile(join(process.argv[2], `${name}.glb`));
+async function read({ name, copy = name, source }) {
+  if (process.argv[2]) return readFile(join(process.argv[2], `${copy}.glb`));
   const response = await fetch(source);
   if (!response.ok) throw new Error(`${source} answered ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
@@ -238,8 +264,9 @@ async function build(model) {
     }
     transformMesh(mesh, matrix);
     for (const part of mesh.listPrimitives()) {
-      const isFine = model.fine?.test(node.getName());
-      dropSmallParts(part, isFine ? model.smallestFine : model.smallest);
+      const name = node.getName();
+      if (model.linking?.test(name)) dropSmallParts(part, model.smallestLinking);
+      else dropSmallParts(part, model.fine?.test(name) ? model.smallestFine : model.smallest);
       if (part.getIndices().getCount() === 0) continue;
       const material = part.getMaterial();
       byMaterial.set(material, [...(byMaterial.get(material) ?? []), part]);
@@ -260,7 +287,7 @@ async function build(model) {
     nodes.set(joint, hold(joint?.getName() ?? "body", mesh));
   }
   for (const [joint, node] of nodes) {
-    const above = joint && jointOf(joint.getParentNode());
+    const above = joint && !model.flat && jointOf(joint.getParentNode());
     const from = above ? placeOf(above) : [0, 0, 0];
     if (joint) node.setTranslation(placeOf(joint).map((value, way) => value - from[way]));
     (nodes.get(above) && above ? nodes.get(above) : scene).addChild(node);
@@ -306,4 +333,6 @@ async function build(model) {
   );
 }
 
-for (const model of models) await build(model);
+for (const model of models) {
+  if (!process.argv[3] || process.argv[3] === model.name) await build(model);
+}

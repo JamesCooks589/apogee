@@ -7,10 +7,19 @@
       "author": "NASA",
       "license": "public domain",
       "source": "https://commons.wikimedia.org/wiki/File:Hubble_2009_close-up.jpg"
+    },
+    "station": {
+      "width": 600,
+      "height": 400,
+      "caption": "The space station in November 2021, from a spacecraft flying around it",
+      "author": "NASA",
+      "license": "public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:ISS_from_the_SpaceX_Crew_Dragon_Endeavor_during_Flyaround_(iss066e080453).jpg"
     }
   },
   "of": {
-    "20580": "hubble"
+    "20580": "hubble",
+    "25544": "station"
   },
   "articles": {
     "-680": "Euclid (space telescope)",

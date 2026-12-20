@@ -1,3 +1,5 @@
+import type { Stage } from "./Player";
+
 /** The middle of the Hubble Deep Field, in degrees. The pictures from scripts/deep-field.mjs are all centred here. */
 export const CENTRE = { ra: 189.19904, dec: 62.21686 };
 
@@ -96,14 +98,12 @@ export const PLOUGH = [
   [183.857, 57.033],
 ].map(([ra, dec]) => skyAt(ra!, dec!)!);
 
-export interface Stage {
+interface DeepStage extends Stage {
   /** Where on the slider it starts. */
   from: number;
-  title: string;
-  text: string;
 }
 
-export const stages: Stage[] = [
+export const stages: DeepStage[] = [
   {
     from: 0,
     title: "The sky above the Plough",
