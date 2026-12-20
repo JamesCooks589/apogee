@@ -7,6 +7,7 @@ import type { SceneHandle } from "./scene/createScene";
 import { PictureOf } from "./pictures/PictureOf";
 import { useReference } from "./pictures/pictures";
 import { ShareButton } from "./ShareButton";
+import { stories } from "./story/stories";
 import { useApproach } from "./useApproach";
 import { usePanelInsets } from "./usePanelInsets";
 import { ScheduleNow } from "./ScheduleNow";
@@ -24,6 +25,8 @@ interface CraftPanelProps {
   schedule: Schedule | "failed" | undefined;
   moment: Moment | undefined;
   onExpand: (expanded: boolean) => void;
+  /** Open the page about its history. */
+  onStory: () => void;
   onClose: () => void;
 }
 
@@ -67,6 +70,7 @@ export function CraftPanel({
   schedule,
   moment,
   onExpand,
+  onStory,
   onClose,
 }: CraftPanelProps) {
   const ref = useRef<HTMLElement>(null);
@@ -99,10 +103,16 @@ export function CraftPanel({
 
       {reference?.picture && <PictureOf key={reference.picture.id} picture={reference.picture} />}
 
+      {craft.id in stories && (
+        <button type="button" className="read-story" onClick={onStory}>
+          Read its story
+        </button>
+      )}
+
       {isWebb && <ScheduleNow telescope="Webb" schedule={schedule} moment={moment} clock={clock} />}
 
       <p className="about">{text}</p>
-      {reference?.article && (
+      {reference?.article && !(craft.id in stories) && (
         <p className="read-more">
           <a href={reference.article}>Read more: {reference.title} on Wikipedia</a>
         </p>

@@ -15,11 +15,20 @@
       "author": "NASA",
       "license": "public domain",
       "source": "https://commons.wikimedia.org/wiki/File:ISS_from_the_SpaceX_Crew_Dragon_Endeavor_during_Flyaround_(iss066e080453).jpg"
+    },
+    "webb": {
+      "width": 600,
+      "height": 400,
+      "caption": "Webb’s mirror being lifted at NASA’s Goddard centre, before launch",
+      "author": "NASA",
+      "license": "public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:James_Webb_Space_Telescope_Mirror_Seen_in_Full_Bloom_(33433274343).jpg"
     }
   },
   "of": {
     "20580": "hubble",
-    "25544": "station"
+    "25544": "station",
+    "-170": "webb"
   },
   "articles": {
     "-680": "Euclid (space telescope)",

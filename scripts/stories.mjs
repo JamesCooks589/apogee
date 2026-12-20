@@ -1,5 +1,5 @@
 // Downloads the pictures for the long stories from Wikimedia Commons, and shrinks them for the site.
-// All are in the public domain. Ones already there are skipped, so delete any to make them again.
+// Nearly all are in the public domain, and the rest say so in their credits. Ones already there are skipped, so delete any to make them again.
 // Usage: pnpm stories
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";
@@ -11,6 +11,7 @@ const CACHE = new URL("../node_modules/.cache/stories/", import.meta.url);
 const AGENT = { "User-Agent": "satellite-globe/1.0 (one-off asset script)" };
 
 const M100 = "Hubble Images of M100 Before and After Mirror Repair - GPN-2002-000064.jpg";
+const PILLARS = "The Pillars of Creation (Hubble and Webb Images Side by Side).png";
 
 /** Commons file names, and the part to keep where it isn't all of it, as left, top, width, height. */
 const stories = {
@@ -59,6 +60,32 @@ const stories = {
     water: ["ISS-19 Crew members drink water from the Water Recovery System.jpg"],
     nauka: ["Nauka docked to ISS.jpg"],
     today: ["ISS from the SpaceX Crew Dragon Endeavor during Flyaround (iss066e080453).jpg"],
+  },
+  webb: {
+    mirror: ["James Webb Space Telescope Mirror Seen in Full Bloom (33433274343).jpg"],
+    segments: ["James Webb Space Telescope Mirrors (6559887053).jpg"],
+    chamber: [
+      "JWST being prepared for the Space Environment Simulation Laboratory's Chamber A.jpg",
+    ],
+    shield: ["James Webb telescope sunshield.jpg"],
+    folding: ["The James Webb Space Telescope, Partially Stowed.jpg"],
+    pad: ["Ariane 5 with James Webb Space Telescope Prelaunch (NHQ202112230015).jpg"],
+    launch: ["James Webb Space Telescope Launch (NHQ202112250022).jpg"],
+    reflection: ["James Webb Space Telescope Launch (NHQ202112250008).jpg"],
+    relief: ["James Webb Space Telescope Launch (NHQ202112250017).jpg"],
+    goodbye: ["JWST as seen from the ESC-D Cryotechnic upper stage.png"],
+    selfie: ['Primary Mirror "selfie" (51885950254).png', [0.1, 0.085, 0.88, 0.89]],
+    deep: ["Webb's First Deep Field.jpg"],
+    cliffs: ["NASA’s Webb Reveals Cosmic Cliffs, Glittering Landscape of Star Birth.jpg"],
+    // Lined up with each other.
+    "pillars-hubble": [PILLARS, [0.001, 0.0022, 0.4969, 0.9957]],
+    "pillars-webb": [PILLARS, [0.5077, 0.0084, 0.4871, 0.9762]],
+    neptune: ["New Webb Image Captures Clearest View of Neptune’s Rings in Decades.png"],
+    jupiter: ["Jupiter Showcases Auroras, Hazes (NIRCam Closeup).jpg"],
+    distant: [
+      "MoM-z14 in the COSMOS Legacy Field as seen by the NIRCam instrument aboard the JWST.png",
+      [0.2, 0.25, 0.6, 0.45],
+    ],
   },
 };
 
