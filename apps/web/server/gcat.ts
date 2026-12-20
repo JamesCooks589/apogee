@@ -112,6 +112,11 @@ export function readRockets(launches: string): Map<number, string> {
   return rockets;
 }
 
+/** Mirrors and metal balls, for lasers and radars to aim at. */
+const PASSIVE = /GEOD|CAL/;
+/** LARES 2, a ball of mirrors that GCAT counts as a technology test. */
+const LARES_2 = 53105;
+
 /** The year in a date, or 0 for the * that means it's still working. */
 const yearOf = (date: string) => Number(/^\d{4}/.exec(date)?.[0] ?? 0);
 
@@ -161,6 +166,11 @@ export function readGcat(
       const noradId = noradIdOf(id!);
       if (noradId === undefined) continue;
       const known = details.get(noradId);
+      // Things with nothing in them to stop have an end around when they launched.
+      const isPassive = PASSIVE.test(category!) || noradId === LARES_2;
+      const neverRan =
+        ended!.replace("?", "").trim() === launched!.trim() ||
+        (isPassive && yearOf(ended!) === yearOf(launched!));
       details.set(noradId, {
         operator: known?.operator ?? "",
         maker: known?.maker ?? "",
@@ -169,8 +179,7 @@ export function readGcat(
         operatorClass: known?.operatorClass || operatorClass!,
         // Such as "Starlink 1.0V2" or "Starlink 2MO S4". The rest is which group it flies in.
         design: /^Starlink (\d\.\d|\d(?:MO|M D|M)?)/.exec(program!)?.[1] ?? "",
-        // Things with nothing in them to stop, such as reflectors, end when they launch.
-        stopped: known || yearOf(ended!) === yearOf(launched!) ? 0 : yearOf(ended!),
+        stopped: known || neverRan ? 0 : yearOf(ended!),
       });
     }
   }

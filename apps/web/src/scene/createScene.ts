@@ -341,9 +341,12 @@ export function createScene(
   let flight: Flight | undefined;
   /** Where to go once that's done. */
   let next: Destination | undefined;
+  /** And after that, when there's a model to back away from first. */
+  let onward: Destination | undefined;
   const stopFlying = () => {
     flight = undefined;
     next = undefined;
+    onward = undefined;
   };
   /** The selected spacecraft, when it has a model. Or the Moon, for that and anything orbiting it. */
   let subject: number | undefined;
@@ -475,8 +478,11 @@ export function createScene(
     }
   };
 
-  const leaveCloseUp = (then?: Destination) => {
-    next = then ?? next;
+  const leaveCloseUp = (then?: Destination, after?: Destination) => {
+    if (then) {
+      next = then;
+      onward = after;
+    }
     closeUp.leave();
   };
 
@@ -498,8 +504,9 @@ export function createScene(
     });
     const place = new Vector3().setFromSpherical(home ?? new Spherical(FARTHEST / 10));
     if (closeUp.update(now, moment, fitting(130), place) && next) {
-      const then = next;
-      launch(then);
+      const [then, after] = [next, onward];
+      onward = undefined;
+      launch(then, after);
     }
   };
 
@@ -747,10 +754,12 @@ export function createScene(
   const launch = (going: Destination, then?: Destination) => {
     moved = true;
     if ("closeUp" in going) return enterCloseUp(going);
-    if (closeUp.satellite() !== undefined) return leaveCloseUp(going);
+    if (closeUp.satellite() !== undefined) return leaveCloseUp(going, then);
     const isInside = homing !== undefined && cameraOffset().radius < stage.distance * 0.97;
     if (homing === undefined || !isInside || "craft" in going) {
       next = then;
+      // All of it is in view, so zooming in no longer leads to the spacecraft.
+      if (!("craft" in going)) homing = undefined;
       take(going);
       return;
     }

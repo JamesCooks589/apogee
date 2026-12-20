@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { REACH, type Clock } from "./scene/clock";
 import "./TimeControls.css";
 
@@ -44,19 +44,17 @@ export function TimeControls({ clock, onJump }: TimeControlsProps) {
   const [choosing, setChoosing] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  const refresh = () => {
+  const refresh = useCallback(() => {
     setReading(read(clock));
     setRate(clock.rate());
-  };
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setReading(read(clock));
-      // It can be changed from elsewhere too.
-      setRate(clock.rate());
-    }, UPDATE_EVERY);
-    return () => clearInterval(timer);
+    if (clock.rate() > 0) setSpeed(clock.rate());
   }, [clock]);
+
+  // It can be changed from elsewhere too.
+  useEffect(() => {
+    const timer = setInterval(refresh, UPDATE_EVERY);
+    return () => clearInterval(timer);
+  }, [refresh]);
 
   useEffect(() => {
     if (!choosing) return;
@@ -69,13 +67,11 @@ export function TimeControls({ clock, onJump }: TimeControlsProps) {
 
   const run = (next: number) => {
     clock.setRate(next);
-    if (next > 0) setSpeed(next);
     refresh();
   };
 
   const backToNow = () => {
     clock.backToNow();
-    setSpeed(1);
     setChoosing(false);
     refresh();
     onJump();

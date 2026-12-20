@@ -33,13 +33,16 @@ const MINUTE = 60_000;
 const startOf = (visit: Visit) => Date.parse(visit.start);
 const endOf = (visit: Visit) => startOf(visit) + visit.minutes * MINUTE;
 
-/** What's on the schedule at this time, or undefined when it doesn't cover it. */
+/**
+ * What's on the schedule at this time, or undefined when it doesn't cover it. Webb can check one
+ * instrument while another watches a target, and then it's the target that counts.
+ */
 export function momentAt({ visits }: Schedule, time: number): Moment | undefined {
   const after = visits.findIndex((visit) => startOf(visit) > time);
   const index = (after === -1 ? visits.length : after) - 1;
-  const latest = visits[index];
-  if (!latest) return undefined;
-  const now = time < endOf(latest) ? latest : undefined;
+  if (index < 0) return undefined;
+  const on = visits.slice(0, index + 1).filter((visit) => time < endOf(visit));
+  const now = on.findLast(({ target }) => target) ?? on.at(-1);
   const next = visits[index + 1];
   return now || next ? { now, next } : undefined;
 }
