@@ -1,5 +1,5 @@
 import { Vector3, type Matrix4 } from "three";
-import { EARTH_RADIUS_KM, KEYFRAME_STRIDE } from "./keyframe";
+import { EARTH_RADIUS_KM, KEYFRAME_SECONDS, KEYFRAME_STRIDE } from "./keyframe";
 
 /** Two neighbouring keyframes and how far time has moved from one to the other, 0 to 1. */
 export interface Moment {
@@ -51,6 +51,8 @@ export function velocityAt({ from, to, progress: t }: Moment, index: number, out
 
 /** Closer than this, satellites share one dot however far you zoom in. In Earth radii, about 1 km. */
 const TOGETHER = 1 / EARTH_RADIUS_KM;
+/** Any faster than this past each other, about 10 m/s, and they're only crossing paths. */
+const PASSING = (0.01 * KEYFRAME_SECONDS) / EARTH_RADIUS_KM;
 
 /** Other satellites in the same place as this one, such as everything docked to a space station. */
 export function companionsOf(moment: Moment, satellite: number): number[] {
@@ -58,10 +60,12 @@ export function companionsOf(moment: Moment, satellite: number): number[] {
   const point = new Vector3();
   const companions: number[] = [];
   if (!positionAt(moment, satellite, here)) return companions;
+  const going = velocityAt(moment, satellite, new Vector3());
   const count = moment.from.length / KEYFRAME_STRIDE;
   for (let index = 0; index < count; index++) {
     if (index === satellite || !positionAt(moment, index, point)) continue;
-    if (point.distanceTo(here) < TOGETHER) companions.push(index);
+    if (point.distanceTo(here) >= TOGETHER) continue;
+    if (velocityAt(moment, index, point).distanceTo(going) < PASSING) companions.push(index);
   }
   return companions;
 }

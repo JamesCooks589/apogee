@@ -22,6 +22,15 @@ it("says what's on, what's next, and when the schedule doesn't cover a time", ()
   expect(momentAt(schedule, at(7.5))).toBeUndefined();
 });
 
+it("keeps to the target while another instrument is being checked", () => {
+  const long = visit(2, 120, { target: "M-51", ra: 0, dec: 0 });
+  const check = visit(3, 30);
+  const overlapping = { ...schedule, visits: [long, check, second] };
+  expect(momentAt(overlapping, at(3.2))).toEqual({ now: long, next: second });
+  expect(momentAt(overlapping, at(3.8))!.now).toBe(long);
+  expect(momentAt({ ...schedule, visits: [check, second] }, at(3.2))!.now).toBe(check);
+});
+
 it("points at the target, and turns to the next one just before it starts", () => {
   expect(aimAt(schedule, at(2.5))).toEqual({ direction: skyDirection(0, 0), steady: true });
   const waiting = aimAt(schedule, at(4.5))!;

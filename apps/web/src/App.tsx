@@ -110,7 +110,8 @@ export function App() {
   });
   /** On a first visit, until something has been selected. */
   const [isNew, setIsNew] = useState(() => !hasVisited());
-  const [searched, setSearched] = useState(false);
+  /** How many times the search has been opened. */
+  const [searched, setSearched] = useState(0);
   const fittedGroup = useRef<number>(undefined);
   // The satellite this page was opened on, and the same number if it turns out not to exist.
   const [linkedSlug] = useState(() => craftInLink(window.location.href));
@@ -180,8 +181,7 @@ export function App() {
           .then((file) => {
             if (cancelled || !handle) return;
             setLandmarks(handle.addDeepSpace(file));
-            // Nobody gets to the Moon before this does, so it can follow.
-            loadOrbiters(import.meta.env.BASE_URL).then(
+            const orbiting = loadOrbiters(import.meta.env.BASE_URL).then(
               (orbiters) => {
                 if (cancelled || !handle) return;
                 const more = handle.addOrbiters(orbiters);
@@ -189,6 +189,9 @@ export function App() {
               },
               (error: unknown) => console.error(error),
             );
+            // Nobody gets to the Moon before this does, unless they're sent there by a link.
+            const linked = crafts.find(({ slug }) => slug === linkedSlug);
+            return linked?.region === "moon" ? orbiting : undefined;
           })
           .catch((error: unknown) => console.error(error))
           .finally(() => !cancelled && setCraftReady(true));
@@ -220,7 +223,7 @@ export function App() {
       window.clearTimeout(slowTimer);
       handle?.dispose();
     };
-  }, [clock]);
+  }, [clock, linkedSlug]);
 
   const selectedId = selected === undefined ? undefined : info?.details(selected).noradId;
   const story = reading && selectedId !== undefined ? stories[selectedId] : undefined;
@@ -254,16 +257,16 @@ export function App() {
     scene?.filter(filter?.shown);
   }, [scene, filter]);
 
-  // Some groups are far beyond the usual view. With a satellite selected, the view stays on that.
+  // Some groups are far beyond the usual view. With something selected, the view stays on that.
   useEffect(() => {
     if (loading || !scene || !info || group === fittedGroup.current) return;
     if (group !== undefined && !filter) return;
     fittedGroup.current = group;
     if (over) return;
-    if (selected !== undefined) return;
+    if (selected !== undefined || craft !== undefined) return;
     if (filter && filter.count < TINY_GROUP) scene.flyTo(filter.shown.indexOf(1));
     else scene.fitOrbits(filter ? reachOf(info, filter.shown) : 1);
-  }, [loading, scene, info, group, filter, selected, over]);
+  }, [loading, scene, info, group, filter, selected, craft, over]);
 
   useEffect(() => {
     scene?.showOrbit(selected);
@@ -287,7 +290,7 @@ export function App() {
 
   // The catalogue only loads once someone asks for something in it. A failed load is tried again next time.
   useEffect(() => {
-    const needed = selected !== undefined || wantsGroups || searched;
+    const needed = selected !== undefined || wantsGroups || searched > 0;
     if (!needed || catalogRequested.current) return;
     catalogRequested.current = true;
     setCatalog(undefined);
@@ -473,7 +476,7 @@ export function App() {
               setOver(false);
               setGroup(next);
             }}
-            onOpen={() => setSearched(true)}
+            onOpen={() => setSearched((times) => times + 1)}
           />
           {isNew && !deep && iss !== undefined && (
             <p className="welcome">

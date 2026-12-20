@@ -68,6 +68,9 @@ describe("packing the catalogue", () => {
       "S20580\tHST\t1990 Apr 24\t*\tHST\tC\tAST",
       "S25560\tSWAS\t1998 Dec  6\t2005 Aug?\tSMEX\tC\tAST*",
       "S25398\tWESTPAC\t1998 Jul 10\t1998 Jul 10\t-\tC\tGEOD",
+      "S44065\tS5\t2019 Feb 22\t2019 Mar?\t-\tB\tIMG",
+      "S22195\tLAGEOS 2\t1992 Oct 22\t1992 Oct 23\t-\tC\tGEOD",
+      "S53105\tLARES 2\t2022 Jul 13\t2022 Jul 14?\t-\tC\tTECH",
     ].join("\n"),
     [
       "#JCAT\tName\tLDate\tTDate\tProgram\tClass\tCategory",
@@ -138,6 +141,15 @@ CREW DRAGON 13,2026-226A,100882,PAY,+,US,2026-10-01,AFETR,,92.91,51.63,422,412,,
   it("knows what a satellite was for, and when it may have stopped, once it leaves the active list", () => {
     expect(pack(`${header}\n${row("25560")}`)[0].slice(9, 13)).toEqual(["AST", "C", "", 2005]);
     expect(pack(`${header}\n${row("25398")}`)[0].slice(9, 13)).toEqual(["GEOD", "C", "", 0]);
+  });
+
+  it.each([
+    ["44065", 2019],
+    // Balls of mirrors, with nothing in them to stop.
+    ["22195", 0],
+    ["53105", 0],
+  ])("knows whether %s stopped in the year it launched", (id, stopped) => {
+    expect(pack(`${header}\n${row(id)}`)[0][12]).toBe(stopped);
   });
 
   it("tells the designs of Starlink apart", () => {

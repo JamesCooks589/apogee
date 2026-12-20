@@ -55,6 +55,11 @@ describe("companionsOf", () => {
     expect(companionsOf(moment, 2)).toEqual([]);
     expect(companionsOf(moment, 3)).toEqual([]);
   });
+
+  it("leaves out what's only passing by", () => {
+    const data = [1.1, 0, 0, 0, 0.07, 0, 1.1, 0, 0, 0, 0, 0.07, 1.1, 0, 0, 0, 0.07, 0.00001];
+    expect(companionsOf({ from: data, to: data, progress: 0 }, 0)).toEqual([2]);
+  });
 });
 
 describe("positionAt", () => {

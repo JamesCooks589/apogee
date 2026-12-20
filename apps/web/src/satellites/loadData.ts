@@ -6,6 +6,8 @@ import type { Snapshot } from "./snapshot";
 
 /** Give up on the live copy after this long, rather than hold up the page. */
 const PATIENCE = 8000;
+/** The built-in copy is the last resort, so a slow connection gets far longer to fetch it. */
+const LAST_PATIENCE = 60_000;
 
 interface DataFile {
   fetchedAt: string;
@@ -16,8 +18,8 @@ interface DataFile {
   visits?: unknown[];
 }
 
-async function fetchFile<File extends DataFile>(url: string): Promise<File> {
-  const response = await fetch(url, { signal: AbortSignal.timeout(PATIENCE) });
+async function fetchFile<File extends DataFile>(url: string, patience: number): Promise<File> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(patience) });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   const file = (await response.json()) as Partial<File>;
   const contents = file.satellites ?? file.bodies ?? file.visits;
@@ -35,13 +37,13 @@ async function fetchLatest<File extends DataFile>(
   isCurrent: (file: DataFile) => boolean = () => true,
 ): Promise<File> {
   try {
-    const file = await fetchFile<File>(live);
+    const file = await fetchFile<File>(live, PATIENCE);
     if (!isCurrent(file)) throw new Error(`${live} is in an older format`);
     return file;
   } catch (error) {
     // Expected with `pnpm dev`, which has no server side.
     console.info("Using the built-in data.", error);
-    return fetchFile<File>(builtIn);
+    return fetchFile<File>(builtIn, LAST_PATIENCE);
   }
 }
 

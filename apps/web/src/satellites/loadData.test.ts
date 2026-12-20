@@ -34,6 +34,14 @@ it.each([
   expect((await loadSnapshot("/")).fetchedAt).toBe("built in");
 });
 
+it("gives the built-in orbits longer than the live ones", async () => {
+  const timeout = vi.spyOn(AbortSignal, "timeout");
+  serve(builtIn);
+  await loadSnapshot("/");
+  const [[live], [last]] = timeout.mock.calls as [[number], [number]];
+  expect(last).toBeGreaterThan(live * 5);
+});
+
 it("only uses a live catalogue with every column", async () => {
   const copy =
     (fetchedAt: string, ...fields: string[]) =>
