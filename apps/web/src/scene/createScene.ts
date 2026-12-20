@@ -1175,6 +1175,8 @@ export function createScene(
       return () => followers.delete(follower);
     },
     measure: (satellite) => {
+      // Nothing else moves them while the scene is paused.
+      satellites.update(clock.now());
       const moment = satellites.moment();
       return moment && telemetryAt(moment, satellite, clock.now());
     },

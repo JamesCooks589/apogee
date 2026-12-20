@@ -104,6 +104,7 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 - Constellation boundaries: Nancy Roman's 1987 table, from the CDS catalogue service (VI/42)
 - Maps of the Moon: NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), from Lunar Reconnaissance Orbiter data
 - Models of Webb and the space station: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified, with Webb recoloured
+- The zoom into the Hubble Deep Field: [ESA/Hubble](https://esahubble.org/images/opo9601c1/), R. Williams (STScI), the Hubble Deep Field Team and NASA/ESA, CC BY 4.0, and the [Sloan Digital Sky Survey](https://www.sdss.org/), CC BY
 - Photos of Hubble and the pictures it took: NASA, ESA and the teams named under the story's picture credits, all in the public domain, from [Wikimedia Commons](https://commons.wikimedia.org/)
 - Model of Hubble: [NASA Science](https://science.nasa.gov/mission/hubble/), simplified
 - Stars: Yale Bright Star Catalogue, 5th edition

@@ -126,7 +126,8 @@ A menu rather than a fixed list. Pick what's worth it after milestone 5.
 - [x] The rocket each satellite went up on, from GCAT, and a link to its Wikipedia article where one matches (about 14,500 of 17,000)
 - [x] A long story page with sources, starting with Hubble
 - [ ] Stories for the space stations, Webb, Chandra, Landsat, GPS, Starlink, SOHO and LRO
-- [ ] One interactive moment in each story that only suits that spacecraft, such as zooming into Hubble's Deep Field, and a closing line about how far it travelled while you read
+- [x] Hubble's interactive moment: a zoom from the naked-eye sky into the Deep Field, with every picture in its true place. And a closing line about how far it travelled while you read
+- [ ] One interactive moment in each of the other stories, that only suits that spacecraft
 - [ ] Photos of other notable satellites
 - [x] Models of the space station and Hubble to fly alongside, with solar panels that follow the Sun
 - [ ] Make the best parts easier to find. Visitors like the site but may never learn that it has 3D models to fly alongside, or that it shows what Webb and Hubble are looking at

@@ -1,10 +1,13 @@
+import { useState } from "react";
 import { kindOf, nameOf } from "../deepspace/schedule";
 import { loadHubbleSchedule } from "../satellites/loadData";
 import type { Clock } from "../scene/clock";
 import { useMoment, useSchedule } from "../ScheduleNow";
 import { ShareButton } from "../ShareButton";
 import { BeforeAfter } from "./BeforeAfter";
+import { DeepFieldZoom } from "./DeepFieldZoom";
 import { pictures } from "./hubblePictures";
+import { SinceOpened } from "./SinceOpened";
 import { Timeline, type Moment } from "./Timeline";
 import { ReadMore, Source } from "./Sources";
 import { Figure, PictureCredits, Row, RowFigure, StoryImage } from "./StoryPicture";
@@ -38,7 +41,8 @@ function LookingAt({ clock }: { clock: Clock }) {
   );
 }
 
-export function HubbleStory({ clock, height, onApproach }: StoryProps) {
+export function HubbleStory({ clock, measure, onApproach }: StoryProps) {
+  const [height] = useState(() => measure()?.height);
   return (
     <article>
       <header className="story-top">
@@ -375,6 +379,11 @@ export function HubbleStory({ clock, height, onApproach }: StoryProps) {
           patch was the size of a pinhead held at arm’s length. Some leading astronomers had doubted
           that Hubble would see much in a place like that.
         </p>
+      </section>
+
+      <DeepFieldZoom />
+
+      <section>
         <p>
           The picture held about 3,000 galaxies. Hubble has looked longer and deeper since, and this
           is the view it had built up by 2014 of a different empty patch, with about 10,000 of them.
@@ -400,6 +409,9 @@ export function HubbleStory({ clock, height, onApproach }: StoryProps) {
           </Source>
           <Source of="ESA" at="https://esahubble.org/science/deep_fields/">
             The Hubble Deep Fields
+          </Source>
+          <Source of="ESA" at="https://esahubble.org/images/opo9601c1/">
+            The picture in the zoom
           </Source>
           <Source
             of="NASA"
@@ -681,6 +693,7 @@ export function HubbleStory({ clock, height, onApproach }: StoryProps) {
           fall back to Earth in the 2030s. In October 2026 NASA asked companies how they would push
           it higher, so this story may have another visit in it yet.
         </p>
+        <SinceOpened name="Hubble" clock={clock} measure={measure} />
         <div className="story-actions">
           <button type="button" onClick={onApproach}>
             Fly alongside it
@@ -714,7 +727,18 @@ export function HubbleStory({ clock, height, onApproach }: StoryProps) {
 
       <footer>
         <p>Links open in a new tab. None of the organisations linked here endorses this project.</p>
-        <PictureCredits pictures={pictures} />
+        <PictureCredits pictures={pictures}>
+          <li>
+            <a href="https://esahubble.org/images/opo9601c1/">The Hubble Deep Field, 1995</a>: R.
+            Williams (STScI), the Hubble Deep Field Team and NASA/ESA,{" "}
+            <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cut out and
+            turned.
+          </li>
+          <li>
+            <a href="https://skyserver.sdss.org/dr18/">The same spot from the ground</a>: Sloan
+            Digital Sky Survey, CC BY. Colours softened.
+          </li>
+        </PictureCredits>
       </footer>
     </article>
   );
