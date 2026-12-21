@@ -84,3 +84,8 @@ export function loadWebbSchedule(base: string): Promise<Schedule> {
 export function loadHubbleSchedule(base: string): Promise<Schedule> {
   return fetchLatest(`${base}api/hubble`, `${base}data/hubble.json`);
 }
+
+/** And Chandra. */
+export function loadChandraSchedule(base: string): Promise<Schedule> {
+  return fetchLatest(`${base}api/chandra`, `${base}data/chandra.json`);
+}

@@ -24,7 +24,7 @@ interface CaptionProps {
   selected: boolean;
   /** Its catalogue number, if there is one. */
   noradId?: number;
-  /** Whether that's Hubble, with a line to what it's looking at. */
+  /** Whether that's a telescope with a line to what it's looking at. */
   aimed: boolean;
   /** What's in view, when zoomed out past the Moon. */
   region: Region | "moon" | undefined;

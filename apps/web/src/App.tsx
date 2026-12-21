@@ -6,7 +6,7 @@ import { craftById, crafts, regions, WEBB, type Region } from "./deepspace/craft
 import { MOON } from "./deepspace/positions";
 import { aimAt, kindOf } from "./deepspace/schedule";
 import { Guide } from "./Guide";
-import { HUBBLE } from "./HubbleNow";
+import { AIMED } from "./AimedNow";
 import { InfoPanel } from "./InfoPanel";
 import { Landmarks } from "./Landmarks";
 import {
@@ -618,7 +618,7 @@ export function App() {
               over={isLookingUp && placeState.place !== undefined}
               selected={selected !== undefined}
               noradId={selectedId}
-              aimed={selected !== undefined && info.details(selected).noradId === HUBBLE}
+              aimed={selected !== undefined && info.details(selected).noradId in AIMED}
               region={!deep ? undefined : atMoon ? "moon" : region}
               close={close}
             />

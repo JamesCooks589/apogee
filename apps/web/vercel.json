@@ -25,6 +25,10 @@
     "refresh-hubble": {
       "schedule": "20 5 * * *",
       "function": "api/refresh-hubble"
+    },
+    "refresh-chandra": {
+      "schedule": "35 5 * * *",
+      "function": "api/refresh-chandra"
     }
   },
   "functions": {
@@ -69,6 +73,14 @@
       ]
     },
     "api/refresh-hubble.ts": {
+      "maxDuration": 120,
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    },
+    "api/refresh-chandra.ts": {
       "maxDuration": 120,
       "experimentalTriggers": [
         {

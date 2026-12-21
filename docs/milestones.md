@@ -134,7 +134,8 @@ A menu rather than a fixed list. Pick what's worth it after milestone 5.
 - [ ] Photos of other notable satellites
 - [x] Models of the space station and Hubble to fly alongside, with solar panels that follow the Sun
 - [x] A model of Chandra to fly alongside
-- [ ] Make the best parts easier to find. Visitors like the site but may never learn that it has 3D models to fly alongside, or that it shows what Webb and Hubble are looking at
+- [x] What Chandra is looking at, from its weekly schedule and catalogue, with a line to it and its model turned to face it
+- [ ] Make the best parts easier to find. Visitors like the site but may never learn that it has 3D models to fly alongside, or that it shows what Webb, Hubble and Chandra are looking at
 - [ ] Help search engines and AI find it: stories readable without JavaScript at addresses of their own, a fuller title, `robots.txt`, a short sitemap and Google Search Console
 - [ ] A timeline on the globe: drag through the years and today's satellites appear as they were launched
 - [ ] More models: Starlink, and the European spacecraft that need permission first

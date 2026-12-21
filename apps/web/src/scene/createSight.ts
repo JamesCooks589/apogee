@@ -5,6 +5,8 @@ import { createFadingLine } from "../deepspace/createBeam";
 
 /** In Earth radii. The target is far beyond, so this only shows which way it is. */
 const LENGTH = 0.6;
+/** Chandra goes far out, and the view with it, so there it's longer. */
+const SHARE_OF_HEIGHT = 0.25;
 const FORWARD = new Vector3(0, 0, 1);
 
 export interface Sight {
@@ -32,7 +34,8 @@ export function createSight(): Sight {
       if (!from || !aim) return;
       object.position.copy(from);
       object.quaternion.copy(turn.setFromUnitVectors(FORWARD, aim.direction));
-      object.scale.setScalar(Math.min(LENGTH, distance * 0.35));
+      const length = Math.max(LENGTH, from.length() * SHARE_OF_HEIGHT);
+      object.scale.setScalar(Math.min(length, distance * 0.35));
       const isLooking = aim.steady && !isBlocked(from, aim.direction);
       object.material.opacity = isLooking ? 1 : 0.35;
     },

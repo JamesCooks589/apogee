@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   kindOf,
+  LONGEST_TURN,
   momentAt,
   nameOf,
   programmeOf,
@@ -65,7 +66,7 @@ export function useSchedule(load: (base: string) => Promise<Schedule>, wanted: b
 }
 
 interface ScheduleNowProps {
-  telescope: "Webb" | "Hubble";
+  telescope: "Webb" | "Hubble" | "Chandra";
   /** Undefined until it's here. */
   schedule: Schedule | "failed" | undefined;
   moment: Moment | undefined;
@@ -78,6 +79,8 @@ interface ScheduleNowProps {
 const PROGRAMMES = {
   Webb: "https://www.stsci.edu/jwst-program-info/program/?program=",
   Hubble: "https://www.stsci.edu/hst-program-info/program/?program=",
+  // Chandra's are by observation, as its catalogue has them.
+  Chandra: "https://cda.harvard.edu/chaser/startViewer.do?menuItem=details&obsid=",
 };
 
 /** What a telescope is scheduled to be doing, for its panel. */
@@ -92,13 +95,17 @@ export function ScheduleNow({ telescope, schedule, moment, clock, blocked }: Sch
   const programme = now && programmeOf(now);
   const title = programme && schedule.programmes[programme];
   const end = now && Date.parse(now.start) + now.minutes * 60_000;
+  // It only turns just before the next one, and can wait hours in between.
+  const turning = !next || Date.parse(next.start) - clock.now() <= LONGEST_TURN;
   return (
     <section className="now" aria-labelledby="now-title">
       <h3 id="now-title">
         {now?.target ? "Scheduled to look at" : "Scheduled now"}
         {end && <span>until {when(end, clock.now())}</span>}
       </h3>
-      {!now && <p className="now-kind">Turning to its next target</p>}
+      {!now && (
+        <p className="now-kind">{turning ? "Turning to its next target" : "Between targets"}</p>
+      )}
       {now && !now.target && <p className="now-kind">{workOf(now)}</p>}
       {now?.target && (
         <>

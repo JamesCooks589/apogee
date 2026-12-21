@@ -17,6 +17,7 @@ registerHooks({
 const { catalog, orbits } = await import("../apps/web/server/celestrak.ts");
 const { deepSpace, moon } = await import("../apps/web/server/horizons.ts");
 const { hubble } = await import("../apps/web/server/hubble.ts");
+const { chandra } = await import("../apps/web/server/chandra.ts");
 const { webb } = await import("../apps/web/server/webb.ts");
 
 const files = [
@@ -26,6 +27,7 @@ const files = [
   ["moon.json", moon],
   ["webb.json", webb],
   ["hubble.json", hubble],
+  ["chandra.json", chandra],
 ];
 
 for (const [name, source] of files) {

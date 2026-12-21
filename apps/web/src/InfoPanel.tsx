@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { HUBBLE, HubbleNow } from "./HubbleNow";
+import { AIMED, AimedNow } from "./AimedNow";
 import { LightNote } from "./LightNote";
 import { describe, nicknameOf } from "./satellites/about";
 import { anecdotes } from "./satellites/anecdotes";
@@ -138,7 +138,9 @@ export function InfoPanel({
         </button>
       )}
 
-      {noradId === HUBBLE && <HubbleNow scene={scene} satellite={selected} clock={clock} />}
+      {noradId in AIMED && (
+        <AimedNow key={noradId} {...{ scene, noradId, clock }} satellite={selected} />
+      )}
 
       {about ? (
         <p className="about">{about.text}</p>
@@ -297,7 +299,7 @@ export function InfoPanel({
         {close ? (
           <LightNote isInShadow={scene.isInShadow} noradId={noradId} />
         ) : (
-          `The pale band is the ground it passes over next${noradId === HUBBLE ? ", and the line is where it’s looking" : ""}`
+          `The pale band is the ground it passes over next${noradId in AIMED ? ", and the line is where it’s looking" : ""}`
         )}
         .
       </p>
