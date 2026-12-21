@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { aimAt } from "./deepspace/schedule";
-import { loadHubbleSchedule } from "./satellites/loadData";
+import { aimAt, type Schedule } from "./deepspace/schedule";
+import { loadChandraSchedule, loadHubbleSchedule } from "./satellites/loadData";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
 import { ScheduleNow, useMoment, useSchedule } from "./ScheduleNow";
@@ -8,17 +8,27 @@ import { ScheduleNow, useMoment, useSchedule } from "./ScheduleNow";
 /** Hubble's catalogue number. */
 export const HUBBLE = 20580;
 
+/** Telescopes near the Earth whose schedules we have, by catalogue number. */
+export const AIMED: Record<number, { telescope: "Hubble" | "Chandra"; load: Load }> = {
+  [HUBBLE]: { telescope: "Hubble", load: loadHubbleSchedule },
+  25867: { telescope: "Chandra", load: loadChandraSchedule },
+};
+
+type Load = (base: string) => Promise<Schedule>;
+
 const UPDATE_EVERY = 500;
 
-interface HubbleNowProps {
+interface AimedNowProps {
   scene: SceneHandle;
   satellite: number;
+  noradId: number;
   clock: Clock;
 }
 
-/** What Hubble is scheduled to be doing, with a line on the globe towards it. */
-export function HubbleNow({ scene, satellite, clock }: HubbleNowProps) {
-  const schedule = useSchedule(loadHubbleSchedule, true);
+/** What a telescope is scheduled to be doing, with a line on the globe towards it. */
+export function AimedNow({ scene, satellite, noradId, clock }: AimedNowProps) {
+  const { telescope, load } = AIMED[noradId]!;
+  const schedule = useSchedule(load, true);
   const moment = useMoment(schedule, clock);
   const [blocked, setBlocked] = useState(false);
 
@@ -44,7 +54,7 @@ export function HubbleNow({ scene, satellite, clock }: HubbleNowProps) {
 
   return (
     <ScheduleNow
-      telescope="Hubble"
+      telescope={telescope}
       schedule={schedule}
       moment={shown}
       clock={clock}

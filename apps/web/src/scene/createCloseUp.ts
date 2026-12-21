@@ -27,7 +27,7 @@ const NORTH = new Vector3(0, 1, 0);
 /** The camera stays this far above the ground on its way, in Earth radii from its centre. */
 const LOWEST = 1.012;
 
-/** Where a satellite is now, and where Hubble is looking. */
+/** Where a satellite is now, and where it's looking, if that's known. */
 export interface CloseMoment {
   position: Vector3;
   velocity: Vector3;

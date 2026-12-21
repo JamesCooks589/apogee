@@ -2,8 +2,14 @@ import { get, put } from "@vercel/blob";
 import type { Source } from "./celestrak.js";
 
 /** The files we keep in Vercel's storage. */
-type SavedFile =
-  "orbits.json" | "catalog.json" | "deep-space.json" | "webb.json" | "hubble.json" | "moon.json";
+export type SavedFile =
+  | "orbits.json"
+  | "catalog.json"
+  | "deep-space.json"
+  | "webb.json"
+  | "hubble.json"
+  | "chandra.json"
+  | "moon.json";
 
 /** The latest saved copy, or null if there isn't one yet. */
 async function read(file: SavedFile) {

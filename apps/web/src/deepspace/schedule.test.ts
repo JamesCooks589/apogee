@@ -65,6 +65,23 @@ it.each([
   [{ keywords: "STAR, M V-IV, EXTRA-SOLAR PLANETARY SYSTEM" }, "A star with planets"],
   [{ keywords: "PLANET JUPITER" }, "A planet"],
   [{ keywords: "OFFSET Jupiter at 1 degree from FOV" }, "The sky beside a planet"],
+  // From Chandra's catalogue.
+  [
+    { category: "SN, SNR AND ISOLATED NS", target: "Cassiopeia A" },
+    "What’s left of an exploded star",
+  ],
+  [{ category: "SN, SNR AND ISOLATED NS", target: "PSR J1101-6101" }, "A spinning neutron star"],
+  [{ category: "SN, SNR AND ISOLATED NS", target: "SN2016czt" }, "An exploding star"],
+  [
+    { category: "ACTIVE GALAXIES AND QUASARS", target: "MKN421" },
+    "A galaxy with a busy black hole",
+  ],
+  [{ category: "SOLAR SYSTEM AND EXOPLANETS", target: "Jupiter" }, "A planet"],
+  [{ category: "SOLAR SYSTEM AND EXOPLANETS", target: "HD 189733" }, "A star with planets"],
+  [{ category: "STARS AND WD", target: "OMC 2" }, "A cloud of gas and dust"],
+  [{ category: "STARS AND WD", target: "HD 25825" }, "A star"],
+  [{ category: "CLUSTERS OF GALAXIES", target: "Perseus Cluster" }, "A cluster of galaxies"],
+  [{ category: "NORMAL GALAXIES", target: "NGC3079" }, "A galaxy"],
 ])("describes %o", (about, kind) => {
   expect(kindOf(visit(1, 1, about))).toBe(kind);
 });

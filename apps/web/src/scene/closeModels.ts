@@ -49,8 +49,8 @@ const hubble: CloseModel = {
 const chandra: CloseModel = {
   reach: 11,
   closest: 15,
-  axes: (orbit, sun, _looking, target) =>
-    hubbleAxes(sun, new Vector3().setFromMatrixColumn(orbit, 0), target),
+  axes: (orbit, sun, looking, target) =>
+    hubbleAxes(sun, looking ?? new Vector3().setFromMatrixColumn(orbit, 0), target),
   turn: () => {},
 };
 

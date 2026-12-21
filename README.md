@@ -27,7 +27,7 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 - **See Webb up close**: [keep zooming](https://apogee.jamescooks.dev/?craft=webb&view=close) and you arrive at the telescope itself, at its real size and with its sunshield facing the Sun.
 - **See what Webb is looking at**: its scheduled target right now, what kind of thing it is and why it's being studied, with the telescope turned to face it.
 - **Read the story** of [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=story), from its blurred first pictures to the Pillars of Creation, with a source for every section. Or of [the space station](https://apogee.jamescooks.dev/?sat=25544&view=story), where you can build it yourself, in the order its pieces went up, [Webb](https://apogee.jamescooks.dev/?craft=webb&view=story), where you can unfold it, and [Chandra](https://apogee.jamescooks.dev/?sat=25867&view=story), where you can switch between what our eyes see and what it sees in X-rays. Most other satellites link to their Wikipedia article.
-- **See what Hubble is looking at** too: [select it](https://apogee.jamescooks.dev/?sat=20580) and a line points from the telescope to its scheduled target. Once an orbit the Earth usually gets in the way, and the panel says so.
+- **See what Hubble and Chandra are looking at** too: select [Hubble](https://apogee.jamescooks.dev/?sat=20580) or [Chandra](https://apogee.jamescooks.dev/?sat=25867) and a line points from the telescope to its scheduled target. When the Earth gets in the way, the panel says so.
 - **Share a link** to a satellite, a spacecraft or a filter: [Hubble](https://apogee.jamescooks.dev/?sat=20580), [Webb](https://apogee.jamescooks.dev/?craft=webb), [LRO](https://apogee.jamescooks.dev/?craft=lro), [navigation satellites](https://apogee.jamescooks.dev/?show=navigation).
 
 It works on phones and from the keyboard too.
@@ -57,13 +57,15 @@ It works on phones and from the keyboard too.
 
 **Knowing when you can see the space station.** It's only visible when it's dark where you are but the station, 420 km up, is still in sunlight. The Web Worker follows both stations for ten days ahead and looks for those few minutes. I checked it against [Skyfield](https://rhodesmill.org/skyfield/), a separate astronomy library, for six cities: both found the same 37 passes, with start and end times within 5 seconds.
 
-**Keeping the orbits up to date.** A scheduled job downloads the latest orbits from CelesTrak four times a day. Another runs once a day for launch details from CelesTrak, and for purposes, operators, makers and weights from GCAT. A third, also daily, gets the paths of the Moon and the spacecraft beyond it from NASA's JPL Horizons. A fourth does the same for what's orbiting the Moon, and a fifth and sixth keep up with Webb's and Hubble's schedules. The site reads only our stored copy, so visitors never add load to any of them.
+**Keeping the orbits up to date.** A scheduled job downloads the latest orbits from CelesTrak four times a day. Another runs once a day for launch details from CelesTrak, and for purposes, operators, makers and weights from GCAT. A third, also daily, gets the paths of the Moon and the spacecraft beyond it from NASA's JPL Horizons. A fourth does the same for what's orbiting the Moon, and three more keep up with Webb's, Hubble's and Chandra's schedules. The site reads only our stored copy, so visitors never add load to any of them.
 
 **Circling the Moon.** A low lunar orbit takes only two hours, so keeping every position would be a big download. Instead there's one every two hours, and the app works out the way between them from the Moon's gravity. Checked against JPL over two days, it was never more than 7 km out. The Moon is turned as it really is, and hills and craters catch the Sun from NASA's height map.
 
 **Finding what Webb is looking at.** The Space Telescope Science Institute publishes Webb's schedule every week, but it only names each target and doesn't say where it is. The job looks that up in the proposal each observation came from. Planets, moons, asteroids and comets move, so theirs come from Horizons, as seen from Webb at that moment. The site calls it "scheduled" because plans can change at short notice.
 
 Hubble's timeline lists every exposure instead, about a thousand a week, with the lamps and darkness it checks its instruments against mixed in. The job joins those into visits to one target. Whether the Earth is in the way comes from where Hubble is on its orbit, which agrees with the timeline: in the week checked, all 424 exposures start with a clear view.
+
+Chandra's weekly schedule, from the Chandra X-ray Center, already gives each target's position. The job adds the full name, what kind of thing it is and what it's for from Chandra's catalogue of observations, asking only about ones it hasn't seen before.
 
 **When something fails.** If a download fails, the last good copy stays in use. If that can't be reached either, the site falls back to a copy built into it.
 
@@ -100,6 +102,7 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 - The Moon and the spacecraft beyond it: NASA's [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/)
 - Maps of Earth: NASA's Blue Marble and Black Marble, from NASA EOSDIS [GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api)
 - What Hubble is looking at: the [weekly timelines](https://www.stsci.edu/ftp/observing/weekly_timeline/) and public proposals from STScI
+- What Chandra is looking at: the [weekly schedules](https://cxc.harvard.edu/target_lists/stscheds/) and the [observation catalogue](https://cda.harvard.edu/chaser/) from the Chandra X-ray Center
 - What Webb is looking at: the [weekly schedules](https://www.stsci.edu/jwst/science-execution/observing-schedules) and public proposals from the Space Telescope Science Institute (STScI)
 - Constellation boundaries: Nancy Roman's 1987 table, from the CDS catalogue service (VI/42)
 - Maps of the Moon: NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), from Lunar Reconnaissance Orbiter data

@@ -1,6 +1,6 @@
 import { Vector3 } from "three";
 
-/** One thing on Webb's or Hubble's schedule, from server/telescope.ts. */
+/** One thing on Webb's, Hubble's or Chandra's schedule, from server/telescope.ts. */
 export interface Visit {
   id: string;
   start: string;
@@ -60,7 +60,7 @@ export interface Aim {
 }
 
 /** How long to take over a turn, at most. Really it depends on how far it is. */
-const LONGEST_TURN = 40 * MINUTE;
+export const LONGEST_TURN = 40 * MINUTE;
 
 /** Which way the telescope points, turning between targets just before the next one starts. */
 export function aimAt(schedule: Schedule, time: number): Aim | undefined {
@@ -92,8 +92,14 @@ export function aimAt(schedule: Schedule, time: number): Aim | undefined {
 /** The first that fits is used, so the most telling ones come first. */
 const KINDS: [RegExp, string][] = [
   [/sky background|_(bkg|background|sky)$|-background/i, "Empty sky, to compare with"],
+  [/\bPSR\b|pulsar/i, "A spinning neutron star"],
   [/supernova remnant/i, "What’s left of an exploded star"],
-  [/supernova/i, "An exploding star"],
+  [/supernova|\bSN ?\d{4}/i, "An exploding star"],
+  // Chandra's categories, such as SN, SNR AND ISOLATED NS.
+  [/\bSNR\b/, "What’s left of an exploded star"],
+  [/BH AND NS BINARIES/, "A black hole or neutron star with a partner star"],
+  [/ACTIVE GALAXIES AND QUASARS/, "A galaxy with a busy black hole"],
+  [/SOLAR SYSTEM.* (mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto)\b/i, "A planet"],
   [/quasar|\bQSO\b/i, "A galaxy outshone by its black hole"],
   [/high[- ]redshift cluster/i, "A very distant cluster of galaxies"],
   [/gravitational lens/i, "A galaxy bending the light from behind it"],
@@ -118,7 +124,7 @@ const KINDS: [RegExp, string][] = [
   [/globular/i, "A ball of ancient stars"],
   [/star clusters|stellar cluster/i, "A cluster of stars"],
   [/clusters of galaxies|abell|rich cluster|galaxy group/i, "A cluster of galaxies"],
-  [/nebula|\bISM\b|HII region/i, "A cloud of gas and dust"],
+  [/nebula|\bISM\b|HII region|\bOMC \d/i, "A cloud of gas and dust"],
   [/calibration/i, "A target for checking its instruments"],
   [/galax/i, "A galaxy"],
   [/star/i, "A star"],
