@@ -22,6 +22,8 @@ interface CaptionProps {
   over: boolean;
   /** Whether a satellite is selected, so its lines need explaining. */
   selected: boolean;
+  /** Its catalogue number, if there is one. */
+  noradId?: number;
   /** Whether that's Hubble, with a line to what it's looking at. */
   aimed: boolean;
   /** What's in view, when zoomed out past the Moon. */
@@ -41,6 +43,7 @@ export function Caption({
   region,
   close,
   isInShadow,
+  noradId,
 }: CaptionProps) {
   const fetchedAt = Date.parse(satellites.fetchedAt);
   const [openedAt] = useState(Date.now);
@@ -50,7 +53,7 @@ export function Caption({
       <p className="caption">
         <span>
           {selected ? (
-            <LightNote isInShadow={isInShadow} />
+            <LightNote isInShadow={isInShadow} noradId={noradId} />
           ) : (
             "The mirror side never sees the Sun, so it’s lit here to show it"
           )}

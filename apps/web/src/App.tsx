@@ -617,6 +617,7 @@ export function App() {
               shown={filter?.count}
               over={isLookingUp && placeState.place !== undefined}
               selected={selected !== undefined}
+              noradId={selectedId}
               aimed={selected !== undefined && info.details(selected).noradId === HUBBLE}
               region={!deep ? undefined : atMoon ? "moon" : region}
               close={close}
@@ -632,6 +633,8 @@ export function App() {
           measure={() => scene.measure(selected)}
           onApproach={() => {
             closeStory();
+            // Without a model there's nothing to fly alongside, so the globe shows its orbit instead.
+            if (!(selectedId! in models)) return;
             scene
               .approachSatellite(selected, selectedId!)
               .catch((error: unknown) => console.error(error));

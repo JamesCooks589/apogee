@@ -1,7 +1,7 @@
-// Builds the models of the space station and Hubble from NASA's: fewer triangles, smaller pictures,
+// Builds the models of the space station, Hubble and Chandra from NASA's: fewer triangles, smaller pictures,
 // at their real size in metres, and with the parts that follow the Sun still able to turn.
-// Usage: pnpm satellite-models [folder of already downloaded copies: station.glb and hubble.glb]
-//   [the only model to build: station, station-parts or hubble]
+// Usage: pnpm satellite-models [folder of already downloaded copies: station.glb, hubble.glb and chandra.glb]
+//   [the only model to build: station, station-parts, hubble or chandra]
 //
 // Only needed to change how the models look: the results are committed.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -83,6 +83,21 @@ const models = [
     skipMaterial: /NASA_logo|transparent/,
     // The solar panels are only apart from the rest by being further out.
     split: { name: "PANELS", isIn: (x) => Math.abs(x) > 2.5 },
+    foil: true,
+    smallest: 0,
+    triangles: Infinity,
+    error: 0.0002,
+    pictures: 512,
+  },
+  {
+    name: "chandra",
+    source:
+      "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/" +
+      "Chandra%20X-ray%20Observatory/Chandra%20X-ray%20Observatory.glb",
+    // Already in metres, looking towards -x, with its solar panels along z.
+    toMetres: [0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1],
+    // A box around the whole thing, with nothing to draw it with.
+    skip: /^_root$/,
     foil: true,
     smallest: 0,
     triangles: Infinity,

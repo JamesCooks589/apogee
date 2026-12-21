@@ -1,4 +1,5 @@
 // Downloads the pictures for the long stories from Wikimedia Commons, and shrinks them for the site.
+// A few come straight from the Chandra X-ray Center instead, which claims no copyright on them.
 // Nearly all are in the public domain, and the rest say so in their credits. Ones already there are skipped, so delete any to make them again.
 // Usage: pnpm stories
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -11,9 +12,10 @@ const CACHE = new URL("../node_modules/.cache/stories/", import.meta.url);
 const AGENT = { "User-Agent": "satellite-globe/1.0 (one-off asset script)" };
 
 const M100 = "Hubble Images of M100 Before and After Mirror Repair - GPN-2002-000064.jpg";
+const CXC = "https://chandra.harvard.edu/photo/";
 const PILLARS = "The Pillars of Creation (Hubble and Webb Images Side by Side).png";
 
-/** Commons file names, and the part to keep where it isn't all of it, as left, top, width, height. */
+/** Commons file names or other addresses, and the part to keep where it isn't all of it, as left, top, width, height. */
 const stories = {
   hubble: {
     closeup: ["Hubble 2009 close-up.jpg"],
@@ -87,6 +89,33 @@ const stories = {
       [0.2, 0.25, 0.6, 0.45],
     ],
   },
+  chandra: {
+    release: ["Chandra X-ray Observatory after release from Space Shuttle Columbia.jpg"],
+    polishing: [
+      "Optician Polishing Large CXO Mirror Shell At HDOS (illustrations-mirrorFab-Optician Polishing Large CXO Mirror Shell At HDOS - 1-300).jpg",
+    ],
+    mirror: [
+      "Largest of Chandra's Eight Mirrors (illustrations-mirrorFab-Largest of Chandra's Eight Mirrors).jpg",
+    ],
+    bench: ["CXO Telescope Assembly (illustrations-teleAsmbly-CXO Telescope Assembly - 300).jpg"],
+    crew: ["STS-93 crew.jpg"],
+    bay: ["Chandra X-ray Observatory inside the Space Shuttle payload bay.jpg"],
+    night: ["STS-93 Launch (illustrations-launch-index-STS-93 Launch -).jpg"],
+    launch: ["STS-93 Launch (19588603018).jpg"],
+    collins: ["Eileen Collins (S93-E-5033, 1999-07-24).jpg"],
+    namibia: ["STS-93 Deployment of Chandra (deploy1).jpg"],
+    tilted: ["STS-93 Deployment of Chandra (deploy3).jpg"],
+    "first-light": [`${CXC}1999/0237/0237_xray.tif`],
+    // Without the labels underneath.
+    perseus: [`${CXC}2003/perseus/perseus_xray.tif`, [0, 0, 1, 0.915]],
+    // Each pair covers the same patch of sky.
+    "crab-light": [`${CXC}2009/crab/crab_optical.tif`],
+    "crab-xray": [`${CXC}2009/crab/crab_xray.tif`],
+    "kepler-light": [`${CXC}2004/kepler/kepler_opt_2.tif`],
+    "kepler-xray": [`${CXC}2004/kepler/kepler_xray_2.tif`],
+    "m82-light": [`${CXC}2006/m82/m82_hubble_comp.tif`],
+    "m82-xray": [`${CXC}2006/m82/m82_xray_blue.tif`],
+  },
 };
 
 const exists = (path) =>
@@ -96,7 +125,7 @@ const exists = (path) =>
   );
 
 async function download(url) {
-  const response = await fetch(url, { headers: AGENT, signal: AbortSignal.timeout(30_000) });
+  const response = await fetch(url, { headers: AGENT, signal: AbortSignal.timeout(120_000) });
   const wait = Number(response.headers.get("retry-after"));
   if (response.status === 429 && wait) {
     console.log(`Commons asked for a break of ${wait} seconds.`);
@@ -125,7 +154,8 @@ async function addressOf(file) {
 async function originalOf(file) {
   const cached = new URL(encodeURIComponent(encodeURIComponent(file)), CACHE);
   if (await exists(cached)) return readFile(cached);
-  const original = await (await download(await addressOf(file))).arrayBuffer();
+  const address = file.startsWith("https://") ? file : await addressOf(file);
+  const original = await (await download(address)).arrayBuffer();
   await mkdir(CACHE, { recursive: true });
   await writeFile(cached, Buffer.from(original));
   return Buffer.from(original);

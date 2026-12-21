@@ -23,11 +23,20 @@
       "author": "NASA",
       "license": "public domain",
       "source": "https://commons.wikimedia.org/wiki/File:James_Webb_Space_Telescope_Mirror_Seen_in_Full_Bloom_(33433274343).jpg"
+    },
+    "chandra": {
+      "width": 600,
+      "height": 400,
+      "caption": "Chandra drifting away from the shuttle Columbia in July 1999, just after it was let go",
+      "author": "NASA/Cady Coleman",
+      "license": "public domain",
+      "source": "https://commons.wikimedia.org/wiki/File:Chandra_X-ray_Observatory_after_release_from_Space_Shuttle_Columbia.jpg"
     }
   },
   "of": {
     "20580": "hubble",
     "25544": "station",
+    "25867": "chandra",
     "-170": "webb"
   },
   "articles": {

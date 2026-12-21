@@ -127,11 +127,13 @@ A menu rather than a fixed list. Pick what's worth it after milestone 5.
 - [x] A long story page with sources, starting with Hubble
 - [x] The space station's story, which lets you build it in 21 steps from NASA's model
 - [x] Webb's story, which lets you unfold it in ten steps, from NASA's model cut into hinged parts
-- [ ] Stories for Tiangong, Chandra, Landsat, GPS, Starlink, SOHO and LRO
+- [x] Chandra's story, with a switch between what our eyes see and what it sees in X-rays
+- [ ] Stories for Tiangong, Landsat, GPS, Starlink, SOHO and LRO
 - [x] Hubble's interactive moment: a zoom from the naked-eye sky into the Deep Field, with every picture in its true place. And a closing line about how far it travelled while you read
 - [ ] One interactive moment in each of the other stories, that only suits that spacecraft
 - [ ] Photos of other notable satellites
 - [x] Models of the space station and Hubble to fly alongside, with solar panels that follow the Sun
+- [x] A model of Chandra to fly alongside
 - [ ] Make the best parts easier to find. Visitors like the site but may never learn that it has 3D models to fly alongside, or that it shows what Webb and Hubble are looking at
 - [ ] Help search engines and AI find it: stories readable without JavaScript at addresses of their own, a fuller title, `robots.txt`, a short sitemap and Google Search Console
 - [ ] A timeline on the globe: drag through the years and today's satellites appear as they were launched

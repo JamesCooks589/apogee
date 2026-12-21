@@ -17,7 +17,7 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 
 - **Pick any satellite** to see its orbit, the ground it passes over next, its live height and speed, what it's for and who runs it.
 - **Search** by name, everyday name ("Hubble"), owner, purpose or catalogue number.
-- **Fly alongside** [the space station](https://apogee.jamescooks.dev/?sat=25544&view=close) or [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=close), at their real size, with the Earth passing below and their solar panels turning to face the Sun.
+- **Fly alongside** [the space station](https://apogee.jamescooks.dev/?sat=25544&view=close), [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=close) or [Chandra](https://apogee.jamescooks.dev/?sat=25867&view=close), at their real size, with the Earth below and the station's and Hubble's solar panels turning to face the Sun.
 - **See what's over you**: [Over me](https://apogee.jamescooks.dev/?view=over) maps every satellite in your sky, and says when and where to look for the next pass of a space station. Your location never leaves your device.
 - **Filter** by purpose, such as weather, navigation or space stations.
 - **Colour by orbit** to see how high everything flies.
@@ -26,7 +26,7 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 - **Visit the Moon**, lit as it is right now, with [five spacecraft in orbit](https://apogee.jamescooks.dev/?craft=moon) around it.
 - **See Webb up close**: [keep zooming](https://apogee.jamescooks.dev/?craft=webb&view=close) and you arrive at the telescope itself, at its real size and with its sunshield facing the Sun.
 - **See what Webb is looking at**: its scheduled target right now, what kind of thing it is and why it's being studied, with the telescope turned to face it.
-- **Read the story** of [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=story), from its blurred first pictures to the Pillars of Creation, with a source for every section. Or of [the space station](https://apogee.jamescooks.dev/?sat=25544&view=story), where you can build it yourself, in the order its pieces went up, and [Webb](https://apogee.jamescooks.dev/?craft=webb&view=story), where you can unfold it. Most other satellites link to their Wikipedia article.
+- **Read the story** of [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=story), from its blurred first pictures to the Pillars of Creation, with a source for every section. Or of [the space station](https://apogee.jamescooks.dev/?sat=25544&view=story), where you can build it yourself, in the order its pieces went up, [Webb](https://apogee.jamescooks.dev/?craft=webb&view=story), where you can unfold it, and [Chandra](https://apogee.jamescooks.dev/?sat=25867&view=story), where you can switch between what our eyes see and what it sees in X-rays. Most other satellites link to their Wikipedia article.
 - **See what Hubble is looking at** too: [select it](https://apogee.jamescooks.dev/?sat=20580) and a line points from the telescope to its scheduled target. Once an orbit the Earth usually gets in the way, and the panel says so.
 - **Share a link** to a satellite, a spacecraft or a filter: [Hubble](https://apogee.jamescooks.dev/?sat=20580), [Webb](https://apogee.jamescooks.dev/?craft=webb), [LRO](https://apogee.jamescooks.dev/?craft=lro), [navigation satellites](https://apogee.jamescooks.dev/?show=navigation).
 
@@ -103,9 +103,10 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 - What Webb is looking at: the [weekly schedules](https://www.stsci.edu/jwst/science-execution/observing-schedules) and public proposals from the Space Telescope Science Institute (STScI)
 - Constellation boundaries: Nancy Roman's 1987 table, from the CDS catalogue service (VI/42)
 - Maps of the Moon: NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), from Lunar Reconnaissance Orbiter data
-- Models of Webb and the space station: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified, with Webb recoloured
+- Models of Webb, the space station and Chandra: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified, with Webb recoloured
 - The zoom into the Hubble Deep Field: [ESA/Hubble](https://esahubble.org/images/opo9601c1/), R. Williams (STScI), the Hubble Deep Field Team and NASA/ESA, CC BY 4.0, and the [Sloan Digital Sky Survey](https://www.sdss.org/), CC BY
-- Photos of Hubble, Webb, the pictures they took and the space station: NASA, ESA and the people and teams named under each story's picture credits, in the public domain unless the credit says otherwise, from [Wikimedia Commons](https://commons.wikimedia.org/)
+- Photos of Hubble, Webb, Chandra, the pictures they took and the space station: NASA, ESA and the people and teams named under each story's picture credits, in the public domain unless the credit says otherwise, from [Wikimedia Commons](https://commons.wikimedia.org/)
+- X-ray pictures in Chandra's story: the [Chandra X-ray Center](https://chandra.harvard.edu/photo/image_use.html), which claims no copyright on them, and the matching Hubble views from NASA and ESA, credited in the story
 - Model of Hubble: [NASA Science](https://science.nasa.gov/mission/hubble/), simplified
 - Stars: Yale Bright Star Catalogue, 5th edition
 - Towns: [Natural Earth](https://www.naturalearthdata.com)
