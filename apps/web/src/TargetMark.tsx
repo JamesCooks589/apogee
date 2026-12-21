@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import type { SceneHandle } from "./scene/createScene";
 import "./TargetMark.css";
 
-/** Marks the spot in the sky Webb is looking at, when that's in view. */
+/** Marks the spot in the sky a telescope seen up close is looking at, when that's in view. */
 export function TargetMark({ scene, name }: { scene: SceneHandle; name: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(

@@ -1,4 +1,5 @@
 import { Matrix4, Vector3 } from "three";
+import type { Opening } from "../deepspace/createBeam";
 import type { CraftModel } from "../deepspace/loadCraftModel";
 import { hubbleAxes, turnAboutX, turnOfWing } from "./lowOrbit";
 
@@ -11,6 +12,8 @@ export interface CloseModel {
   axes: (orbit: Matrix4, sun: Vector3, looking: Vector3 | undefined, target: Matrix4) => Matrix4;
   /** Turns the parts that follow the Sun, given where that is in the model's own axes. */
   turn: (model: CraftModel, sun: Vector3) => void;
+  /** Where a telescope's light goes in, for the beam from what it's looking at. */
+  opening?: Opening;
 }
 
 /** Which way each wing's dark side faces at rest: in towards the middle of the station. */
@@ -43,6 +46,8 @@ const hubble: CloseModel = {
   turn: (model, sun) => {
     model.part("PANELS")?.rotation.set(turnAboutX(sun), 0, 0);
   },
+  // The front of its tube, as wide as its 2.4 m mirror.
+  opening: { at: new Vector3(0, 0, 8), radius: 1.2, length: 30, glow: 0.12 },
 };
 
 /** Its solar panels don't turn, so it rolls to face them to the Sun. */
@@ -52,6 +57,8 @@ const chandra: CloseModel = {
   axes: (orbit, sun, looking, target) =>
     hubbleAxes(sun, looking ?? new Vector3().setFromMatrixColumn(orbit, 0), target),
   turn: () => {},
+  // Its widest mirror is 1.2 m across. X-rays can't be seen, so the glow is only a hint.
+  opening: { at: new Vector3(0, 0, 2), radius: 0.6, length: 15, glow: 0.08 },
 };
 
 /** By catalogue number. */

@@ -20,14 +20,28 @@ export interface Beam {
    * Draws it from a spacecraft at this position, turned to these axes. reach is how long the line
    * should be, strength is how strongly it shows, and light is the same for the light up close.
    */
-  place: (position: Vector3, axes: Matrix4, reach: number, strength: number, light: number) => void;
+  place: (
+    position: Vector3,
+    axes: Matrix4,
+    reach: number,
+    strength: number,
+    light: number,
+    opening?: Opening,
+  ) => void;
   dispose: () => void;
 }
 
-/** Where the middle of Webb's main mirror is, and how wide the mirror is, in metres. */
-const MIRROR = new Vector3(0, 0.95, 1.6);
-const MIRROR_RADIUS = 3.1;
-const LIGHT_LENGTH = 70;
+/** Where the light goes in, in the model's own axes, in metres. It looks along z. */
+export interface Opening {
+  at: Vector3;
+  radius: number;
+  /** How far out the light shows, and how bright it is. */
+  length: number;
+  glow: number;
+}
+
+/** The middle of Webb's main mirror, and how wide the mirror is. */
+const WEBB: Opening = { at: new Vector3(0, 0.95, 1.6), radius: 3.1, length: 70, glow: 0.1 };
 
 /** A line of length 1 that fades away towards the far end, along z. */
 export function createFadingLine(color: string, width: number): Line2 {
@@ -55,15 +69,16 @@ export function createFadingLine(color: string, width: number): Line2 {
   return line;
 }
 
-/** A line from Webb to whatever it's looking at, with the light from there falling on the mirror. */
+/**
+ * A line from a telescope to whatever it's looking at, with the light from there falling on its
+ * mirror. Webb's unless told otherwise.
+ */
 export function createBeam(): Beam {
   const object = new Group();
 
   const line = createFadingLine("#ff6a2b", 1.5);
   const light = new Mesh(
-    new CylinderGeometry(MIRROR_RADIUS, MIRROR_RADIUS, 1, 64, 1, true)
-      .rotateX(Math.PI / 2)
-      .translate(0, 0, 0.5),
+    new CylinderGeometry(1, 1, 1, 64, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5),
     new ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -98,14 +113,15 @@ export function createBeam(): Beam {
 
   return {
     object,
-    place: (position, axes, reach, strength, lightStrength) => {
-      start.copy(MIRROR).multiplyScalar(METRE).applyMatrix4(axes).add(position);
+    place: (position, axes, reach, strength, lightStrength, opening = WEBB) => {
+      start.copy(opening.at).multiplyScalar(METRE).applyMatrix4(axes).add(position);
       line.visible = strength > 0.01;
       line.material.opacity = strength;
       line.matrix.copy(axes).scale(size.setScalar(reach)).setPosition(start);
       light.visible = lightStrength > 0.01;
-      light.material.uniforms.opacity!.value = 0.1 * lightStrength;
-      light.matrix.copy(axes).scale(size.set(1, 1, LIGHT_LENGTH).multiplyScalar(METRE));
+      light.material.uniforms.opacity!.value = opening.glow * lightStrength;
+      const { radius, length } = opening;
+      light.matrix.copy(axes).scale(size.set(radius, radius, length).multiplyScalar(METRE));
       light.matrix.setPosition(start);
     },
     dispose: () => {
