@@ -2,7 +2,7 @@ import { get, put } from "@vercel/blob";
 import type { Source } from "./celestrak.js";
 
 /** The files we keep in Vercel's storage. */
-type SavedFile =
+export type SavedFile =
   | "orbits.json"
   | "catalog.json"
   | "deep-space.json"
