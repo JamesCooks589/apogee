@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { aimAt, type Schedule } from "./deepspace/schedule";
+import { createPortal } from "react-dom";
+import { aimAt, kindOf, type Schedule } from "./deepspace/schedule";
 import { loadChandraSchedule, loadHubbleSchedule } from "./satellites/loadData";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
 import { ScheduleNow, useMoment, useSchedule } from "./ScheduleNow";
+import { TargetMark } from "./TargetMark";
 
 /** Hubble's catalogue number. */
 export const HUBBLE = 20580;
@@ -23,10 +25,12 @@ interface AimedNowProps {
   satellite: number;
   noradId: number;
   clock: Clock;
+  /** Whether the view has gone in close, where the target gets a mark in the sky. */
+  close: boolean;
 }
 
 /** What a telescope is scheduled to be doing, with a line on the globe towards it. */
-export function AimedNow({ scene, satellite, noradId, clock }: AimedNowProps) {
+export function AimedNow({ scene, satellite, noradId, clock, close }: AimedNowProps) {
   const { telescope, load } = AIMED[noradId]!;
   const schedule = useSchedule(load, true);
   const moment = useMoment(schedule, clock);
@@ -52,13 +56,22 @@ export function AimedNow({ scene, satellite, noradId, clock }: AimedNowProps) {
     return { now: moment.now, next: next ?? moment.next };
   }, [moment, schedule]);
 
+  // With Webb's in the main part of the page, under the panels.
+  const main = document.querySelector("main");
+  const target = moment?.now?.target ? moment.now : undefined;
   return (
-    <ScheduleNow
-      telescope={telescope}
-      schedule={schedule}
-      moment={shown}
-      clock={clock}
-      blocked={blocked && moment?.now?.ra !== undefined}
-    />
+    <>
+      {close &&
+        target &&
+        main &&
+        createPortal(<TargetMark scene={scene} name={kindOf(target)} />, main)}
+      <ScheduleNow
+        telescope={telescope}
+        schedule={schedule}
+        moment={shown}
+        clock={clock}
+        blocked={blocked && moment?.now?.ra !== undefined}
+      />
+    </>
   );
 }

@@ -135,6 +135,7 @@ A menu rather than a fixed list. Pick what's worth it after milestone 5.
 - [x] Models of the space station and Hubble to fly alongside, with solar panels that follow the Sun
 - [x] A model of Chandra to fly alongside
 - [x] What Chandra is looking at, from its weekly schedule and catalogue, with a line to it and its model turned to face it
+- [x] Up close, Hubble and Chandra get Webb's beam and the mark on their target, with a button to see past them to it
 - [ ] Make the best parts easier to find. Visitors like the site but may never learn that it has 3D models to fly alongside, or that it shows what Webb, Hubble and Chandra are looking at
 - [ ] Help search engines and AI find it: stories readable without JavaScript at addresses of their own, a fuller title, `robots.txt`, a short sitemap and Google Search Console
 - [ ] A timeline on the globe: drag through the years and today's satellites appear as they were launched

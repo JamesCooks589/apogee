@@ -100,6 +100,9 @@ export function InfoPanel({
   const ref = useRef<HTMLElement>(null);
   const { now, heights } = useReadings(scene, selected);
   const [companions] = useState(() => scene.companions(selected));
+  /** Whether the view is from behind the telescope, along the way it looks. */
+  const [along, setAlong] = useState(false);
+  if (!close && along) setAlong(false);
   const [showAll, setShowAll] = useState(companions.length <= MANY);
   const { name, noradId, meanMotion, eccentricity, inclination, orbit } =
     satellites.details(selected);
@@ -139,7 +142,7 @@ export function InfoPanel({
       )}
 
       {noradId in AIMED && (
-        <AimedNow key={noradId} {...{ scene, noradId, clock }} satellite={selected} />
+        <AimedNow key={noradId} {...{ scene, noradId, clock, close }} satellite={selected} />
       )}
 
       {about ? (
@@ -164,6 +167,18 @@ export function InfoPanel({
         </div>
       </dl>
 
+      {close && noradId in AIMED && (
+        <button
+          type="button"
+          className="approach"
+          onClick={() => {
+            setAlong(!along);
+            scene.lookAlong(!along);
+          }}
+        >
+          {along ? "See the whole telescope" : "See where it’s looking"}
+        </button>
+      )}
       {hasModel && (
         <button type="button" className="approach" onClick={close ? scene.leave : approach}>
           <span aria-live="polite">

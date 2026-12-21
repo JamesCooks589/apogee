@@ -147,9 +147,9 @@ export interface SceneHandle {
   isInShadow: () => boolean;
   /** Say which way Webb points at any time, or undefined when that isn't known. */
   aimWebb: (aimAt: (time: number) => Aim | undefined) => void;
-  /** Turn the view to see past Webb to what it's looking at, or back to see its mirror. */
+  /** Turn the view to see past Webb, Hubble or Chandra to what it's looking at, or back. */
   lookAlong: (along: boolean) => void;
-  /** On every frame during a close look, where Webb's target is, or undefined when it's out of view. */
+  /** On every frame during a close look at a telescope, where its target is, or undefined when out of view. */
   followTarget: (onMove: (spot: ScreenSpot | undefined) => void) => () => void;
   /** Back out from either of those, to everything around L1 or L2 or to the whole Earth. */
   leave: () => void;
@@ -313,7 +313,10 @@ export function createScene(
   near.add(groundTrack.object, satellites.points, orbitLine.object, sight.object);
   const beam = createBeam();
   beam.object.visible = false;
-  scene.add(earth.object, near, stars.points, beam.object);
+  /** The same for Hubble or Chandra, up close. */
+  const aimedBeam = createBeam();
+  aimedBeam.object.visible = false;
+  scene.add(earth.object, near, stars.points, beam.object, aimedBeam.object);
   let deepSpace: DeepSpace | undefined;
   const moon = createMoon(renderer);
 
@@ -557,6 +560,27 @@ export function createScene(
     const distance = camera.position.distanceTo(webbPosition);
     const light = 1 - MathUtils.smoothstep(distance, 60 * METRE, 400 * METRE);
     beam.place(webbPosition, turnModel(time), distance * 0.3, strength, light);
+  };
+
+  /** Where the telescope seen up close is looking, while it's looking at something it can see. */
+  const aimedAtClose = (): Aim | undefined => {
+    const close = closeUp.satellite();
+    if (close === undefined || watcher?.satellite !== close || !closeUp.opening()) return undefined;
+    const aim = watcher.aimAt(clock.now());
+    if (!aim?.steady || isBlocked(closeUp.position, aim.direction)) return undefined;
+    return aim;
+  };
+
+  /** Whether the beam is drawn. */
+  const placeAimedBeam = (aim: Aim | undefined) => {
+    const opening = closeUp.opening();
+    const strength = closeUp.nearness();
+    aimedBeam.object.visible = Boolean(aim && opening && strength > 0.01);
+    if (!aimedBeam.object.visible) return false;
+    const distance = camera.position.distanceTo(closeUp.position);
+    const light = 1 - MathUtils.smoothstep(distance, 60 * METRE, 400 * METRE);
+    aimedBeam.place(closeUp.position, closeUp.axes, distance * 0.3, strength, light, opening);
+    return strength > 0.5;
   };
 
   const loadModel = (craft: number) => {
@@ -939,7 +963,9 @@ export function createScene(
     const aim = watcher?.aimAt(time);
     const shown = satellites.moment();
     const isThere = watcher && shown && positionAt(shown, watcher.satellite, point);
-    sight.update(isThere ? point : undefined, aim, camera.position.distanceTo(point));
+    // Up close the beam takes over from the line, unless it's turning or the Earth is in the way.
+    const isBeamed = placeAimedBeam(aimedAtClose());
+    sight.update(isThere && !isBeamed ? point : undefined, aim, camera.position.distanceTo(point));
     const pixel = halfView / (height / 2);
     const away = camera.position.distanceTo(controls.target);
     const atMoon = homing === MOON ? atMoonAt(away) : 0;
@@ -1074,10 +1100,13 @@ export function createScene(
     },
     lookAlong: (along) => {
       if (homing !== undefined) launch({ craft: homing, leaving: false, along });
+      else closeUp.lookAlong(along, alongViewpoint());
     },
     followTarget: (onMove) => {
       const follower = () => {
-        const aim = homing === WEBB && isClose ? aimAt(clock.now()) : undefined;
+        const isNear = closeUp.nearness() > 0.9;
+        const aim =
+          homing === WEBB && isClose ? aimAt(clock.now()) : isNear ? aimedAtClose() : undefined;
         if (!aim?.steady) return onMove(undefined);
         // So far away that it's in the same direction from everywhere.
         point
@@ -1198,6 +1227,7 @@ export function createScene(
       model?.dispose();
       closeUp.dispose();
       beam.dispose();
+      aimedBeam.dispose();
       renderer.setAnimationLoop(null);
       observer.disconnect();
       canvas.removeEventListener("keydown", onKeyDown);
