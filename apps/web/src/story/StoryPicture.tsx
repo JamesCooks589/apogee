@@ -7,8 +7,10 @@ export interface StoryPicture {
   width: number;
   height: number;
   by: string;
-  /** Its name on Wikimedia Commons. */
+  /** Its name on Wikimedia Commons, or the address of the page it came from. */
   source: string;
+  /** What to call one that isn't from Commons, in the credits. */
+  title?: string;
 }
 
 const SMALL = 900;
@@ -21,9 +23,11 @@ interface StoryImageProps {
   sizes: string;
   /** Load it straight away, for the one at the top. */
   first?: boolean;
+  /** What to keep in view where it's cropped, as in object-position. */
+  focus?: string;
 }
 
-export function StoryImage({ picture, alt, sizes, first }: StoryImageProps) {
+export function StoryImage({ picture, alt, sizes, first, focus }: StoryImageProps) {
   const { file, width, height } = picture;
   const address = (size: number) => `${import.meta.env.BASE_URL}stories/${file}-${size}.webp`;
   return (
@@ -39,6 +43,7 @@ export function StoryImage({ picture, alt, sizes, first }: StoryImageProps) {
       height={height}
       alt={alt}
       decoding="async"
+      style={focus ? { objectPosition: focus } : undefined}
     />
   );
 }
@@ -81,26 +86,30 @@ export function RowFigure({ picture, alt, of, children }: RowFigureProps) {
   );
 }
 
+const linkTo = (source: string) =>
+  source.startsWith("https://")
+    ? source
+    : `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(source)}`;
+
+const credited = ({ source, title }: StoryPicture) => title ?? source.replace(/\.\w+$/, "");
+
 interface PictureCreditsProps {
   pictures: Record<string, StoryPicture>;
-  /** Any that didn't come from Commons. */
+  /** Any more to list. */
   children?: ReactNode;
 }
 
 /** Who made each picture, and where it came from. */
 export function PictureCredits({ pictures, children }: PictureCreditsProps) {
   // Two crops of the same one only need one credit.
-  const bySource = new Map(Object.values(pictures).map(({ source, by }) => [source, by]));
+  const credits = new Map(Object.values(pictures).map((picture) => [credited(picture), picture]));
   return (
     <details>
       <summary>Picture credits</summary>
       <ul>
-        {[...bySource].map(([source, by]) => (
-          <li key={source}>
-            <a href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(source)}`}>
-              {source.replace(/\.\w+$/, "")}
-            </a>
-            : {by}
+        {[...credits].map(([name, { source, by }]) => (
+          <li key={name}>
+            <a href={linkTo(source)}>{name}</a>: {by}
           </li>
         ))}
         {children}

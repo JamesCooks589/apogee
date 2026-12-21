@@ -45,5 +45,18 @@ const hubble: CloseModel = {
   },
 };
 
+/** Its solar panels don't turn, so it rolls to face them to the Sun. */
+const chandra: CloseModel = {
+  reach: 11,
+  closest: 15,
+  axes: (orbit, sun, _looking, target) =>
+    hubbleAxes(sun, new Vector3().setFromMatrixColumn(orbit, 0), target),
+  turn: () => {},
+};
+
 /** By catalogue number. */
-export const closeModels: Record<number, CloseModel> = { 25544: station, 20580: hubble };
+export const closeModels: Record<number, CloseModel> = {
+  25544: station,
+  20580: hubble,
+  25867: chandra,
+};

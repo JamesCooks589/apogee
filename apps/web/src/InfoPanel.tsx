@@ -295,7 +295,7 @@ export function InfoPanel({
       )}
       <p className="band-note">
         {close ? (
-          <LightNote isInShadow={scene.isInShadow} />
+          <LightNote isInShadow={scene.isInShadow} noradId={noradId} />
         ) : (
           `The pale band is the ground it passes over next${noradId === HUBBLE ? ", and the line is where it’s looking" : ""}`
         )}
