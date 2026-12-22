@@ -35,6 +35,10 @@ export const stories: Record<number, Story> = {
     title: "The story of Chandra",
     load: () => import("./ChandraStory").then(({ ChandraStory }) => ChandraStory),
   },
+  48274: {
+    title: "The story of Tiangong",
+    load: () => import("./TiangongStory").then(({ TiangongStory }) => TiangongStory),
+  },
   25544: {
     title: "The story of the space station",
     load: () => import("./StationStory").then(({ StationStory }) => StationStory),

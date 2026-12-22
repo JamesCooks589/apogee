@@ -31,13 +31,23 @@
       "author": "NASA/Cady Coleman",
       "license": "public domain",
       "source": "https://commons.wikimedia.org/wiki/File:Chandra_X-ray_Observatory_after_release_from_Space_Shuttle_Columbia.jpg"
+    },
+    "tiangong": {
+      "width": 600,
+      "height": 400,
+      "caption": "Tiangong from behind, with Tianhe in the middle, a laboratory on each side and a Shenzhou crew ship below",
+      "author": "China Manned Space Engineering Office",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "source": "https://commons.wikimedia.org/wiki/File:Rear_view_of_Tiangong_Space_Station.jpg"
     }
   },
   "of": {
     "20580": "hubble",
     "25544": "station",
     "25867": "chandra",
-    "-170": "webb"
+    "-170": "webb",
+    "48274": "tiangong"
   },
   "articles": {
     "-680": "Euclid (space telescope)",

@@ -128,7 +128,8 @@ A menu rather than a fixed list. Pick what's worth it after milestone 5.
 - [x] The space station's story, which lets you build it in 21 steps from NASA's model
 - [x] Webb's story, which lets you unfold it in ten steps, from NASA's model cut into hinged parts
 - [x] Chandra's story, with a switch between what our eyes see and what it sees in X-rays
-- [ ] Stories for Tiangong, Landsat, GPS, Starlink, SOHO and LRO
+- [x] Tiangong's story, where you dock its modules in the order they arrived
+- [ ] Stories for Landsat, GPS, Starlink, SOHO and LRO
 - [x] Hubble's interactive moment: a zoom from the naked-eye sky into the Deep Field, with every picture in its true place. And a closing line about how far it travelled while you read
 - [ ] One interactive moment in each of the other stories, that only suits that spacecraft
 - [ ] Photos of other notable satellites
