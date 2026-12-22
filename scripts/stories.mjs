@@ -116,6 +116,22 @@ const stories = {
     "m82-light": [`${CXC}2006/m82/m82_hubble_comp.tif`],
     "m82-xray": [`${CXC}2006/m82/m82_xray_blue.tif`],
   },
+  tiangong: {
+    rear: ["Rear view of Tiangong Space Station.jpg"],
+    built: ["Tianhe before launch 02.png"],
+    launch: ["Launch of Tianhe Core Module.jpg"],
+    climb: ["Launch of Tianhe Core Module 2.jpg"],
+    "crew-launch": ["Shenzhou 12 launch.jpg"],
+    crew: ["Shenzhou 12 Crew Portrait.jpg"],
+    spacewalk: ["Shenzhou-13 spacewalk.jpg"],
+    wentian: ["CNEWS Wentian.png"],
+    mengtian: ["Mengtian launch.jpg"],
+    six: ["First gathering on Tiangong.jpg"],
+    inside: ["Interior of Wentian.jpg"],
+    outside: ["Shenzhou-15 spacewalk.jpg"],
+    lifeboat: ["Shenzhou 21 docking with CSS view from CSS 02.png"],
+    sky: ["The Chinese Tiangong Space Station passes through the Cygnus constellation.jpg"],
+  },
 };
 
 const exists = (path) =>
