@@ -578,6 +578,38 @@
   stroke-width: 0.4;
 }
 
+.years-player {
+  width: min(1000px, 100%);
+}
+
+/* The same shape as the pictures, so they fill it exactly. */
+.years-view {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1709 / 961;
+  width: 100%;
+  background: var(--space);
+}
+
+.years-frame {
+  position: absolute;
+  inset: 0;
+}
+
+/* The desert is pale, so the year needs something dark behind it. */
+.years-view .player-readout {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 55%);
+}
+
+.story .years-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .player-readout {
   position: absolute;
   top: 14px;

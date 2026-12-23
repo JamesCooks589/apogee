@@ -1,5 +1,5 @@
 // Downloads the pictures for the long stories from Wikimedia Commons, and shrinks them for the site.
-// A few come straight from the Chandra X-ray Center instead, which claims no copyright on them.
+// A few come straight from the Chandra X-ray Center instead, which claims no copyright on them, and Las Vegas from NASA.
 // Nearly all are in the public domain, and the rest say so in their credits. Ones already there are skipped, so delete any to make them again.
 // Usage: pnpm stories
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -14,6 +14,15 @@ const AGENT = { "User-Agent": "satellite-globe/1.0 (one-off asset script)" };
 const M100 = "Hubble Images of M100 Before and After Mirror Repair - GPN-2002-000064.jpg";
 const CXC = "https://chandra.harvard.edu/photo/";
 const PILLARS = "The Pillars of Creation (Hubble and Webb Images Side by Side).png";
+/** NASA's nine years of Las Vegas from Landsat, 1972 to 2024, three across and three down. */
+const VEGAS =
+  "https://assets.science.nasa.gov/content/dam/science/cds/svs/a030000/a031100/a031195/landsat_las_vegas_9_years_1972-2024.tif";
+
+/** One year from that grid, without its label along the top or some of the empty mountains to the left. */
+function vegas(index) {
+  const [column, row] = [index % 3, Math.floor(index / 3)];
+  return [VEGAS, [(column + 0.11) / 3, (row + 0.11) / 3, 0.89 / 3, 0.89 / 3]];
+}
 
 /** Commons file names or other addresses, and the part to keep where it isn't all of it, as left, top, width, height. */
 const stories = {
@@ -131,6 +140,20 @@ const stories = {
     outside: ["Shenzhou-15 spacewalk.jpg"],
     lifeboat: ["Shenzhou 21 docking with CSS view from CSS 02.png"],
     sky: ["The Chinese Tiangong Space Station passes through the Cygnus constellation.jpg"],
+  },
+  landsat: {
+    launch: ["Landsat 9 Launch (NHQ202109270012).jpg"],
+    built: ["ERTS in the GE facility.jpg"],
+    "half-dome": ["MSS image of Half Dome.jpg"],
+    mapper: ["Landsat 5 Thematic Mapper Assembly.jpg"],
+    eight: ["LDCM Spacecraft (8454246636).jpg"],
+    pad: ["Landsat 9 Prepares for Launch (NHQ202109270001).jpg"],
+    ...Object.fromEntries(
+      [1972, 1978, 1985, 1991, 1998, 2004, 2011, 2017, 2024].map((year, index) => [
+        `vegas-${year}`,
+        vegas(index),
+      ]),
+    ),
   },
 };
 

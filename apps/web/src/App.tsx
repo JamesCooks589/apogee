@@ -630,6 +630,7 @@ export function App() {
           key={selectedId}
           story={story}
           clock={clock}
+          id={selectedId}
           measure={() => scene.measure(selected)}
           onApproach={() => {
             closeStory();
