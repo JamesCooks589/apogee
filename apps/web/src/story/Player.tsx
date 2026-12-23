@@ -89,9 +89,10 @@ export function PlayerControls({ player, start, label, stages, stage }: PlayerCo
       </div>
       <figcaption>
         {/* All of them, so the page below doesn't move when one is longer than the last. */}
-        {stages.map((one) => (
+        {/* By place, since titles can repeat and the list never changes. */}
+        {stages.map((one, index) => (
           <p
-            key={one.title}
+            key={index}
             className={one === stage ? undefined : "waiting"}
             aria-hidden={one !== stage}
           >
