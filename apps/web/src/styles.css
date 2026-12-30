@@ -155,14 +155,10 @@ button:focus-visible {
   }
 }
 
-/* On phones it goes above the first-visit button, and the info panel takes its place. */
+/* On phones the info panel takes its place. */
 @media (max-width: 600px) {
   .deep-space {
     bottom: 78px;
-  }
-
-  .welcome ~ .deep-space {
-    bottom: 130px;
   }
 
   .with-panel {
@@ -174,21 +170,6 @@ button:focus-visible {
 @media (max-width: 400px) {
   .deep-space {
     bottom: 98px;
-  }
-
-  .welcome ~ .deep-space {
-    bottom: 150px;
-  }
-}
-
-/* And four when it's the longer one about old data. */
-@media (max-width: 400px) {
-  .welcome:has(~ .caption .stale) {
-    bottom: 116px;
-  }
-
-  .welcome:has(~ .caption .stale) ~ .deep-space {
-    bottom: 168px;
   }
 }
 

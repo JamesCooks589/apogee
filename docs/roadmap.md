@@ -4,10 +4,12 @@ Everything still to do, in the order we plan to do it. It picks up where [the mi
 
 ## 1. A better first visit
 
-- [ ] A short welcome, shown only on someone's first visit: three or four steps they can skip, remembered so it doesn't come back
-- [ ] It shows what you can do: search, filter, change the time, go out to deep space, read stories, and see what's over you
-- [ ] "Try this" buttons that go straight to the best parts: fly alongside the space station, see what Webb is looking at now, open a story. Visitors like the site but may never find the 3D models or what the telescopes are looking at
-- [ ] Bring Help up to date with it, so the two never disagree
+- [x] A short welcome, shown only on someone's first visit: three or four steps they can skip, remembered so it doesn't come back
+- [x] It shows what you can do: search, filter, change the time, go out to deep space, read stories, and see what's over you
+- [x] "Try this" buttons that go straight to the best parts: fly alongside the space station, see what Webb is looking at now, open a story. Visitors like the site but may never find the 3D models or what the telescopes are looking at
+- [x] Bring Help up to date with it, so the two never disagree
+
+Whenever a big feature lands, such as landing sites or the solar system, add it to the welcome (`apps/web/src/Welcome.tsx`) and to Help (`apps/web/src/Guide.tsx`).
 
 ## 2. Help search engines and AI find it
 
