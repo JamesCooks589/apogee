@@ -125,13 +125,32 @@ const satellites: {
   })),
 ];
 
-const further: { slug: string; size: string; by: string; at: string }[] = [
+const further: { slug: string; size: string; by: string; at: string; zoom?: number }[] = [
   {
     slug: "webb",
     size: "21 m by 14 m across its sunshield",
     by: "NASA 3D Resources, simplified and recoloured",
     at: "https://github.com/nasa/NASA-3D-Resources",
   },
+  ...(
+    [
+      ["roman", "12.8 m tall with its cover open, about as tall as a four-storey building"],
+      ["soho", "9.5 m across its solar panels, on a body 4.3 m tall"],
+      ["ace", "8.3 m across its solar panels, on a body 1.6 m across"],
+      [
+        "wind",
+        "2.4 m across and 1.8 m tall. Its longest wire antennas really reach 50 m out each side, drawn short here",
+      ],
+      ["dscovr", "About 7 m across its solar panels, on a body 1.9 m long"],
+    ] as const
+  ).map(([slug, size]) => ({
+    slug,
+    size,
+    by: "NASA 3D Resources, simplified",
+    at: "https://github.com/nasa/NASA-3D-Resources",
+    // Its antennas are long and thin, and would leave the body a speck.
+    zoom: slug === "wind" ? 6 : undefined,
+  })),
 ];
 
 /** Every satellite with this model, if there's more than one. */
@@ -160,18 +179,19 @@ export const hangar: HangarModel[] = [
       fleet: fleetOf(model.file),
     };
   }),
-  ...further.map(({ slug, size, by, at }) => {
+  ...further.map(({ slug, size, by, at, zoom }) => {
     const craft = crafts.find((one) => one.slug === slug)!;
     return {
       slug,
       name: craft.name,
       purpose: craft.purpose,
       text: craft.text,
-      file: craft.model!,
+      file: craft.model!.file,
       size,
       credit: { by, at },
       target: slug,
       where: "beyond" as const,
+      zoom,
     };
   }),
 ];

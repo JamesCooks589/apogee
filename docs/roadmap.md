@@ -27,6 +27,10 @@ As many models as we can, each loaded only when you get close.
   - [x] First ten: Aqua, Aura, Fermi, Hinode, ICESat-2, Landsat 8 (also used for Landsat 9), OCO-2, SDO, Sentinel-6 and Suomi NPP. Built with `pnpm satellite-models`
   - [x] Second batch: MMS (all four), THEMIS (the three around Earth), TDRS (two designs, for eight satellites) and Jason-3, plus Sentinel-6B on Sentinel-6's model. That's every NASA model of a satellite still on CelesTrak's active list
   - [ ] TESS: its model is ready, but CelesTrak's active list has no orbit for it, so it goes with the deep-space models
+- [ ] NASA's models of the spacecraft out past the Moon
+  - [x] At L1 and L2: Roman, SOHO, ACE, Wind and DSCOVR, each turned the way it really flies. Deep space can now load any spacecraft's model, not only Webb's
+  - [ ] Around the Moon: LRO, and ARTEMIS-P1 and P2 on the THEMIS model. Going in close there needs its own camera work, since the view stays on the Moon
+  - [ ] TESS, in its high orbit, with its path from Horizons
   - [ ] Terra: its file is missing its pictures, so it needs plain colours instead
 - [ ] Starlink V1, from Sketchfab with a credit
 - [ ] Simple built shapes for the big fleets: Starlink V2 Mini, OneWeb, Kuiper, Qianfan and Guowang

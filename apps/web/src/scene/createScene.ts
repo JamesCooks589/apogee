@@ -16,6 +16,7 @@ import {
   apartAt,
   atMoonAt,
   boostAt,
+  facingAxes,
   homingAt,
   METRE,
   rollAt,
@@ -249,9 +250,8 @@ const ALONG_VIEWPOINT = new Vector2(0.32, 0.21);
 const MARK_ROOM = { side: 40, above: 62 };
 /** How long that turn takes, in milliseconds. */
 const ALONG_TIME = 2600;
-/** About how far a model reaches from its centre in that view, and the closest to go, both in metres. */
-const MODEL_REACH = 9.2;
-const CLOSEST = 13;
+/** How much further than its reach the camera can go in to a model. */
+const CLOSEST = 1.4;
 /** Where to look at the Moon from: this far round from the Sun, so there's some night, and above. */
 const MOON_SIDE = MathUtils.degToRad(48);
 const MOON_ABOVE = 0.22;
@@ -358,7 +358,13 @@ export function createScene(
   let isSelected = false;
   let isAtMoon = false;
   let model: CraftModel | undefined;
+  /** Which spacecraft that is, and which one is loading. */
+  let modelOf: number | undefined;
+  let loadingOf: number | undefined;
   let modelLoading: Promise<void> | undefined;
+  /** How far a spacecraft's model reaches from its centre, in metres. */
+  const reachOf = (craft: number | undefined) =>
+    (craft === undefined ? undefined : craftById(craft)?.model?.reach) ?? 1;
   let isClose = false;
   let disposed = false;
   /** From the scene's axes to ones where the camera's up is up. */
@@ -532,8 +538,15 @@ export function createScene(
 
   const modelAxes = new Matrix4();
   let aimAt: (time: number) => Aim | undefined = () => undefined;
-  /** Which way it points. Until that's known, square to the Sun along the plane of Earth's orbit. */
-  const turnModel = (time: number) => {
+  /**
+   * Which way a model points. Webb looks at what's on its schedule. Until that's known, it's square to
+   * the Sun along the plane of Earth's orbit.
+   */
+  const turnModel = (time: number, craft = modelOf) => {
+    const facing = craft === undefined ? undefined : craftById(craft)?.model?.facing;
+    if (facing === "sun" || facing === "north") {
+      return facingAxes(facing, sunAxes(time, modelAxes), modelAxes);
+    }
     const looking =
       aimAt(time)?.direction ?? new Vector3().setFromMatrixColumn(sunAxes(time, modelAxes), 2);
     return webbAxes(sunDirection(time), looking, modelAxes);
@@ -559,7 +572,7 @@ export function createScene(
     if (!beam.object.visible) return;
     const distance = camera.position.distanceTo(webbPosition);
     const light = 1 - MathUtils.smoothstep(distance, 60 * METRE, 400 * METRE);
-    beam.place(webbPosition, turnModel(time), distance * 0.3, strength, light);
+    beam.place(webbPosition, turnModel(time, WEBB), distance * 0.3, strength, light);
   };
 
   /** Where the telescope seen up close is looking, while it's looking at something it can see. */
@@ -583,19 +596,29 @@ export function createScene(
     return strength > 0.5;
   };
 
+  /** One at a time: each new one takes the place of the last. */
   const loadModel = (craft: number) => {
+    if (craft === modelOf && model) return Promise.resolve();
+    if (craft !== loadingOf) modelLoading = undefined;
+    loadingOf = craft;
     modelLoading ??= import("../deepspace/loadCraftModel")
       .then(({ loadCraftModel }) =>
-        loadCraftModel(import.meta.env.BASE_URL + craftById(craft)!.model, renderer),
+        loadCraftModel(import.meta.env.BASE_URL + craftById(craft)!.model!.file, renderer),
       )
       .then((loaded) => {
-        if (disposed) return loaded.dispose();
+        // Something else may have been chosen in the meantime.
+        if (disposed || loadingOf !== craft) return loaded.dispose();
+        if (model) {
+          scene.remove(model.object);
+          model.dispose();
+        }
         model = loaded;
+        modelOf = craft;
         scene.add(model.object);
       })
       .catch((error: unknown) => {
         // So that it's tried again next time.
-        modelLoading = undefined;
+        if (loadingOf === craft) modelLoading = undefined;
         throw error;
       });
     return modelLoading;
@@ -614,7 +637,8 @@ export function createScene(
       // It had only just set off.
       if (flight && "craft" in flight && !flight.leaving) stopFlying();
     }
-    if (isWhole && homing !== subject) homing = subject === MOON || model ? subject : undefined;
+    if (isWhole && homing !== subject)
+      homing = subject === MOON || (model && modelOf === subject) ? subject : undefined;
     depth = deepSpace ? depthAt(distance, deepFrom, stage.distance) : 0;
     if (homing !== undefined) depth = 1;
     const target = sunDirection(time).multiplyScalar(-stage.centre * fadesAt(depth).slide);
@@ -629,7 +653,7 @@ export function createScene(
     setUp(rolled > 0 ? turnBetween(NORTH, up, rolled) : NORTH);
     const isNear = homing !== undefined && !toMoon && distance < CLOSE;
     if (model) {
-      model.object.visible = isNear;
+      model.object.visible = isNear && modelOf === homing;
       if (model.object.visible) model.place(point, turnModel(time), sunDirection(time));
     }
     if ((toMoon && distance < AT_MOON) !== isAtMoon) {
@@ -701,9 +725,9 @@ export function createScene(
     const isMoon = homeOf(going.craft) === MOON;
     // The Moon is round, so on a phone on its side it would reach the buttons below.
     const below = isMoon && height < 480 ? 200 : 130;
-    const reach = isMoon ? moonReach(going.craft) : MODEL_REACH * METRE;
+    const reach = isMoon ? moonReach(going.craft) : reachOf(going.craft) * METRE;
     const near = reach * fitting(below);
-    const distance = leaving ? stage.distance : Math.max(near, isMoon ? 0 : CLOSEST * METRE);
+    const distance = leaving ? stage.distance : Math.max(near, isMoon ? 0 : reach * CLOSEST);
     const towards = leaving
       ? regionDirection(direction)
       : isMoon
@@ -712,7 +736,7 @@ export function createScene(
           ? direction
           : moonDirection(clock.now())
         : (going.along ? alongViewpoint() : CLOSE_VIEWPOINT.clone()).applyMatrix4(
-            turnModel(clock.now()),
+            turnModel(clock.now(), going.craft),
           );
     camera.position
       .copy(turnBetween(direction, towards, eased))
@@ -788,7 +812,12 @@ export function createScene(
       return;
     }
     // Going out ends where this would.
-    next = "region" in going && going.region === region ? then : going;
+    if ("region" in going && going.region === region) {
+      next = then;
+    } else {
+      next = going;
+      onward = then;
+    }
     if (!(flight && "craft" in flight && flight.leaving)) take({ craft: homing, leaving: true });
   };
 
@@ -886,7 +915,7 @@ export function createScene(
     const distance = camera.position.distanceTo(controls.target);
     /** How big the model is on screen. */
     const size = model?.object.visible
-      ? ((MODEL_REACH * METRE) / (distance * halfView)) * (height / 2)
+      ? ((reachOf(modelOf) * METRE) / (distance * halfView)) * (height / 2)
       : 0;
     // A dot until there's something to see instead.
     const strength =
@@ -932,7 +961,7 @@ export function createScene(
       const [slow, fast] = toMoon ? [0.2, 1.8] : [2, 3.7];
       controls.zoomSpeed = 1 + 2.5 * MathUtils.smoothstep(Math.log(offset), slow, fast) + boost;
       controls.minDistance =
-        homing === undefined ? NEAREST : toMoon ? MOON_CLOSEST : CLOSEST * METRE;
+        homing === undefined ? NEAREST : toMoon ? MOON_CLOSEST : reachOf(homing) * METRE * CLOSEST;
       // Never pulled back in by turning a phone round, only by the visitor.
       // Flights know where they're going, and a link can start one before there's been a limit.
       controls.maxDistance = flight ? Infinity : Math.max(farthest(), offset);
@@ -946,9 +975,10 @@ export function createScene(
         const isStale =
           ("craft" in next && homeOf(next.craft) !== homing) ||
           ("closeUp" in next && next.closeUp !== tracked);
-        const then = next;
+        const [then, after] = [next, onward];
         next = undefined;
-        if (!isStale) launch(then);
+        onward = undefined;
+        if (!isStale) launch(then, after);
       }
     }
     const fades = fadesAt(depth);
@@ -1108,7 +1138,7 @@ export function createScene(
       subject = craft;
       await loadModel(craft);
       // Something else may have been selected in the meantime.
-      if (subject !== craft || isClose) return;
+      if (subject !== craft || (isClose && homing === craft)) return;
       const going: Destination = { craft, leaving: false };
       const { region } = craftById(craft)!;
       if (region === "moon") return;
@@ -1168,11 +1198,16 @@ export function createScene(
       subject = home === MOON || (home && craftById(home)?.model) ? home : undefined;
       if (subject === MOON) {
         moon.load();
-      } else if (subject !== undefined) {
+        return;
+      }
+      if (subject !== undefined) {
         loadModel(subject).catch((error: unknown) => console.error(error));
-      } else if (
+      }
+      // Back out from the one it was at, whose model is about to go.
+      if (
         homing !== undefined &&
         homing !== MOON &&
+        homing !== subject &&
         (!flight || ("craft" in flight && !flight.leaving))
       ) {
         launch({ craft: homing, leaving: true });

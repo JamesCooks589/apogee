@@ -46,3 +46,15 @@ export function webbAxes(sun: Vector3, looking: Vector3, target: Matrix4): Matri
   up.addScaledVector(ahead, -up.dot(ahead)).normalize();
   return target.makeBasis(up.clone().cross(ahead), up, ahead);
 }
+
+/**
+ * Which way the other models are turned, from sunAxes: y towards the Sun, or up from the plane of
+ * Earth's orbit for one that spins on that, and z towards the other. Both turn once a year.
+ */
+export function facingAxes(facing: "sun" | "north", around: Matrix4, target: Matrix4): Matrix4 {
+  const [away, up] = [new Vector3(), new Vector3()];
+  around.extractBasis(away, up, new Vector3());
+  const sun = away.negate();
+  const [y, z] = facing === "sun" ? [sun, up] : [up, sun];
+  return target.makeBasis(y.clone().cross(z), y, z);
+}
