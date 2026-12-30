@@ -28,7 +28,7 @@ As many models as we can, each loaded only when you get close.
 - [ ] Simple built shapes for the big fleets: Starlink V2 Mini, OneWeb, Kuiper, Qianfan and Guowang
 - [ ] Hear back from ESA. Asked on 30 December 2026 for every Sci-Fleet model, and any added later. Use them once they say yes, with the credit they ask for
 - [ ] A model of Tiangong, built from its real sizes, since no free one exists
-- [ ] A hangar: one place to see every model, which also helps people find them
+- [x] A hangar: one place to see every model, which also helps people find them, at `/hangar`. After adding a model, run `pnpm hangar-thumbs` with the site running to make its picture
 
 ## 4. Getting it seen
 

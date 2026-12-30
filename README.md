@@ -18,6 +18,7 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 - **Pick any satellite** to see its orbit, the ground it passes over next, its live height and speed, what it's for and who runs it.
 - **Search** by name, everyday name ("Hubble"), owner, purpose or catalogue number.
 - **Fly alongside** [the space station](https://apogee.jamescooks.dev/?sat=25544&view=close), [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=close) or [Chandra](https://apogee.jamescooks.dev/?sat=25867&view=close), at their real size, with the Earth below and the station's and Hubble's solar panels turning to face the Sun.
+- **Visit [the hangar](https://apogee.jamescooks.dev/hangar)**: every 3D model in one place, to pick and turn round, with its real size and a link to where it is right now.
 - **See what's over you**: [Over me](https://apogee.jamescooks.dev/?view=over) maps every satellite in your sky, and says when and where to look for the next pass of a space station. Your location never leaves your device.
 - **Filter** by purpose, such as weather, navigation or space stations.
 - **Colour by orbit** to see how high everything flies.

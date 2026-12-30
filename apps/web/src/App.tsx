@@ -639,6 +639,9 @@ export function App() {
                       Deep space
                     </button>
                   )}
+                  <a className="button go-hangar" href={`${import.meta.env.BASE_URL}hangar`}>
+                    Hangar
+                  </a>
                 </>
               )}
             </div>

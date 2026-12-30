@@ -1,6 +1,6 @@
-// Writes each story out as a page of its own, readable without JavaScript, along with the
-// sitemap and llms.txt. Runs after both builds: `vite build` for the browser, then `vite build
-// --ssr` for src/story/prerender.tsx, which this uses to render the stories to HTML.
+// Writes each story and the hangar out as pages of their own, readable without JavaScript, along
+// with the sitemap and llms.txt. Runs after both builds: `vite build` for the browser, then `vite
+// build --ssr` for src/prerender.tsx, which this uses to render them to HTML.
 
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,7 +11,9 @@ const PREVIEW = { width: 1200, height: 630 };
 
 const web = fileURLToPath(new URL("..", import.meta.url));
 const dist = `${web}dist/`;
-const { render, storyPages } = await import(pathToFileURL(`${web}dist-ssr/prerender.js`).href);
+const { renderStory, renderHangar, storyPages, hangar } = await import(
+  pathToFileURL(`${web}dist-ssr/prerender.js`).href
+);
 const manifest = JSON.parse(await readFile(`${dist}.vite/manifest.json`, "utf8"));
 const template = await readFile(`${dist}story.html`, "utf8");
 
@@ -111,12 +113,43 @@ for (const story of storyPages) {
     .replace("<!--head-->", head)
     .replace(
       '<div id="root"><!--story--></div>',
-      `<div id="root" data-story="${slug}">${await render(slug)}</div>`,
+      `<div id="root" data-story="${slug}">${await renderStory(slug)}</div>`,
     );
   // Served at /story/<slug> by cleanUrls in vercel.json.
   await writeFile(`${dist}story/${slug}.html`, html);
   pages.push({ story, url });
   console.log(`story/${slug}: ${Math.round(html.length / 1024)} kB`);
+}
+
+// The hangar, with the site's own preview picture.
+{
+  const url = `${SITE}/hangar`;
+  const title = "The hangar: 3D models of spacecraft";
+  const description = `Turn round 3D models of ${hangar
+    .map(({ name }) => name.replace(/^The /, "the "))
+    .join(", ")
+    .replace(/, ([^,]*)$/, " and $1")}, then see where each one is right now.`;
+  const head = [
+    `<title>${escape(title)} · Apogee</title>`,
+    `<meta name="description" content="${escape(description)}" />`,
+    `<link rel="canonical" href="${url}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="Apogee" />`,
+    `<meta property="og:title" content="${escape(title)}" />`,
+    `<meta property="og:description" content="${escape(description)}" />`,
+    `<meta property="og:url" content="${url}" />`,
+    `<meta property="og:image" content="${SITE}/preview.jpg" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+  ].join("\n    ");
+  const page = await readFile(`${dist}hangar.html`, "utf8");
+  await writeFile(
+    `${dist}hangar.html`,
+    page.replace("<!--head-->", head).replace("<!--hangar-->", renderHangar()),
+  );
+  pages.push({ url, title, description, hangar: true });
+  console.log("hangar written");
 }
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
@@ -140,7 +173,17 @@ Links to the globe: ${SITE}/?sat=25544 opens the space station by its NORAD cata
 
 Long reads about the history of some spacecraft, with photos and sources.
 
-${pages.map(({ story, url }) => `- [${story.title}](${url}): ${story.page.description}`).join("\n")}
+${pages
+  .filter(({ story }) => story)
+  .map(({ story, url }) => `- [${story.title}](${url}): ${story.page.description}`)
+  .join("\n")}
+
+## The hangar
+
+${pages
+  .filter(({ hangar }) => hangar)
+  .map(({ url, title, description }) => `- [${title}](${url}): ${description}`)
+  .join("\n")}
 
 ## About
 
@@ -150,4 +193,4 @@ await writeFile(`${dist}llms.txt`, llms);
 
 await rm(`${dist}story.html`);
 await rm(`${web}dist-ssr`, { recursive: true, force: true });
-console.log(`${pages.length} stories, sitemap.xml and llms.txt written`);
+console.log(`${pages.length} pages, sitemap.xml and llms.txt written`);

@@ -28,7 +28,8 @@
     "stories": "node scripts/stories.mjs",
     "deep-field": "node scripts/deep-field.mjs",
     "webb-model": "node scripts/webb-model.mjs",
-    "satellite-models": "node scripts/satellite-models.mjs"
+    "satellite-models": "node scripts/satellite-models.mjs",
+    "hangar-thumbs": "node scripts/hangar-thumbs.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",
@@ -37,6 +38,7 @@
     "draco3d": "^1.5.9",
     "meshoptimizer": "^1.3.0",
     "oxlint": "^1.97.0",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.2",
     "sharp": "^0.35.6"
   }

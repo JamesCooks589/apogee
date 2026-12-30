@@ -11,7 +11,7 @@ export default defineConfig(({ isSsrBuild }) => ({
         // Lists which styles and scripts each story needs, for scripts/prerender.mjs.
         manifest: true,
         rolldownOptions: {
-          input: { main: "index.html", story: "story.html" },
+          input: { main: "index.html", story: "story.html", hangar: "hangar.html" },
         },
       },
 }));
