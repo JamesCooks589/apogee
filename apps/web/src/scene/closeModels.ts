@@ -69,12 +69,12 @@ const level = (reach: number): CloseModel => ({
   turn: () => {},
 });
 
-/** Keeps its top towards the Sun, and its front as near ahead as that allows. */
-const facingSun = (reach: number): CloseModel => ({
+/** Keeps its top towards something, given where the Sun is, and its front as near ahead as that allows. */
+const pointing = (reach: number, towards: (sun: Vector3) => Vector3): CloseModel => ({
   reach,
   closest: reach * 1.2,
   axes: (orbit, sun, _looking, target) => {
-    const up = sun.clone().normalize();
+    const up = towards(sun).clone().normalize();
     const ahead = new Vector3().setFromMatrixColumn(orbit, 2);
     ahead.addScaledVector(up, -ahead.dot(up));
     // Heading straight for the Sun, any way round will do.
@@ -87,6 +87,14 @@ const facingSun = (reach: number): CloseModel => ({
   },
   turn: () => {},
 });
+
+const facingSun = (reach: number) => pointing(reach, (sun) => sun);
+/**
+ * Spins about its top, which points roughly north: really square to Earth's path round the Sun, which
+ * is within a quarter turn of that.
+ */
+const NORTH = new Vector3(0, 1, 0);
+const spinning = (reach: number) => pointing(reach, () => NORTH);
 
 /** By catalogue number. */
 export const closeModels: Record<number, CloseModel> = {
@@ -106,4 +114,12 @@ export const closeModels: Record<number, CloseModel> = {
   // The Sun telescopes look at it.
   36395: facingSun(3.6),
   29479: facingSun(9),
+  // The same as Sentinel-6, and Jason-3 as Jason-2.
+  66514: level(3.2),
+  41240: level(5.5),
+  ...Object.fromEntries([40482, 40483, 40484, 40485].map((mms) => [mms, spinning(5)])),
+  ...Object.fromEntries([30580, 30797, 30798].map((themis) => [themis, spinning(2)])),
+  // Relays in geostationary orbit, with their dishes towards Earth.
+  ...Object.fromEntries([19548, 21639, 22314, 23613].map((tdrs) => [tdrs, level(10)])),
+  ...Object.fromEntries([26388, 39070, 39504, 42915].map((tdrs) => [tdrs, level(12)])),
 };

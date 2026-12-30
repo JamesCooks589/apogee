@@ -25,10 +25,12 @@ As many models as we can, each loaded only when you get close.
 
 - [ ] The free NASA models of satellites around Earth, about 25 to 30: TESS, Fermi, Swift, Terra, Aqua, Landsat 8, GOES, TDRS and the rest in the research notes
   - [x] First ten: Aqua, Aura, Fermi, Hinode, ICESat-2, Landsat 8 (also used for Landsat 9), OCO-2, SDO, Sentinel-6 and Suomi NPP. Built with `pnpm satellite-models`
+  - [x] Second batch: MMS (all four), THEMIS (the three around Earth), TDRS (two designs, for eight satellites) and Jason-3, plus Sentinel-6B on Sentinel-6's model. That's every NASA model of a satellite still on CelesTrak's active list
   - [ ] TESS: its model is ready, but CelesTrak's active list has no orbit for it, so it goes with the deep-space models
   - [ ] Terra: its file is missing its pictures, so it needs plain colours instead
 - [ ] Starlink V1, from Sketchfab with a credit
 - [ ] Simple built shapes for the big fleets: Starlink V2 Mini, OneWeb, Kuiper, Qianfan and Guowang
+  - In the hangar, a shared model lists every satellite that uses it (MMS shows all four). A fleet of thousands can't list them all: show "See one live" (the nearest or a random one) and a link that filters the globe to that fleet
 - [ ] Hear back from ESA. Asked on 30 December 2026 for every Sci-Fleet model, and any added later. Use them once they say yes, with the credit they ask for
 - [ ] A model of Tiangong, built from its real sizes, since no free one exists
 - [x] A hangar: one place to see every model, which also helps people find them, at `/hangar`. After adding a model, run `pnpm hangar-thumbs` with the site running to make its picture

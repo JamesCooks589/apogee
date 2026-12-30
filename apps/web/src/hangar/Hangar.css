@@ -144,6 +144,28 @@
   margin: 16px 0;
 }
 
+.hangar-actions:empty {
+  display: none;
+}
+
+.hangar-fleet {
+  margin: 16px 0;
+}
+
+.hangar-fleet p {
+  margin: 0 0 8px;
+  color: var(--text-quiet);
+}
+
+.hangar-fleet ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .hangar-credit {
   color: var(--text-quiet);
   font-size: 13px;
