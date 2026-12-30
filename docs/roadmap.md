@@ -1,0 +1,75 @@
+# What's next for Apogee
+
+Everything still to do, in the order we plan to do it. It picks up where [the milestones](milestones.md) end: their unfinished items are all here too. Tick items off as they're merged, and change the order whenever something better comes up.
+
+## 1. A better first visit
+
+- [ ] A short welcome, shown only on someone's first visit: three or four steps they can skip, remembered so it doesn't come back
+- [ ] It shows what you can do: search, filter, change the time, go out to deep space, read stories, and see what's over you
+- [ ] "Try this" buttons that go straight to the best parts: fly alongside the space station, see what Webb is looking at now, open a story. Visitors like the site but may never find the 3D models or what the telescopes are looking at
+- [ ] Bring Help up to date with it, so the two never disagree
+
+## 2. Help search engines and AI find it
+
+- [ ] Stories readable without JavaScript, at addresses of their own
+- [ ] A fuller page title and description
+- [ ] `robots.txt` and a short sitemap
+- [ ] A preview picture for when the link is shared
+- [ ] Set up Google Search Console
+
+## 3. The big 3D model update
+
+As many models as we can, each loaded only when you get close.
+
+- [ ] The free NASA models of satellites around Earth, about 25 to 30: TESS, Fermi, Swift, Terra, Aqua, Landsat 8, GOES, TDRS and the rest in the research notes
+- [ ] Starlink V1, from Sketchfab with a credit
+- [ ] Simple built shapes for the big fleets: Starlink V2 Mini, OneWeb, Kuiper, Qianfan and Guowang
+- [ ] Hear back from ESA. Asked on 30 December 2026 for every Sci-Fleet model, and any added later. Use them once they say yes, with the credit they ask for
+- [ ] A model of Tiangong, built from its real sizes, since no free one exists
+- [ ] A hangar: one place to see every model, which also helps people find them
+
+## 4. Getting it seen
+
+- [ ] Research Reddit: which communities fit, such as r/space, r/InternetIsBeautiful, r/dataisbeautiful, r/threejs and r/SideProject, what each allows for self-promotion, when to post and how to word it
+- [ ] Check what a sudden crowd would cost or break on the Vercel Hobby plan, and what happens at its limits
+- [ ] Simple visit counts that respect privacy, to see what people actually use
+- [ ] Post it
+
+## 5. More stories
+
+Each with sources, a timeline, launch photos, a closing line and one interactive moment that only suits that spacecraft.
+
+- [ ] GPS
+- [ ] Starlink
+- [ ] LRO, alongside the Moon's landing sites
+- [ ] SOHO, alongside the solar system
+
+## 6. Landing sites, built once for every world
+
+- [ ] One shared format for a landing site: name, place, date, mission, whether it still works, photo and a story link
+- [ ] One way of marking sites on any world, and drawing rover tracks from their waypoints
+- [ ] The Moon first: Apollo, Luna, Surveyor, Chang'e 3 to 6, Chandrayaan-3 and the recent commercial landers
+
+## 7. The solar system
+
+- [ ] Zoom out past the Moon to the Sun and the planets
+- [ ] The spacecraft travelling between them: Europa Clipper, JUICE, Psyche, Lucy, Parker, Solar Orbiter, the Voyagers, New Horizons and more
+- [ ] Follow a signal at the speed of light: 1.3 seconds to the Moon, minutes to Mars, about a day to Voyager 1
+- [ ] Keep the long empty journeys interesting
+
+## 8. Mars, Venus, Titan and beyond
+
+The landing-site system from step 6, on other worlds.
+
+- [ ] Mars: Curiosity's and Perseverance's real tracks, Viking, Pathfinder, Spirit, Opportunity, Phoenix, InSight and Zhurong, and the orbiters
+- [ ] Venus: the Venera and Vega landers
+- [ ] Titan: Huygens
+- [ ] Models of the rovers and landers from NASA's free set
+
+## 9. More to add
+
+- [ ] Observatories mode: all the telescopes and their targets, as a mode on the same page
+- [ ] End-of-life notes. Low orbits differ widely: above roughly 1,000 km, natural decay can take centuries
+- [ ] A timeline on the globe: drag through the years and today's satellites appear as they were launched
+- [ ] Photos of other notable satellites
+- [ ] Starman's Tesla, which JPL still tracks

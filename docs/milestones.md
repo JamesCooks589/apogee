@@ -123,6 +123,8 @@ STScI's schedule lists target name, instrument and start time but no sky coordin
 
 A menu rather than a fixed list. Pick what's worth it after milestone 5.
 
+What's left here, and the next big pieces, are in one ordered list in [roadmap.md](roadmap.md).
+
 - [x] The rocket each satellite went up on, from GCAT, and a link to its Wikipedia article where one matches (about 14,500 of 17,000)
 - [x] A long story page with sources, starting with Hubble
 - [x] The space station's story, which lets you build it in 21 steps from NASA's model
