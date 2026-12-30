@@ -30,7 +30,8 @@ export function Timeline({ label, moments }: TimelineProps) {
   const [current, setCurrent] = useState(-1);
 
   const measure = () => {
-    const page = bar.current!.closest("dialog")!;
+    // The story covering the globe, or a story's own page.
+    const page = bar.current!.closest<HTMLElement>(".story")!;
     const line = bar.current!.offsetHeight + LEAD;
     // A part that can't be found would throw everything after it out, so let that fail loudly.
     const stops = moments.map(
@@ -56,7 +57,7 @@ export function Timeline({ label, moments }: TimelineProps) {
     page.addEventListener("scroll", onScroll, { passive: true });
     // Pictures and turned phones move everything.
     const observer = new ResizeObserver(onScroll);
-    observer.observe(page.firstElementChild!);
+    observer.observe(page.querySelector(".story-page")!);
     observer.observe(page);
     return () => {
       cancelAnimationFrame(frame);

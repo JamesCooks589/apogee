@@ -13,11 +13,11 @@ Whenever a big feature lands, such as landing sites or the solar system, add it 
 
 ## 2. Help search engines and AI find it
 
-- [ ] Stories readable without JavaScript, at addresses of their own
-- [ ] A fuller page title and description
-- [ ] `robots.txt` and a short sitemap
-- [ ] A preview picture for when the link is shared
-- [ ] Set up Google Search Console
+- [x] Stories readable without JavaScript, at addresses of their own, such as `/story/hubble`
+- [x] A fuller page title and description
+- [x] `robots.txt`, a short sitemap, and `llms.txt` for AI assistants
+- [x] A preview picture for when the link is shared, and one for each story
+- [ ] Set up Google Search Console and Bing Webmaster Tools, and send them the sitemap. James does this, since it needs his accounts
 
 ## 3. The big 3D model update
 

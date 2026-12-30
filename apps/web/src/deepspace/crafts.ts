@@ -211,7 +211,7 @@ export const crafts: Craft[] = [
   },
 ];
 
-export const WEBB = -170;
+export { WEBB } from "./ids";
 
 export const craftById = (id: number) => crafts.find((craft) => craft.id === id);
 
