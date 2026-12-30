@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { shareLink, type LinkView } from "./link";
 import type { Clock } from "./scene/clock";
+import { storyAddress } from "./story/stories";
 
 const MESSAGE_TIME = 2500;
 
@@ -28,7 +29,11 @@ export function ShareButton({ name, target, clock, view }: ShareButtonProps) {
 
   const share = async () => {
     const time = clock.isLive() ? undefined : clock.now();
-    const url = shareLink(window.location.href, target, time, view);
+    // A story's own page shows it in link previews, but can't be set to another time.
+    const page = view === "story" && time === undefined ? storyAddress(target) : undefined;
+    const url = page
+      ? `${window.location.origin}${import.meta.env.BASE_URL}${page}`
+      : shareLink(window.location.href, target, time, view);
     const touch = window.matchMedia("(pointer: coarse)").matches;
     if (touch && "share" in navigator) {
       // Rejects when the menu is closed without choosing anything, which needs no message.

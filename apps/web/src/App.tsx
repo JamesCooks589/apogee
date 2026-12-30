@@ -53,6 +53,8 @@ const HUBBLE = 20580;
 /** A group this small could all be behind Earth. */
 const TINY_GROUP = 50;
 const VISITED_KEY = "apogee:visited";
+/** As in index.html. */
+const TITLE = "Apogee: every active satellite, live on a 3D globe";
 
 function hasVisited(): boolean {
   try {
@@ -328,7 +330,7 @@ export function App() {
     const href = linkTo(window.location.href, target, groupId, view);
     if (href !== window.location.href) window.history.replaceState(window.history.state, "", href);
     const name = details?.name ?? distant?.name;
-    document.title = story ? `${story.title} · Apogee` : name ? `${name} · Apogee` : "Apogee";
+    document.title = story ? `${story.title} · Apogee` : name ? `${name} · Apogee` : TITLE;
   }, [loading, selected, craft, close, isCovered, story, isLookingUp, info, group]);
 
   const goTo = (satellite: number) => {

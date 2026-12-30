@@ -34,6 +34,47 @@
   gap: 8px;
 }
 
+/* On a story's own page, links take the place of the Close button, and look like buttons. */
+.story-home,
+a.story-close {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--space);
+  color: var(--text);
+  font: 500 15px/1 var(--font);
+  text-decoration: none;
+}
+
+.story-home {
+  left: var(--side);
+  font-weight: 750;
+  font-stretch: 118%;
+}
+
+/* Phones shrink the Close button to a cross, but a link needs its words. */
+.standalone a.story-close {
+  right: var(--side);
+  width: auto;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+/* Over the opening picture, scrolling away with it so the timeline has the top to itself. */
+.standalone {
+  position: relative;
+}
+
+.standalone :is(.story-home, .story-close) {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
 .story-close path {
   fill: none;
   stroke: currentcolor;
