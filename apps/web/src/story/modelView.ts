@@ -20,6 +20,8 @@ export interface ModelScene {
 
 export interface ModelView extends Omit<ModelScene, "draw"> {
   model: CraftModel;
+  /** What's drawn, for anything to show beside the model. */
+  scene: Scene;
   /** Draws it with this much of it in view, in metres, from one side and then turned round. */
   show: (centre: Vector3Like, radius: number, angle: number) => void;
 }
@@ -60,6 +62,7 @@ export async function openModel(
 
   return {
     model,
+    scene,
     show: (centre, radius, angle) => {
       const distance = radius / Math.sin(((camera.fov / 2) * Math.PI) / 180);
       middle.copy(centre).multiplyScalar(METRE);

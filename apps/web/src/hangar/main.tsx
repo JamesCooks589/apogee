@@ -18,11 +18,16 @@ if (thumb) {
     </div>,
   );
 } else {
-  // The page already holds the first model's details from the build.
-  hydrateRoot(
-    root,
+  const first = params.get("model") ?? undefined;
+  const page = (
     <StrictMode>
-      <Hangar first={params.get("model") ?? undefined} />
-    </StrictMode>,
+      <Hangar first={first} />
+    </StrictMode>
   );
+  // The page already holds the first model from the build. Asked for another, it starts afresh.
+  if (!first || first === hangar[0]!.slug) hydrateRoot(root, page);
+  else {
+    root.replaceChildren();
+    createRoot(root).render(page);
+  }
 }

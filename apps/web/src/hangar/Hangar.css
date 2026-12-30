@@ -226,3 +226,21 @@
   border: 0;
   background: none;
 }
+
+.hangar-view {
+  margin: 0;
+}
+
+/* Over the bottom corner of the view, where it won't hide the model. */
+.hangar-compare {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+}
+
+.hangar-scale {
+  min-height: 1.5em;
+  margin-top: 8px;
+  color: var(--text-quiet);
+  font-size: 14px;
+}
