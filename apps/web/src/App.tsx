@@ -6,6 +6,7 @@ import { craftById, crafts, regions, WEBB, type Region } from "./deepspace/craft
 import { MOON } from "./deepspace/positions";
 import { aimAt, kindOf } from "./deepspace/schedule";
 import { Guide } from "./Guide";
+import { Welcome, hasBeenWelcomed } from "./Welcome";
 import { AIMED } from "./AimedNow";
 import { InfoPanel } from "./InfoPanel";
 import { Landmarks } from "./Landmarks";
@@ -48,6 +49,7 @@ const MAP_PATIENCE = 12_000;
 const LOAD_PATIENCE = 15_000;
 /** The International Space Station's catalogue number. */
 const ISS = 25544;
+const HUBBLE = 20580;
 /** A group this small could all be behind Earth. */
 const TINY_GROUP = 50;
 const VISITED_KEY = "apogee:visited";
@@ -108,8 +110,6 @@ export function App() {
     const linked = groups.findIndex(({ id }) => id === groupInLink(window.location.href));
     return linked === -1 ? undefined : linked;
   });
-  /** On a first visit, until something has been selected. */
-  const [isNew, setIsNew] = useState(() => !hasVisited());
   /** How many times the search has been opened. */
   const [searched, setSearched] = useState(0);
   const fittedGroup = useRef<number>(undefined);
@@ -126,6 +126,14 @@ export function App() {
   const [missing, setMissing] = useState<number>();
   const [loading, setLoading] = useState(true);
   const [pace] = useState(() => (hasVisited() ? RETURN_VISIT : FIRST_VISIT));
+  /** On a first visit, unless a link said where to go, or on any visit with ?welcome. */
+  const [welcoming, setWelcoming] = useState(() => {
+    const wanted = new URL(window.location.href).searchParams.has("welcome");
+    const linked = [linkedId, linkedSlug, groupInLink(window.location.href)].some(
+      (one) => one !== undefined,
+    );
+    return wanted || (!linked && !isOverInLink(window.location.href) && !hasBeenWelcomed());
+  });
 
   /** Whether it shows what's over the visitor, when nothing is selected. */
   const [over, setOver] = useState(false);
@@ -169,7 +177,6 @@ export function App() {
           onPress: (satellite) => {
             setSelected(satellite);
             setCraft(undefined);
-            if (satellite !== undefined) setIsNew(false);
           },
           onDepth: setDeep,
           onClose: setClose,
@@ -327,12 +334,13 @@ export function App() {
   const goTo = (satellite: number) => {
     setCraft(undefined);
     setSelected(satellite);
-    setIsNew(false);
     scene?.flyTo(satellite);
   };
 
-  const openStory = () => {
-    const href = linkTo(window.location.href, selectedId ?? distant?.slug, undefined, "story");
+  /** Opens the story of what's selected, or of the satellite given, which is about to be. */
+  const openStory = (noradId?: number) => {
+    const target = noradId ?? selectedId ?? distant?.slug;
+    const href = linkTo(window.location.href, target, undefined, "story");
     window.history.pushState({ story: true }, "", href);
     setReading(true);
   };
@@ -348,7 +356,6 @@ export function App() {
     setSelected(undefined);
     setCraft(undefined);
     setGroup(undefined);
-    setIsNew(false);
     setOver(true);
   };
 
@@ -361,7 +368,6 @@ export function App() {
   };
 
   const goToCraft = (id: number) => {
-    setIsNew(false);
     setOver(false);
     const place = craftById(id)!.region;
     if (place !== "moon") return goToRegion(place, id);
@@ -400,6 +406,7 @@ export function App() {
     craftReady,
   ];
   const iss = info?.find(ISS);
+  const hubble = info?.find(HUBBLE);
   const distant = craft === undefined ? undefined : craftById(craft);
   /** At the Moon, or on the way there. */
   const moonward = atMoon || distant?.region === "moon";
@@ -485,13 +492,32 @@ export function App() {
             }}
             onOpen={() => setSearched((times) => times + 1)}
           />
-          {isNew && !deep && iss !== undefined && (
-            <p className="welcome">
-              <span>New here?</span>
-              <button type="button" onClick={() => goTo(iss)}>
-                See the space station
-              </button>
-            </p>
+          {welcoming && (
+            <Welcome
+              total={info.count}
+              hidden={selected !== undefined || distant !== undefined || isLookingUp}
+              onStation={iss === undefined ? undefined : () => goTo(iss)}
+              onFly={
+                iss === undefined || !scene
+                  ? undefined
+                  : () => {
+                      goTo(iss);
+                      scene
+                        .approachSatellite(iss, ISS)
+                        .catch((error: unknown) => console.error(error));
+                    }
+              }
+              onWebb={landmarks && (() => goToCraft(WEBB))}
+              onStory={
+                hubble === undefined
+                  ? undefined
+                  : () => {
+                      goTo(hubble);
+                      openStory(HUBBLE);
+                    }
+              }
+              onClose={() => setWelcoming(false)}
+            />
           )}
           {scene && selected !== undefined && (
             <InfoPanel
@@ -505,7 +531,7 @@ export function App() {
               close={close}
               onExpand={setExpanded}
               onSwitch={setSelected}
-              onStory={openStory}
+              onStory={() => openStory()}
               onClose={() => setSelected(undefined)}
             />
           )}
@@ -533,7 +559,7 @@ export function App() {
               schedule={schedule}
               moment={moment}
               onExpand={setExpanded}
-              onStory={openStory}
+              onStory={() => openStory()}
               onClose={() => setCraft(undefined)}
             />
           )}
@@ -551,7 +577,12 @@ export function App() {
             colored={colored}
             onColor={() => setColored(!colored)}
           >
-            <Guide satellites={info} onChoose={goTo} onCraft={landmarks && goToCraft} />
+            <Guide
+              satellites={info}
+              onChoose={goTo}
+              onCraft={landmarks && goToCraft}
+              onTour={() => setWelcoming(true)}
+            />
           </ViewControls>
           <TimeControls
             clock={clock}
@@ -597,12 +628,12 @@ export function App() {
               ) : (
                 <>
                   {!isLookingUp && (
-                    <button type="button" onClick={lookUp}>
+                    <button type="button" className="over-me" onClick={lookUp}>
                       Over me
                     </button>
                   )}
                   {landmarks && (
-                    <button type="button" onClick={() => goToRegion(region)}>
+                    <button type="button" className="go-deep" onClick={() => goToRegion(region)}>
                       Deep space
                     </button>
                   )}

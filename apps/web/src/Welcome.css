@@ -1,0 +1,125 @@
+/* In the place the info panel opens, and looking like it. */
+.welcome-card {
+  position: fixed;
+  top: 68px;
+  left: 16px;
+  width: 308px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgb(9 10 11 / 88%);
+  color: var(--text);
+  font: 400 14px/1.45 var(--font);
+}
+
+.welcome-card[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-card {
+    animation: welcome-in 400ms ease-out;
+  }
+
+  @keyframes welcome-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+.welcome-card h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 750;
+  font-stretch: 118%;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.welcome-card p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.welcome-card .welcome-count {
+  margin-bottom: 6px;
+  color: var(--text-quiet);
+  font-size: 13px;
+}
+
+.welcome-try {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.welcome-nav {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.welcome-nav button {
+  padding: 0 14px;
+}
+
+/* Quieter than going on, and out of the way of it. */
+.welcome-nav .welcome-skip {
+  margin-right: auto;
+  padding: 0 4px;
+  border-color: transparent;
+  background: none;
+  color: var(--text-quiet);
+}
+
+/* The search results open over it. */
+@media (min-width: 601px) {
+  .search:has(.results) ~ .welcome-card {
+    visibility: hidden;
+  }
+}
+
+/* A sheet along the bottom, like the info panel, with the buttons above it making room. */
+@media (max-width: 600px) {
+  .welcome-card {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    padding: 14px 18px max(14px, env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: rgb(9 10 11 / 94%);
+  }
+
+  .welcome-card:not([hidden]) ~ .deep-space {
+    bottom: calc(var(--welcome-height, 0px) + 12px);
+  }
+
+  .welcome-card:not([hidden]) ~ .caption {
+    display: none;
+  }
+}
+
+/* Phones on their side: there's room beside it but not above it. */
+@media (min-width: 601px) and (max-height: 480px) {
+  .welcome-card {
+    top: auto;
+    bottom: 16px;
+  }
+
+  .welcome-card:not([hidden]) ~ .caption {
+    display: none;
+  }
+}
+
+/* The controls a step talks about. */
+:root[data-hint="search"] :is(.search input, .view-buttons button:first-child),
+:root[data-hint="deep"] .go-deep,
+:root[data-hint="more"] :is(.over-me, .time .when) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

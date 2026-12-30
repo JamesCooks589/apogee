@@ -16,10 +16,12 @@ interface GuideProps {
   onChoose: (satellite: number) => void;
   /** Undefined when there's no way to show spacecraft further out. */
   onCraft: ((craft: number) => void) | undefined;
+  /** Shows the first-visit welcome again. */
+  onTour: () => void;
 }
 
 /** A Help button that opens a short explanation of the page, and where its data comes from. */
-export function Guide({ satellites, onChoose, onCraft }: GuideProps) {
+export function Guide({ satellites, onChoose, onCraft, onTour }: GuideProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -32,6 +34,7 @@ export function Guide({ satellites, onChoose, onCraft }: GuideProps) {
           satellites={satellites}
           onChoose={onChoose}
           onCraft={onCraft}
+          onTour={onTour}
           onClose={() => setOpen(false)}
         />
       )}
@@ -43,6 +46,7 @@ function GuideDialog({
   satellites,
   onChoose,
   onCraft,
+  onTour,
   onClose,
 }: GuideProps & { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -83,6 +87,19 @@ function GuideDialog({
             </svg>
           </button>
         </header>
+
+        <p className="tour">
+          New here?{" "}
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              onTour();
+            }}
+          >
+            Show the welcome again
+          </button>
+        </p>
 
         <h3>Find a satellite</h3>
         <p>
@@ -163,16 +180,17 @@ function GuideDialog({
           <li>Drag to turn the globe. Scroll or pinch to zoom.</li>
           <li>Filter shows one kind of satellite, such as weather or navigation.</li>
           <li>
-            Pick Hubble and press Read its story for its history, and the pictures it’s famous for.
+            Pick Hubble, Webb, Chandra, Landsat, Tiangong or the space station and press Read its
+            story for its history and photos.
           </li>
           <li>
             Press Over me for what’s in the sky above you, and when you can next see a space station
             go over.
           </li>
           <li>
-            Pick the space station or Hubble and press See it up close to fly alongside, with the
-            Earth turning below. Ships docked to the station come and go, so the model may not match
-            who’s there now.
+            Pick the space station, Hubble or Chandra and press See it up close to fly alongside,
+            with the Earth turning below. Ships docked to the station come and go, so the model may
+            not match who’s there now.
           </li>
           <li>
             Keep zooming out, or press Deep space, to see the Moon and the spacecraft beyond it.
