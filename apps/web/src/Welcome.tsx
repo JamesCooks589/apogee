@@ -68,7 +68,7 @@ export function Welcome({
     {
       title: "Fly alongside",
       hint: "models",
-      text: "The space station, Hubble, Chandra and Webb have 3D models. Pick one and press See it up close to fly round it, or see them all in the hangar.",
+      text: "The space station, Hubble, Webb and more than ten others have 3D models. Pick one and press See it up close to fly round it, or see them all in the hangar.",
       tries: [
         onFly && { label: "Fly alongside the space station", run: onFly },
         {

@@ -17,7 +17,7 @@ A 3D globe of every active satellite, about 17,000 of them, each shown where it 
 
 - **Pick any satellite** to see its orbit, the ground it passes over next, its live height and speed, what it's for and who runs it.
 - **Search** by name, everyday name ("Hubble"), owner, purpose or catalogue number.
-- **Fly alongside** [the space station](https://apogee.jamescooks.dev/?sat=25544&view=close), [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=close) or [Chandra](https://apogee.jamescooks.dev/?sat=25867&view=close), at their real size, with the Earth below and the station's and Hubble's solar panels turning to face the Sun.
+- **Fly alongside** [the space station](https://apogee.jamescooks.dev/?sat=25544&view=close), [Hubble](https://apogee.jamescooks.dev/?sat=20580&view=close), [Chandra](https://apogee.jamescooks.dev/?sat=25867&view=close) and ten more NASA satellites, such as [Landsat 8](https://apogee.jamescooks.dev/?sat=39084&view=close) and the [Solar Dynamics Observatory](https://apogee.jamescooks.dev/?sat=36395&view=close), at their real size, with the Earth below and the station's and Hubble's solar panels turning to face the Sun.
 - **Visit [the hangar](https://apogee.jamescooks.dev/hangar)**: every 3D model in one place, to pick and turn round, with its real size and a link to where it is right now. Press Compare size to see it beside a person and a bus, or over a tennis court or a rugby field.
 - **See what's over you**: [Over me](https://apogee.jamescooks.dev/?view=over) maps every satellite in your sky, and says when and where to look for the next pass of a space station. Your location never leaves your device.
 - **Filter** by purpose, such as weather, navigation or space stations.
@@ -109,7 +109,7 @@ Built with TypeScript, React, Three.js, satellite.js and Vite, and hosted on Ver
 - What Webb is looking at: the [weekly schedules](https://www.stsci.edu/jwst/science-execution/observing-schedules) and public proposals from the Space Telescope Science Institute (STScI)
 - Constellation boundaries: Nancy Roman's 1987 table, from the CDS catalogue service (VI/42)
 - Maps of the Moon: NASA's [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), from Lunar Reconnaissance Orbiter data
-- Models of Webb, the space station and Chandra: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified, with Webb recoloured
+- Models of Webb, the space station, Chandra and the other satellites: [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources), simplified, with Webb recoloured
 - The zoom into the Hubble Deep Field: [ESA/Hubble](https://esahubble.org/images/opo9601c1/), R. Williams (STScI), the Hubble Deep Field Team and NASA/ESA, CC BY 4.0, and the [Sloan Digital Sky Survey](https://www.sdss.org/), CC BY
 - Photos of Hubble, Webb, Chandra, Landsat, the pictures they took and the space station: NASA, ESA and the people and teams named under each story's picture credits, in the public domain unless the credit says otherwise, from [Wikimedia Commons](https://commons.wikimedia.org/)
 - Pictures in Tiangong's story: the China Manned Space Engineering Office and China News Service, CC BY 3.0 and 4.0, and Giuseppe Donatiello and Gmandian, CC0, all from [Wikimedia Commons](https://commons.wikimedia.org/) and credited in the story

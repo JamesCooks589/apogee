@@ -1,7 +1,7 @@
-// Builds the models of the space station, Hubble and Chandra from NASA's: fewer triangles, smaller pictures,
-// at their real size in metres, and with the parts that follow the Sun still able to turn.
-// Usage: pnpm satellite-models [folder of already downloaded copies: station.glb, hubble.glb and chandra.glb]
-//   [the only model to build: station, station-parts, hubble or chandra]
+// Builds the satellite models from NASA's: fewer triangles, smaller pictures, at their real size in
+// metres, and with the parts that follow the Sun still able to turn.
+// Usage: pnpm satellite-models [folder of already downloaded copies, named as below, such as station.glb]
+//   [the only models to build, with commas between: station,hubble]
 //
 // Only needed to change how the models look: the results are committed.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -42,6 +42,49 @@ const STATION = {
   // Joints of the robot arms and mounts of the solar wings: without them there are gaps.
   linking: /^(SSRMS_SH_LEE|SH[RYP]|ELP|WR[PYR]|SPDM_Arm)|Array_Details_Misc$/,
   smallestLinking: 0.4,
+};
+
+const NASA = "https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/";
+
+/** How each of the smaller satellites is turned and sized: y away from Earth or the sky it watches, z ahead. */
+const turned = (x, y, z, scale = 1) => [
+  ...x.map((value) => value * scale),
+  0,
+  ...y.map((value) => value * scale),
+  0,
+  ...z.map((value) => value * scale),
+  0,
+  0,
+  0,
+  0,
+  1,
+];
+const [X, Y, Z] = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+];
+const minus = (way) => way.map((value) => -value);
+// Each says where the file's own x, y and z go.
+const shapes = {
+  // Instruments underneath, and the solar panel out to one side.
+  aqua: { toMetres: turned(Z, X, Y) },
+  aura: { toMetres: turned(Z, X, Y) },
+  // Its big telescope looks up, at the sky. In quarters of a metre. Each solar cell is a part of its
+  // own, about 0.2 m across, so only smaller ones go.
+  fermi: { toMetres: turned(X, Y, Z, 0.25), triangles: Infinity, error: 0.0005, smallest: 0.04 },
+  // Its laser telescope looks down.
+  "icesat-2": { toMetres: turned(Z, minus(Y), X) },
+  "landsat-8": { toMetres: turned(Z, minus(Y), X), triangles: 50_000, error: 0.01, smallest: 0.15 },
+  "sentinel-6": { toMetres: turned(Z, Y, minus(X)) },
+  // Scaled so that its body is its real 2.1 m.
+  "oco-2": { toMetres: turned(minus(Z), Y, X, 0.163) },
+  "suomi-npp": { toMetres: turned(Y, Z, X) },
+  // Its telescopes look up, at the Sun. 6.25 m across.
+  sdo: { toMetres: turned(X, Y, Z, 6.25 / 37) },
+  // Scaled so that its body is its real 4 m tall. Its solar panels come out longer than they are.
+  // The file's own shading is streaky and dark, so it's worked out again from the faces.
+  hinode: { toMetres: turned(X, Y, Z, 4 / 52.5), facets: /./ },
 };
 
 const models = [
@@ -104,6 +147,41 @@ const models = [
     error: 0.0002,
     pictures: 512,
   },
+  ...[
+    ["aqua", "Aqua (B)/Aqua (B)"],
+    ["aura", "Aura (B)/Aura (B)"],
+    [
+      "fermi",
+      "Fermi Gamma-ray Large Area Space Telescope/Fermi Gamma-ray Large Area Space Telescope",
+    ],
+    [
+      "icesat-2",
+      "Ice, Clouds, and Land Elevation Satellite-2 (ICESat-2) (B)/Ice, Clouds, and Land Elevation Satellite-2 (ICESat-2) (B)",
+    ],
+    [
+      "sentinel-6",
+      "Jason Continuity of Service (Sentinel-6)/Jason Continuity of Service (Sentinel-6)",
+    ],
+    ["landsat-8", "Landsat 8/Landsat 8"],
+    ["oco-2", "Orbiting Carbon Observatory (OCO) 2/Orbiting Carbon Observatory (OCO) 2"],
+    [
+      "suomi-npp",
+      "Suomi National Polar-orbiting Partnership (Suomi NPP)/Suomi National Polar-orbiting Partnership (Suomi NPP)",
+    ],
+    ["sdo", "Solar Dynamics Observatory/Solar Dynamics Observatory"],
+    ["hinode", "Hinode (Solar-B)/Hinode (Solar-B)"],
+  ].map(([name, path]) => ({
+    name,
+    source: `${NASA}${encodeURI(path)}.glb`,
+    toMetres: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    skip: /(?!)/,
+    smallest: 0,
+    triangles: 60_000,
+    error: 0.001,
+    pictures: 512,
+    centre: true,
+    ...shapes[name],
+  })),
 ];
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
@@ -275,6 +353,8 @@ async function build(model) {
       if (model.skipMaterial?.test(part.getMaterial()?.getName() ?? "")) continue;
       const copy = copyPart(document, part);
       if (model.plain?.nodes.test(node.getName())) copy.setMaterial(plain);
+      if (model.facets?.test(part.getMaterial()?.getName() ?? ""))
+        copy.setAttribute("NORMAL", null);
       mesh.addPrimitive(copy);
     }
     transformMesh(mesh, matrix);
@@ -315,6 +395,13 @@ async function build(model) {
     scene.addChild(hold(model.split.name, mesh).setTranslation(middle));
   }
   for (const node of old) node.dispose();
+  if (model.centre) {
+    const { min, max } = getBounds(scene);
+    const middle = min.map((value, way) => (value + max[way]) / 2);
+    for (const node of scene.listChildren()) {
+      node.setTranslation(node.getTranslation().map((value, way) => value - middle[way]));
+    }
+  }
 
   const all = () => root.listMeshes().flatMap((mesh) => mesh.listPrimitives());
   await document.transform(prune(), dedup(), weld());
@@ -349,5 +436,5 @@ async function build(model) {
 }
 
 for (const model of models) {
-  if (!process.argv[3] || process.argv[3] === model.name) await build(model);
+  if (!process.argv[3] || process.argv[3].split(",").includes(model.name)) await build(model);
 }

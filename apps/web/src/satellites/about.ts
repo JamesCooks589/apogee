@@ -114,6 +114,15 @@ const notable: Record<number, Notable> = {
     purpose: "Earth science",
     text: "Maps carbon dioxide in the air, to show where it’s being released and soaked up.",
   },
+  39084: {
+    purpose: "Earth photos",
+    text: "Photographs all of Earth’s land every 16 days, adding to a record that goes back to 1972. The pictures are free for anyone.",
+  },
+  46984: {
+    name: "Sentinel-6 Michael Freilich",
+    purpose: "Earth science",
+    text: "Measures the height of the sea all round the world to within a few centimetres, carrying on a record that began in 1992.",
+  },
   43613: {
     purpose: "Earth science",
     text: "Fires a laser at the ground 10,000 times a second to measure the height of ice sheets, sea ice and forests.",
