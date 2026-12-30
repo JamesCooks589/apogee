@@ -192,6 +192,7 @@ function GuideDialog({
             with the Earth turning below. Ships docked to the station come and go, so the model may
             not match who’s there now.
           </li>
+          <li>Press Hangar to see every 3D model in one place, and turn each one round.</li>
           <li>
             Keep zooming out, or press Deep space, to see the Moon and the spacecraft beyond it.
             Each line shows the path taken to get there. Distances are to scale, but sizes aren’t.

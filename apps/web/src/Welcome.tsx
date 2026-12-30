@@ -28,7 +28,7 @@ interface Step {
   text: string;
   tries: Try[];
   /** The controls this step talks about, which get a ring while it's shown. */
-  hint?: "search" | "deep" | "more";
+  hint?: "search" | "models" | "deep" | "more";
 }
 
 interface WelcomeProps {
@@ -67,8 +67,15 @@ export function Welcome({
     },
     {
       title: "Fly alongside",
-      text: "The space station, Hubble, Chandra and Webb have 3D models. Pick one and press See it up close to fly round it.",
-      tries: [onFly && { label: "Fly alongside the space station", run: onFly }],
+      hint: "models",
+      text: "The space station, Hubble, Chandra and Webb have 3D models. Pick one and press See it up close to fly round it, or see them all in the hangar.",
+      tries: [
+        onFly && { label: "Fly alongside the space station", run: onFly },
+        {
+          label: "Open the hangar",
+          run: () => window.location.assign(`${import.meta.env.BASE_URL}hangar`),
+        },
+      ],
     },
     {
       title: "Go further out",

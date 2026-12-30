@@ -28,7 +28,9 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-button {
+/* Links that go to another page, looking like the buttons beside them. */
+button,
+a.button {
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--line);
@@ -39,11 +41,20 @@ button {
   cursor: pointer;
 }
 
-button:hover {
+a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+button:hover,
+a.button:hover {
   border-color: var(--text-quiet);
 }
 
-button:active {
+button:active,
+a.button:active {
   background: var(--line);
 }
 
@@ -53,7 +64,8 @@ button[aria-pressed="true"] {
   color: var(--space);
 }
 
-button:focus-visible {
+button:focus-visible,
+a.button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }

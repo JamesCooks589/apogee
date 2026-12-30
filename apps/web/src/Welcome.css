@@ -54,6 +54,10 @@
   margin-top: 14px;
 }
 
+.welcome-try + .welcome-try {
+  margin-top: 8px;
+}
+
 .welcome-nav {
   display: flex;
   justify-content: flex-end;
@@ -119,6 +123,7 @@
 /* The controls a step talks about. */
 :root[data-hint="search"] :is(.search input, .view-buttons button:first-child),
 :root[data-hint="deep"] .go-deep,
+:root[data-hint="models"] .go-hangar,
 :root[data-hint="more"] :is(.over-me, .time .when) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
