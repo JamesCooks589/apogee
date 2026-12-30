@@ -95,6 +95,19 @@ const shapes = {
   // TDRS 1 to 7, 17.4 m across, and TDRS 8 to 13, 21 m across. Their dishes look down, at Earth.
   "tdrs-first": { toMetres: turned(X, minus(Y), minus(Z), 17.4 / 21.12) },
   "tdrs-later": { toMetres: turned(X, minus(Y), minus(Z), 21 / 94.4) },
+  // Out past the Moon, y is towards the Sun instead, or up from the plane of Earth's orbit for Wind.
+  // Roman's sunshield and solar panels face the Sun, and it looks along z. 12.8 m tall.
+  // The second of NASA's two, which is closer to how it was built.
+  roman: { toMetres: turned(minus(Z), Y, X, 12.8 / 411.9) },
+  // Its instruments look at the Sun. 9.5 m across its solar panels.
+  soho: { toMetres: turned(X, Y, Z, 9.5 / 43.27) },
+  // Spinning, with its solar panels towards the Sun. 8.3 m across them.
+  ace: { toMetres: turned(X, Y, Z, 8.3 / 921.5) },
+  // Spinning on an axis up from the plane of Earth's orbit. Its body is 2.4 m across.
+  wind: { toMetres: turned(X, Y, Z, 0.8) },
+  // Its solar cells and the cup that catches the solar wind face the Sun, and its camera looks back
+  // at Earth from the other side. About 7 m across.
+  dscovr: { toMetres: turned(X, minus(Z), Y, 7 / 266.4) },
 };
 
 const models = [
@@ -196,6 +209,14 @@ const models = [
     [
       "tdrs-later",
       "Tracking and Data Relay Satellites (TRDS) (E)/Tracking and Data Relay Satellites (TRDS) (E)",
+    ],
+    ["roman", "Nancy Grace Roman Space Telescope (B)/Nancy Grace Roman Space Telescope (B)"],
+    ["soho", "Solar and Heliospheric Observatory/Solar and Heliospheric Observatory"],
+    ["ace", "Advanced Composition Explorer/Advanced Composition Explorer"],
+    ["wind", "Wind/Wind"],
+    [
+      "dscovr",
+      "Deep Space Climate Observatory (DSCOVR) (Triana)/Deep Space Climate Observatory (DSCOVR) (Triana)",
     ],
   ].map(([name, path]) => ({
     name,

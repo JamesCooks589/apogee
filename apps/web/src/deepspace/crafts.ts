@@ -21,7 +21,18 @@ export interface Craft {
   /** Missing for the Moon. */
   mission?: { launched: string; from: string; operator: string };
   /** A model of it at its real size, if there is one. */
-  model?: string;
+  model?: CraftModelFile;
+}
+
+/**
+ * In public/models. reach is about how far it reaches from its centre, in metres. Webb turns to what
+ * it's looking at. The rest keep their y axis towards the Sun, or up from the plane of Earth's orbit
+ * for ones that spin on that, and z towards the other.
+ */
+export interface CraftModelFile {
+  file: string;
+  reach: number;
+  facing: "aim" | "sun" | "north";
 }
 
 const CAPE = "Cape Canaveral, Florida";
@@ -42,7 +53,7 @@ export const crafts: Craft[] = [
       from: "Kourou, French Guiana",
       operator: "NASA, with ESA and Canada’s CSA",
     },
-    model: "models/webb.glb",
+    model: { file: "models/webb.glb", reach: 9.2, facing: "aim" },
   },
   {
     id: -211,
@@ -54,6 +65,7 @@ export const crafts: Craft[] = [
     purpose: "Wide-field telescope",
     text: "About as sharp as Hubble, but each picture covers at least 100 times more sky. It will map a vast number of galaxies to study dark energy, and look for planets around other stars. It reached L2 in December 2026.",
     mission: { launched: "2026-08-30", from: KENNEDY, operator: "NASA" },
+    model: { file: "models/roman.glb", reach: 6.6, facing: "sun" },
   },
   {
     id: -680,
@@ -74,6 +86,7 @@ export const crafts: Craft[] = [
     purpose: "Watching the Sun",
     text: "Has watched the Sun since 1996, on a mission planned to last two years. By blocking out the Sun’s disc to see around it, it has also found more than 5,000 comets.",
     mission: { launched: "1995-12-02", from: CAPE, operator: "ESA and NASA" },
+    model: { file: "models/soho.glb", reach: 4.9, facing: "sun" },
   },
   {
     id: -92,
@@ -84,6 +97,7 @@ export const crafts: Craft[] = [
     purpose: "Solar wind and cosmic rays",
     text: "Samples the particles streaming past from the Sun and from far outside the solar system, to learn what they’re made of.",
     mission: { launched: "1997-08-25", from: CAPE, operator: "NASA" },
+    model: { file: "models/ace.glb", reach: 4.5, facing: "sun" },
   },
   {
     id: -8,
@@ -94,6 +108,7 @@ export const crafts: Craft[] = [
     purpose: "Solar wind",
     text: "Measures the solar wind, the stream of particles that flows from the Sun, before it reaches Earth. It’s the oldest spacecraft out here.",
     mission: { launched: "1994-11-01", from: CAPE, operator: "NASA" },
+    model: { file: "models/wind.glb", reach: 3.5, facing: "north" },
   },
   {
     id: -78,
@@ -104,6 +119,7 @@ export const crafts: Craft[] = [
     purpose: "Photographing Earth",
     text: "Always looks back at Earth’s sunlit side, so its camera can photograph the whole disc several times a day. It also used to warn of solar storms, a job SOLAR-1 has taken over.",
     mission: { launched: "2015-02-11", from: CAPE, operator: "NOAA, with NASA" },
+    model: { file: "models/dscovr.glb", reach: 3.6, facing: "sun" },
   },
   {
     id: -156,

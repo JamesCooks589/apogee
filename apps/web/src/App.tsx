@@ -657,6 +657,7 @@ export function App() {
               aimed={selected !== undefined && info.details(selected).noradId in AIMED}
               region={!deep ? undefined : atMoon ? "moon" : region}
               close={close}
+              craft={craft}
             />
           )}
         </>

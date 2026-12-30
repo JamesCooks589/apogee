@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { regions, type Region } from "./deepspace/crafts";
+import { regions, WEBB, type Region } from "./deepspace/crafts";
 import { LightNote } from "./LightNote";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 
@@ -32,6 +32,8 @@ interface CaptionProps {
   close: boolean;
   /** Whether the Earth is keeping the Sun off that satellite. */
   isInShadow: () => boolean;
+  /** The spacecraft out past the Moon that's selected, if one is. */
+  craft?: number;
 }
 
 export function Caption({
@@ -44,6 +46,7 @@ export function Caption({
   close,
   isInShadow,
   noradId,
+  craft,
 }: CaptionProps) {
   const fetchedAt = Date.parse(satellites.fetchedAt);
   const [openedAt] = useState(Date.now);
@@ -54,8 +57,10 @@ export function Caption({
         <span>
           {selected ? (
             <LightNote isInShadow={isInShadow} noradId={noradId} />
-          ) : (
+          ) : craft === WEBB ? (
             "The mirror side never sees the Sun, so it’s lit here to show it"
+          ) : (
+            "It’s lit from where the Sun really is"
           )}
         </span>
         <span>Model from NASA</span>

@@ -1,6 +1,17 @@
 import { Matrix4, Vector3 } from "three";
 import { expect, it } from "vitest";
-import { apartAt, boostAt, homingAt, METRE, rollAt, turnBetween, webbAxes } from "./approach";
+import { sunDirection } from "../scene/sky";
+import {
+  apartAt,
+  boostAt,
+  facingAxes,
+  homingAt,
+  METRE,
+  rollAt,
+  turnBetween,
+  webbAxes,
+} from "./approach";
+import { sunAxes } from "./positions";
 
 const WHOLE = 400;
 const CLOSE = 35 * METRE;
@@ -44,4 +55,22 @@ it("points Webb where it's looking, with the sunshield towards the Sun", () => {
   expect(ahead.distanceTo(looking)).toBeCloseTo(0);
   expect((up.negate().angleTo(sun) * 180) / Math.PI).toBeCloseTo(10);
   expect(axes.determinant()).toBeCloseTo(1);
+});
+
+it("turns the other models to the Sun, or up from Earth's orbit for Wind", () => {
+  const time = Date.parse("2026-12-30T12:00:00Z");
+  const around = sunAxes(time, new Matrix4());
+  const up = new Vector3().setFromMatrixColumn(around, 1);
+  const sun = sunDirection(time);
+  const column = (axes: Matrix4, index: number) => new Vector3().setFromMatrixColumn(axes, index);
+
+  const facingSun = facingAxes("sun", around, new Matrix4());
+  expect(column(facingSun, 1).distanceTo(sun)).toBeLessThan(1e-9);
+  expect(column(facingSun, 2).distanceTo(up)).toBeLessThan(1e-9);
+  expect(facingSun.determinant()).toBeCloseTo(1);
+
+  const spinning = facingAxes("north", around, new Matrix4());
+  expect(column(spinning, 1).distanceTo(up)).toBeLessThan(1e-9);
+  expect(column(spinning, 2).distanceTo(sun)).toBeLessThan(1e-9);
+  expect(spinning.determinant()).toBeCloseTo(1);
 });

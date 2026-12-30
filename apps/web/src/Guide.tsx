@@ -200,6 +200,7 @@ function GuideDialog({
           <li>
             Pick Webb and keep zooming in, or press See it up close, to look round it at its real
             size. Its panel says what it’s scheduled to look at, and the orange line points there.
+            Roman, SOHO, ACE, Wind and DSCOVR have models too.
           </li>
           <li>
             Press Moon, once you’re zoomed out, for a closer look and the spacecraft orbiting it.
