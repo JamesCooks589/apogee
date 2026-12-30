@@ -85,6 +85,16 @@ const shapes = {
   // Scaled so that its body is its real 4 m tall. Its solar panels come out longer than they are.
   // The file's own shading is streaky and dark, so it's worked out again from the faces.
   hinode: { toMetres: turned(X, Y, Z, 4 / 52.5), facets: /./ },
+  // Spinning, with this end towards the north. Its body is really 3.5 m across; the wire booms that
+  // reach 60 m out are drawn short.
+  mms: { toMetres: turned(X, Y, Z, 2), triangles: 60_000, error: 0.01, smallest: 0.1 },
+  // Its body is really 84 cm across, and its wire booms are drawn short too.
+  themis: { toMetres: turned(X, Y, Z, 1.15) },
+  // Jason-2, which Jason-3 copies. Its altimeter dish looks down. 10 m across its solar panels.
+  jason: { toMetres: turned(X, minus(Y), minus(Z), 10 / 2.25) },
+  // TDRS 1 to 7, 17.4 m across, and TDRS 8 to 13, 21 m across. Their dishes look down, at Earth.
+  "tdrs-first": { toMetres: turned(X, minus(Y), minus(Z), 17.4 / 21.12) },
+  "tdrs-later": { toMetres: turned(X, minus(Y), minus(Z), 21 / 94.4) },
 };
 
 const models = [
@@ -170,6 +180,23 @@ const models = [
     ],
     ["sdo", "Solar Dynamics Observatory/Solar Dynamics Observatory"],
     ["hinode", "Hinode (Solar-B)/Hinode (Solar-B)"],
+    ["mms", "Magnetospheric Multiscale (MMS) (B)/Magnetospheric Multiscale (MMS) (B)"],
+    [
+      "themis",
+      "Time History of Events and Macroscale Interactions During Substorms (THEMIS)/Time History of Events and Macroscale Interactions During Substorms (THEMIS)",
+    ],
+    [
+      "jason",
+      "Ocean Surface Topography Mission (OSTM Jason-2)/Ocean Surface Topography Mission (OSTM Jason-2)",
+    ],
+    [
+      "tdrs-first",
+      "Tracking and Data Relay Satellites (TDRS) (B)/Tracking and Data Relay Satellites (TDRS) (B)",
+    ],
+    [
+      "tdrs-later",
+      "Tracking and Data Relay Satellites (TRDS) (E)/Tracking and Data Relay Satellites (TRDS) (E)",
+    ],
   ].map(([name, path]) => ({
     name,
     source: `${NASA}${encodeURI(path)}.glb`,

@@ -4,7 +4,15 @@
  */
 const LIT = "It’s lit from where the Sun really is";
 
-export const models: Record<number, { file: string; source: string; sunlit?: string }> = {
+export const models: Record<
+  number,
+  {
+    file: string;
+    source: string;
+    sunlit?: string;
+    /** For ones that share a model. */ name?: string;
+  }
+> = {
   25544: { file: "models/station.glb", source: "https://github.com/nasa/NASA-3D-Resources" },
   20580: { file: "models/hubble.glb", source: "https://science.nasa.gov/mission/hubble/" },
   25867: {
@@ -19,20 +27,38 @@ export const models: Record<number, { file: string; source: string; sunlit?: str
         [28376, "aura"],
         [33053, "fermi"],
         [43613, "icesat-2"],
-        [46984, "sentinel-6"],
-        [39084, "landsat-8"],
-        // Built the same as Landsat 8.
-        [49260, "landsat-8"],
-        [40059, "oco-2"],
-        [37849, "suomi-npp"],
         [29479, "hinode"],
         [36395, "sdo"],
+        [40059, "oco-2"],
+        [37849, "suomi-npp"],
+        [41240, "jason"],
+        // Those built the same share a model, and the hangar lists them by these names.
+        [39084, "landsat-8", "Landsat 8"],
+        [49260, "landsat-8", "Landsat 9"],
+        [46984, "sentinel-6", "Sentinel-6A"],
+        [66514, "sentinel-6", "Sentinel-6B"],
+        [40482, "mms", "MMS 1"],
+        [40483, "mms", "MMS 2"],
+        [40484, "mms", "MMS 3"],
+        [40485, "mms", "MMS 4"],
+        [30580, "themis", "THEMIS A"],
+        [30797, "themis", "THEMIS D"],
+        [30798, "themis", "THEMIS E"],
+        [19548, "tdrs-first", "TDRS 3"],
+        [21639, "tdrs-first", "TDRS 5"],
+        [22314, "tdrs-first", "TDRS 6"],
+        [23613, "tdrs-first", "TDRS 7"],
+        [26388, "tdrs-later", "TDRS 8"],
+        [39070, "tdrs-later", "TDRS 11"],
+        [39504, "tdrs-later", "TDRS 12"],
+        [42915, "tdrs-later", "TDRS 13"],
       ] as const
-    ).map(([noradId, name]) => [
+    ).map(([noradId, file, name]: readonly [number, string, string?]) => [
       noradId,
       // Their solar panels stay still here, even the ones that turn.
       {
-        file: `models/${name}.glb`,
+        name,
+        file: `models/${file}.glb`,
         source: "https://github.com/nasa/NASA-3D-Resources",
         sunlit: LIT,
       },

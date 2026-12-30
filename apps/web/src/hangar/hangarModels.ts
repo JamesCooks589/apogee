@@ -18,6 +18,10 @@ export interface HangarModel {
   /** A satellite's catalogue number or a spacecraft's slug, for links to the globe. */
   target: number | string;
   where: "earth" | "beyond";
+  /** How far to zoom in from fitting all of it, for ones with long thin booms. */
+  zoom?: number;
+  /** When satellites built the same share it, all of them, to fly to any one. */
+  fleet?: { noradId: number; name: string }[];
 }
 
 /** The rest comes from what the globe already says about each one. */
@@ -27,6 +31,9 @@ const satellites: {
   name: string;
   size: string;
   by: string;
+  /** Its name in the catalogue, for satellites described by what they're called. */
+  known?: string;
+  zoom?: number;
 }[] = [
   {
     noradId: 25544,
@@ -66,6 +73,7 @@ const satellites: {
       [40059, "oco-2", "OCO-2", "2.1 m tall, a little taller than a door"],
       [37849, "suomi-npp", "Suomi NPP", "4.2 m long, about as long as a car"],
       [46984, "sentinel-6", "Sentinel-6", "5.1 m long, 4.2 m wide and 2.3 m tall"],
+      [41240, "jason-3", "Jason-3", "About 10 m across its solar panels, on a body 1 m across"],
     ] as const
   ).map(([noradId, slug, name, size]) => ({
     noradId,
@@ -73,6 +81,47 @@ const satellites: {
     name,
     size,
     by: "NASA 3D Resources, simplified",
+  })),
+  ...(
+    [
+      [
+        40482,
+        "mms",
+        "MMS",
+        "MMS 1",
+        "3.5 m across and 1.2 m tall. Its wire antennas reach 60 m out, much further than shown",
+      ],
+      [
+        30580,
+        "themis",
+        "THEMIS",
+        "THEMIS A",
+        "84 cm across. Its wire antennas reach 20 to 25 m out, much further than shown",
+      ],
+      [
+        19548,
+        "tdrs-first",
+        "TDRS, first generation",
+        "TDRS 3",
+        "17.4 m across its solar panels, with two 4.9 m dishes",
+      ],
+      [
+        39070,
+        "tdrs-later",
+        "TDRS, later generations",
+        "TDRS 11",
+        "21 m across its solar panels, with two 4.6 m dishes",
+      ],
+    ] as const
+  ).map(([noradId, slug, name, known, size]) => ({
+    noradId,
+    slug,
+    name,
+    size,
+    known,
+    by: "NASA 3D Resources, simplified",
+    // Their booms are long and thin, and would leave the body a speck.
+    zoom: slug === "mms" || slug === "themis" ? 3 : undefined,
   })),
 ];
 
@@ -85,9 +134,17 @@ const further: { slug: string; size: string; by: string; at: string }[] = [
   },
 ];
 
+/** Every satellite with this model, if there's more than one. */
+function fleetOf(file: string): HangarModel["fleet"] {
+  const fleet = Object.entries(models)
+    .filter(([, model]) => model.file === file)
+    .map(([noradId, { name }]) => ({ noradId: Number(noradId), name: name ?? noradId }));
+  return fleet.length > 1 ? fleet : undefined;
+}
+
 export const hangar: HangarModel[] = [
-  ...satellites.map(({ noradId, slug, name, size, by }) => {
-    const about = describe(noradId, "", undefined)!;
+  ...satellites.map(({ noradId, slug, name, size, by, known, zoom }) => {
+    const about = describe(noradId, known ?? "", undefined)!;
     const model = models[noradId]!;
     return {
       slug,
@@ -99,6 +156,8 @@ export const hangar: HangarModel[] = [
       credit: { by, at: model.source },
       target: noradId,
       where: "earth" as const,
+      zoom,
+      fleet: fleetOf(model.file),
     };
   }),
   ...further.map(({ slug, size, by, at }) => {

@@ -86,10 +86,32 @@ export function Hangar({ first }: HangarProps) {
             <p className="hangar-purpose">{chosen.purpose}</p>
             <p>{chosen.text}</p>
             <p className="hangar-size">{chosen.size}.</p>
+            {chosen.fleet && (
+              <nav
+                className="hangar-fleet"
+                aria-label={`Fly to one of the ${chosen.name} satellites`}
+              >
+                <p>
+                  {chosen.fleet.length === 2 ? "Both" : `All ${chosen.fleet.length}`} are built the
+                  same. Fly to one:
+                </p>
+                <ul>
+                  {chosen.fleet.map(({ noradId, name }) => (
+                    <li key={noradId}>
+                      <a className="button" href={`${BASE}?sat=${noradId}&view=close`}>
+                        {name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            )}
             <div className="hangar-actions">
-              <a className="button" href={globeLink(chosen)}>
-                See it live
-              </a>
+              {!chosen.fleet && (
+                <a className="button" href={globeLink(chosen)}>
+                  See it live
+                </a>
+              )}
               {story && (
                 <a className="button" href={`${BASE}${story}`}>
                   Read its story

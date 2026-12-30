@@ -35,9 +35,9 @@ interface HangarViewProps {
   onReady?: () => void;
 }
 
-const framingOf = (box: Box3): Framing => ({
+const framingOf = (box: Box3, zoom = 1): Framing => ({
   centre: box.getCenter(new Vector3()),
-  radius: (box.getSize(new Vector3()).length() / 2) * FRAME,
+  radius: ((box.getSize(new Vector3()).length() / 2) * FRAME) / zoom,
 });
 
 /** One model, turning slowly, that can be dragged round. Give it a key, so each gets its own. */
@@ -72,7 +72,7 @@ export function HangarView({ model, still, onReady }: HangarViewProps) {
         comparison.group.position.multiplyScalar(METRE);
         comparison.group.visible = false;
         view.scene.add(comparison.group);
-        made = { view, alone: framingOf(box), compared: framingOf(both), comparison };
+        made = { view, alone: framingOf(box, model.zoom), compared: framingOf(both), comparison };
         fitted.current = made;
         setLoaded({ caption: comparison.caption });
       },
@@ -87,7 +87,7 @@ export function HangarView({ model, still, onReady }: HangarViewProps) {
       made?.view.dispose();
       fitted.current = undefined;
     };
-  }, [model.file]);
+  }, [model.file, model.zoom]);
 
   useEffect(() => {
     if (!fitted.current) return;
