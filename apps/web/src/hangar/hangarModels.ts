@@ -49,6 +49,31 @@ const satellites: {
     size: "13.8 m long, and 19.5 m across its solar panels",
     by: "NASA 3D Resources, simplified",
   },
+  ...(
+    [
+      [36395, "sdo", "Solar Dynamics Observatory", "About 4.5 m tall and 6 m across"],
+      [29479, "hinode", "Hinode", "About 4 m tall"],
+      [33053, "fermi", "Fermi", "About 15 m across its solar panels, and 2.8 m tall"],
+      [27424, "aqua", "Aqua", "About 17 m from end to end with its solar panel out"],
+      [28376, "aura", "Aura", "About 17 m from end to end with its solar panel out"],
+      [39084, "landsat-8", "Landsat 8", "3 m long and 2.4 m across, with a 9 m solar panel"],
+      [
+        43613,
+        "icesat-2",
+        "ICESat-2",
+        "About 3.8 m long, and 7 m from end to end with its solar panel out",
+      ],
+      [40059, "oco-2", "OCO-2", "2.1 m tall, a little taller than a door"],
+      [37849, "suomi-npp", "Suomi NPP", "4.2 m long, about as long as a car"],
+      [46984, "sentinel-6", "Sentinel-6", "5.1 m long, 4.2 m wide and 2.3 m tall"],
+    ] as const
+  ).map(([noradId, slug, name, size]) => ({
+    noradId,
+    slug,
+    name,
+    size,
+    by: "NASA 3D Resources, simplified",
+  })),
 ];
 
 const further: { slug: string; size: string; by: string; at: string }[] = [

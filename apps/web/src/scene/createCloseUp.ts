@@ -189,6 +189,8 @@ export function createCloseUp({
     satellite: () => current?.satellite,
     isLeaving: () => current?.flight?.leaving === true,
     isFlying: () => current?.flight !== undefined,
+    /** The model, while it's shown. */
+    shown: () => (current?.model.object.visible ? current.model.object : undefined),
     position,
     /** Which way the model is turned. */
     axes,

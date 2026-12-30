@@ -61,9 +61,49 @@ const chandra: CloseModel = {
   opening: { at: new Vector3(0, 0, 2), radius: 0.6, length: 15, glow: 0.08 },
 };
 
+/** Flies level, as most satellites that watch Earth do: the same side always faces the ground. */
+const level = (reach: number): CloseModel => ({
+  reach,
+  closest: reach * 1.2,
+  axes: (orbit, _sun, _looking, target) => target.copy(orbit),
+  turn: () => {},
+});
+
+/** Keeps its top towards the Sun, and its front as near ahead as that allows. */
+const facingSun = (reach: number): CloseModel => ({
+  reach,
+  closest: reach * 1.2,
+  axes: (orbit, sun, _looking, target) => {
+    const up = sun.clone().normalize();
+    const ahead = new Vector3().setFromMatrixColumn(orbit, 2);
+    ahead.addScaledVector(up, -ahead.dot(up));
+    // Heading straight for the Sun, any way round will do.
+    if (ahead.lengthSq() < 1e-6) {
+      ahead.set(Math.abs(up.x) > 0.9 ? 0 : 1, Math.abs(up.x) > 0.9 ? 1 : 0, 0);
+      ahead.addScaledVector(up, -ahead.dot(up));
+    }
+    ahead.normalize();
+    return target.makeBasis(up.clone().cross(ahead), up, ahead);
+  },
+  turn: () => {},
+});
+
 /** By catalogue number. */
 export const closeModels: Record<number, CloseModel> = {
   25544: station,
   20580: hubble,
   25867: chandra,
+  27424: level(10),
+  28376: level(10),
+  // Its telescope looks up, away from Earth.
+  33053: level(8.5),
+  43613: level(4),
+  46984: level(3.2),
+  39084: level(7),
+  49260: level(7),
+  40059: level(3.6),
+  37849: level(5),
+  // The Sun telescopes look at it.
+  36395: facingSun(3.6),
+  29479: facingSun(9),
 };

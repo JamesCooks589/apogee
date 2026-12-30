@@ -979,7 +979,37 @@ export function createScene(
     viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     updateHover();
     for (const follower of followers) follower();
+    draw();
+  };
+
+  /**
+   * Up close, the model can be a few metres away while the Earth is tens of thousands of kilometres
+   * off. One range of depths can't hold both: the Earth's would all round to the farthest, and parts
+   * of it would go missing. So the rest is drawn first, starting further out, then the model and its
+   * beam on top.
+   */
+  const draw = () => {
+    const shown = closeUp.shown();
+    const closest = camera.near;
+    const start = (camera.position.length() - 1) * 1e-4;
+    if (!shown || start <= closest) {
+      renderer.render(scene, camera);
+      return;
+    }
+    const isBeamed = aimedBeam.object.visible;
+    shown.visible = aimedBeam.object.visible = false;
+    camera.near = start;
+    camera.updateProjectionMatrix();
     renderer.render(scene, camera);
+    shown.visible = true;
+    aimedBeam.object.visible = isBeamed;
+    camera.near = closest;
+    camera.updateProjectionMatrix();
+    renderer.autoClear = false;
+    renderer.clearDepth();
+    renderer.render(shown, camera);
+    if (isBeamed) renderer.render(aimedBeam.object, camera);
+    renderer.autoClear = true;
   };
 
   const resize = () => {

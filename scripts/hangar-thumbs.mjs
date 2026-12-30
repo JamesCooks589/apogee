@@ -27,7 +27,7 @@ const list = await (await fetch(new URL("hangar", site))).text();
 if (!list.includes("hangar-list")) throw new Error(`No hangar at ${site}`);
 const slugs = only.length
   ? only
-  : [...list.matchAll(/models\/thumbs\/([a-z-]+)\.webp/g)].map(([, slug]) => slug);
+  : [...list.matchAll(/models\/thumbs\/([a-z0-9-]+)\.webp/g)].map(([, slug]) => slug);
 
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: chrome, args: ["--ignore-gpu-blocklist"] });

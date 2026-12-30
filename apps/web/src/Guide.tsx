@@ -188,9 +188,9 @@ function GuideDialog({
             go over.
           </li>
           <li>
-            Pick the space station, Hubble or Chandra and press See it up close to fly alongside,
-            with the Earth turning below. Ships docked to the station come and go, so the model may
-            not match who’s there now.
+            Pick the space station, Hubble, Chandra, Landsat 8 or another with a 3D model and press
+            See it up close to fly alongside, with the Earth turning below. Ships docked to the
+            station come and go, so the model may not match who’s there now.
           </li>
           <li>Press Hangar to see every 3D model in one place, and turn each one round.</li>
           <li>
@@ -253,9 +253,9 @@ function GuideDialog({
             General Catalog of Artificial Space Objects
           </a>{" "}
           (CC BY 4.0), with some names shortened. The maps of Earth and the Moon and the models of
-          Webb, Hubble and the space station are from NASA, which doesn’t endorse this project. The
-          stars are from the Yale Bright Star Catalogue, and the towns from Natural Earth. Photos
-          are credited where they’re shown, and most satellites link to their article on Wikipedia.
+          the spacecraft are from NASA, which doesn’t endorse this project. The stars are from the
+          Yale Bright Star Catalogue, and the towns from Natural Earth. Photos are credited where
+          they’re shown, and most satellites link to their article on Wikipedia.
         </p>
         <p>
           Made by James Cooks. The code is on{" "}

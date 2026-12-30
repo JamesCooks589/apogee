@@ -8,7 +8,7 @@ describe("the hangar", () => {
   it("gives each model an address of its own", () => {
     const slugs = hangar.map(({ slug }) => slug);
     expect(new Set(slugs).size).toBe(slugs.length);
-    for (const slug of slugs) expect(slug).toMatch(/^[a-z-]+$/);
+    for (const slug of slugs) expect(slug).toMatch(/^[a-z0-9-]+$/);
   });
 
   it("has the file and the picture for every model", () => {
