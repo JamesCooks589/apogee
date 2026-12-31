@@ -95,6 +95,11 @@ const shapes = {
   // TDRS 1 to 7, 17.4 m across, and TDRS 8 to 13, 21 m across. Their dishes look down, at Earth.
   "tdrs-first": { toMetres: turned(X, minus(Y), minus(Z), 17.4 / 21.12) },
   "tdrs-later": { toMetres: turned(X, minus(Y), minus(Z), 21 / 94.4) },
+  // Its rain radar and radiometer look down. One solar wing points down and the other back. 6.5 m
+  // from the tip of the lower one to the top of its antenna.
+  gpm: { toMetres: turned(X, Y, Z, 6.5 / 268.4), triangles: 60_000, error: 0.03, smallest: 0.1 },
+  // Its solar panels face up and its antennas, on the slanted faces, down. 1.6 m across.
+  cygnss: { toMetres: turned(X, Z, minus(Y), 1.635 / 1.59) },
   // Out past the Moon, y is towards the Sun instead, or up from the plane of Earth's orbit for Wind.
   // Roman's sunshield and solar panels face the Sun, and it looks along z. 12.8 m tall.
   // The second of NASA's two, which is closer to how it was built.
@@ -209,6 +214,11 @@ const models = [
     [
       "tdrs-later",
       "Tracking and Data Relay Satellites (TRDS) (E)/Tracking and Data Relay Satellites (TRDS) (E)",
+    ],
+    ["gpm", "Global Precipitation Measurement/Global Precipitation Measurement"],
+    [
+      "cygnss",
+      "Cyclone Global Navigation Satellite System (CYGNSS)/Cyclone Global Navigation Satellite System (CYGNSS)",
     ],
     ["roman", "Nancy Grace Roman Space Telescope (B)/Nancy Grace Roman Space Telescope (B)"],
     ["soho", "Solar and Heliospheric Observatory/Solar and Heliospheric Observatory"],
