@@ -39,6 +39,7 @@ As many models as we can, each loaded only when you get close.
 - [ ] Hear back from ESA. Asked on 30 December 2026 for every Sci-Fleet model, and any added later. Use them once they say yes, with the credit they ask for
 - [ ] A model of Tiangong, built from its real sizes, since no free one exists
 - [x] A hangar: one place to see every model, which also helps people find them, at `/hangar`. After adding a model, run `pnpm hangar-thumbs` with the site running to make its picture
+  - [x] Its models sorted into round Earth, L1, L2 and the Moon. Each model is filed once, and a shared one is pointed to from wherever else its satellites are (ARTEMIS at the Moon points to THEMIS). Shared models say they really were built alike, so they aren't stand-ins
 
 ## 4. Getting it seen
 

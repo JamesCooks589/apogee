@@ -172,13 +172,57 @@
 }
 
 .hangar-all h2 {
-  margin: 0 0 10px;
+  margin: 0 0 2px;
   font-size: 16px;
   font-weight: 650;
 }
 
 .hangar-all section + section {
   margin-top: 24px;
+}
+
+.hangar-about {
+  margin: 0 0 10px;
+  color: var(--text-quiet);
+  font-size: 14px;
+  text-wrap: pretty;
+}
+
+.hangar .hangar-alike {
+  color: var(--text);
+}
+
+.hangar-away {
+  margin-left: 0.35em;
+  color: var(--text-quiet);
+  font-weight: 400;
+}
+
+.hangar-count {
+  margin-top: 4px;
+  color: var(--text-quiet);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* A way to a model filed in another section, so quieter than the cards. */
+.hangar-list .hangar-visitor {
+  border-style: dashed;
+}
+
+.hangar-visitor img {
+  opacity: 0.75;
+}
+
+.hangar-missing {
+  margin: 10px 0 0;
+  color: var(--text-quiet);
+  font-size: 14px;
+  text-wrap: pretty;
+}
+
+.hangar-missing a {
+  color: var(--text);
 }
 
 .hangar-list {

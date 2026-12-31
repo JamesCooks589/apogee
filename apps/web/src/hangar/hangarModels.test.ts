@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { models } from "../satellites/models";
-import { hangar } from "./hangarModels";
+import { hangar, places, visitorsIn, withoutModelIn } from "./hangarModels";
 
 const inPublic = (path: string) => existsSync(new URL(`../../public/${path}`, import.meta.url));
 
@@ -30,6 +30,31 @@ describe("the hangar", () => {
     expect(mms?.fleet?.map(({ target }) => target)).toEqual([40482, 40483, 40484, 40485]);
     const themis = hangar.find(({ slug }) => slug === "themis");
     expect(themis?.fleet?.map(({ target }) => target)).toContain("artemis-p1");
+  });
+
+  it("files each model once, where it is, and points to shared ones from elsewhere", () => {
+    for (const { place } of places) {
+      const here = hangar.filter(({ where }) => where === place);
+      expect(here.length + visitorsIn(place).length, place).toBeGreaterThan(0);
+    }
+    expect(hangar.find(({ slug }) => slug === "tess")?.where).toBe("earth");
+    expect(hangar.find(({ slug }) => slug === "themis")?.where).toBe("earth");
+    const atMoon = visitorsIn("moon");
+    expect(atMoon.map(({ model }) => model.slug)).toEqual(["themis"]);
+    expect(atMoon[0]!.names).toEqual(["ARTEMIS-P1", "ARTEMIS-P2"]);
+    expect(visitorsIn("earth")).toEqual([]);
+  });
+
+  it("names what's out there with no model yet, but not the Moon itself", () => {
+    const atMoon = withoutModelIn("moon").map(({ slug }) => slug);
+    expect(atMoon).toContain("danuri");
+    expect(atMoon).not.toContain("moon");
+    expect(atMoon).not.toContain("lro");
+    expect(withoutModelIn("l2").map(({ slug }) => slug)).toContain("euclid");
+  });
+
+  it("says why every shared model really is each of them", () => {
+    for (const model of hangar) if (model.fleet) expect(model.alike, model.slug).toBeTruthy();
   });
 
   it("says something about every one", () => {

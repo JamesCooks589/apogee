@@ -1,6 +1,37 @@
 import { describe } from "../satellites/about";
 import { crafts } from "../deepspace/crafts";
+import { MOON } from "../deepspace/positions";
 import { models } from "../satellites/models";
+
+/** Where the hangar files a model: round Earth, at L1 or L2, or round the Moon. */
+export type Place = "earth" | "l1" | "l2" | "moon";
+
+export const places: { place: Place; title: string; about: string; also: string }[] = [
+  {
+    place: "earth",
+    title: "Around Earth",
+    also: "Also round Earth",
+    about: "From a few hundred kilometres up to TESS, which swings out almost as far as the Moon.",
+  },
+  {
+    place: "l1",
+    title: "At L1",
+    also: "Also at L1",
+    about: "1.5 million km towards the Sun, where they can watch it with nothing in the way.",
+  },
+  {
+    place: "l2",
+    title: "At L2",
+    also: "Also at L2",
+    about: "1.5 million km out beyond Earth’s night side, where it’s cold and dark.",
+  },
+  {
+    place: "moon",
+    title: "Around the Moon",
+    also: "Also round the Moon",
+    about: "About 384,000 km away, in orbit round it.",
+  },
+];
 
 /** A spacecraft Apogee has a 3D model of. */
 export interface HangarModel {
@@ -17,12 +48,49 @@ export interface HangarModel {
   credit: { by: string; at: string };
   /** A satellite's catalogue number or a spacecraft's slug, for links to the globe. */
   target: number | string;
-  where: "earth" | "beyond";
+  /** Where it is. Satellites that share its model may be somewhere else. */
+  where: Place;
   /** How far to zoom in from fitting all of it, for ones with long thin booms. */
   zoom?: number;
   /** When satellites built the same share it, all of them, to fly to any one. */
-  fleet?: { target: number | string; name: string }[];
+  fleet?: { target: number | string; name: string; where: Place }[];
+  /** Why they look alike: they really were built the same, so the model isn't a stand-in. */
+  alike?: string;
+  /** Who those somewhere else are, for a pointer to this model from there. */
+  away?: string;
 }
+
+/** For the models that are shared. */
+const alike: Record<string, { alike: string; away?: string }> = {
+  "landsat-8": {
+    alike:
+      "Landsat 9 is very nearly a copy of Landsat 8, with upgraded instruments, so the two look almost the same.",
+  },
+  "sentinel-6": {
+    alike:
+      "Sentinel-6A and 6B are identical twins, built together so that the second could take over measuring the sea when the first wears out.",
+  },
+  mms: {
+    alike:
+      "The four were built as identical copies, so they could fly in a tight group and measure the same thing in four places at once.",
+  },
+  themis: {
+    alike:
+      "Five identical probes went up together in 2007. In 2010, two of them, THEMIS B and C, were sent on to the Moon and renamed ARTEMIS-P1 and P2: the very same spacecraft, now somewhere else.",
+    away: "THEMIS B and C, sent on to the Moon in 2010",
+  },
+  "tdrs-first": {
+    alike: "TDRS 1 to 7 were all built by TRW to one design, so they really do look the same.",
+  },
+  "tdrs-later": {
+    alike:
+      "TDRS 8 and 11 to 13 are two generations of Boeing’s design, with only small changes between them, so they look almost the same.",
+  },
+  cygnss: {
+    alike:
+      "The eight were built as identical copies, spread out round one orbit so that together they measure winds over more of the ocean.",
+  },
+};
 
 /** The rest comes from what the globe already says about each one. */
 const satellites: {
@@ -170,11 +238,15 @@ function fleetOf(file: string): HangarModel["fleet"] {
   const fleet = [
     ...Object.entries(models)
       .filter(([, model]) => model.file === file)
-      .map(([noradId, { name }]) => ({ target: Number(noradId), name: name ?? noradId })),
+      .map(([noradId, { name }]) => ({
+        target: Number(noradId),
+        name: name ?? noradId,
+        where: "earth" as const,
+      })),
     // THEMIS B and C, which went on to the Moon.
     ...crafts
       .filter(({ model }) => model?.file === file)
-      .map(({ slug, name }) => ({ target: slug, name })),
+      .map(({ slug, name, region }) => ({ target: slug, name, where: region })),
   ]
     // In the order of their names, with CYGNSS 2 before CYGNSS 10.
     .sort((one, other) => one.name.localeCompare(other.name, "en", { numeric: true }));
@@ -197,6 +269,7 @@ export const hangar: HangarModel[] = [
       where: "earth" as const,
       zoom,
       fleet: fleetOf(model.file),
+      ...alike[slug],
     };
   }),
   ...further.map(({ slug, size, by, at, zoom }) => {
@@ -210,8 +283,22 @@ export const hangar: HangarModel[] = [
       size,
       credit: { by, at },
       target: slug,
-      where: "beyond" as const,
+      where: craft.region,
       zoom,
     };
   }),
 ];
+
+/** Spacecraft out here with no model yet. The Moon itself isn't one. */
+export function withoutModelIn(place: Place) {
+  return crafts.filter(({ region, model, id }) => region === place && !model && id !== MOON);
+}
+
+/** Models filed somewhere else that some of the satellites here share, with who they are. */
+export function visitorsIn(place: Place): { model: HangarModel; names: string[] }[] {
+  return hangar.flatMap((model) => {
+    if (model.where === place) return [];
+    const here = model.fleet?.filter(({ where }) => where === place) ?? [];
+    return here.length ? [{ model, names: here.map(({ name }) => name) }] : [];
+  });
+}
