@@ -31,6 +31,8 @@ export interface Closeness {
   apart: number;
   /** How strongly what's orbiting the Moon shows. */
   moon: number;
+  /** How far the orbits there, and the names on them, have faded, up close to one of them. */
+  apartAtMoon: number;
 }
 
 export interface DeepSpace {
@@ -151,6 +153,8 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
   const centre = new Vector3();
   let fades: Fades | undefined;
   let atMoon = 0;
+  /** The same, but not faded up close to what's orbiting it: for the Moon itself. */
+  let nearMoon = 0;
 
   const locate: DeepSpace["locate"] = (id, time, target) => {
     if (id === "earth") {
@@ -186,11 +190,12 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
       if (!fades) return 0;
       if (id === "earth") return fades.moon;
       // Once it fills the view it doesn't need a name.
-      if (id === MOON) return fades.moon * (1 - atMoon);
+      if (id === MOON) return fades.moon * (1 - nearMoon);
       return typeof id === "number" && craftById(id)?.region === "moon" ? atMoon : fades.l2;
     },
-    update: (time, camera, pixel, whole, { apart, moon: near }) => {
-      atMoon = near;
+    update: (time, camera, pixel, whole, { apart, moon: near, apartAtMoon }) => {
+      nearMoon = near;
+      atMoon = near * (1 - apartAtMoon);
       const next = { ...whole, l2: whole.l2 * (1 - apart) };
       fades = next;
       sun.copy(sunDirection(time));
@@ -198,7 +203,7 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
       globe.object.visible = moon !== undefined && bodyAt(moon, time, point);
       if (globe.object.visible) {
         const smallest = camera.distanceTo(point) * pixel * MOON_SMALLEST * next.moon;
-        globe.update(time, point, Math.max(MOON_RADIUS, smallest), near);
+        globe.update(time, point, Math.max(MOON_RADIUS, smallest), atMoon);
       }
       if (!(Math.abs(time - pathTime) < PATH_REFRESH)) drawPaths(time);
       moonPath.material.opacity = 0.7 * next.moon * (1 - 0.6 * near);

@@ -100,6 +100,8 @@ const shapes = {
   gpm: { toMetres: turned(X, Y, Z, 6.5 / 268.4), triangles: 60_000, error: 0.03, smallest: 0.1 },
   // Its solar panels face up and its antennas, on the slanted faces, down. 1.6 m across.
   cygnss: { toMetres: turned(X, Z, minus(Y), 1.635 / 1.59) },
+  // Around the Moon, y is up from it. LRO's cameras look down at it. 4.27 m across its solar panels.
+  lro: { toMetres: turned(minus(Y), Z, minus(X), 4.27 / 32.26) },
   // Out past the Moon, y is towards the Sun instead, or up from the plane of Earth's orbit for Wind.
   // Roman's sunshield and solar panels face the Sun, and it looks along z. 12.8 m tall.
   // The second of NASA's two, which is closer to how it was built.
@@ -221,6 +223,7 @@ const models = [
       "Cyclone Global Navigation Satellite System (CYGNSS)/Cyclone Global Navigation Satellite System (CYGNSS)",
     ],
     ["roman", "Nancy Grace Roman Space Telescope (B)/Nancy Grace Roman Space Telescope (B)"],
+    ["lro", "Lunar Reconnaissance Orbiter (A)/Lunar Reconnaissance Orbiter (A)"],
     ["soho", "Solar and Heliospheric Observatory/Solar and Heliospheric Observatory"],
     ["ace", "Advanced Composition Explorer/Advanced Composition Explorer"],
     ["wind", "Wind/Wind"],

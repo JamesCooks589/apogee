@@ -17,23 +17,22 @@ Whenever a big feature lands, such as landing sites or the solar system, add it 
 - [x] A fuller page title and description
 - [x] `robots.txt`, a short sitemap, and `llms.txt` for AI assistants
 - [x] A preview picture for when the link is shared, and one for each story
-- [ ] Set up Google Search Console and Bing Webmaster Tools, and send them the sitemap. James does this, since it needs his accounts
+- [x] Set up Google Search Console and Bing Webmaster Tools, and send them the sitemap. James did this, since it needs his accounts
 
 ## 3. The big 3D model update
 
 As many models as we can, each loaded only when you get close.
 
-- [ ] The free NASA models of satellites around Earth, about 25 to 30: TESS, Fermi, Swift, Terra, Aqua, Landsat 8, GOES, TDRS and the rest in the research notes
+- [x] The free NASA models of satellites around Earth: every one still on CelesTrak's active list. Swift and Terra aren't on it, and NASA's set has no GOES model to download
   - [x] First ten: Aqua, Aura, Fermi, Hinode, ICESat-2, Landsat 8 (also used for Landsat 9), OCO-2, SDO, Sentinel-6 and Suomi NPP. Built with `pnpm satellite-models`
   - [x] Second batch: MMS (all four), THEMIS (the three around Earth), TDRS (two designs, for eight satellites) and Jason-3, plus Sentinel-6B on Sentinel-6's model
   - [x] Two that batch missed: GPM Core, and CYGNSS (the seven still up, on one model). That's every NASA model of a satellite still on CelesTrak's active list
-  - [ ] TESS: its model is ready, but CelesTrak's active list has no orbit for it, so it goes with the deep-space models
 - [ ] NASA's models of the spacecraft out past the Moon
   - [x] At L1 and L2: Roman, SOHO, ACE, Wind and DSCOVR, each turned the way it really flies. Deep space can now load any spacecraft's model, not only Webb's
-  - [ ] Around the Moon: LRO, and ARTEMIS-P1 and P2 on the THEMIS model. Going in close there needs its own camera work, since the view stays on the Moon
-  - [ ] TESS, in its high orbit, with its path from Horizons
+  - [x] Around the Moon: LRO, and ARTEMIS-P1 and P2 on the THEMIS model. The view slides from the Moon to the spacecraft and follows it round. The hangar's THEMIS card lists the two ARTEMIS probes too, since they're THEMIS B and C
+  - [ ] TESS, in its high orbit, with its path from Horizons, since CelesTrak's active list has no orbit for it. Its model is ready
   - [ ] What Roman is looking at, like Webb. STScI will make weekly schedules, but hasn't said whether or when they'll be public. Check again once its science starts
-  - [ ] Terra: its file is missing its pictures, so it needs plain colours instead
+- [ ] Terra, if it's back on the active list: its file is missing its pictures, so it needs plain colours instead
 - [ ] Starlink V1, from Sketchfab with a credit
 - [ ] Simple built shapes for the big fleets: Starlink V2 Mini, OneWeb, Kuiper, Qianfan and Guowang
   - In the hangar, a shared model lists every satellite that uses it (MMS shows all four). A fleet of thousands can't list them all: show "See one live" (the nearest or a random one) and a link that filters the globe to that fleet

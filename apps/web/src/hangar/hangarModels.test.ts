@@ -27,7 +27,9 @@ describe("the hangar", () => {
       if (users.get(file)! > 1) expect(name, noradId).toBeTruthy();
     }
     const mms = hangar.find(({ slug }) => slug === "mms");
-    expect(mms?.fleet?.map(({ noradId }) => noradId)).toEqual([40482, 40483, 40484, 40485]);
+    expect(mms?.fleet?.map(({ target }) => target)).toEqual([40482, 40483, 40484, 40485]);
+    const themis = hangar.find(({ slug }) => slug === "themis");
+    expect(themis?.fleet?.map(({ target }) => target)).toContain("artemis-p1");
   });
 
   it("says something about every one", () => {

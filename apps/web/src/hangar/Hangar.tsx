@@ -6,7 +6,7 @@ import { HangarView } from "./HangarView";
 const BASE = import.meta.env.BASE_URL;
 
 /** Its place on the globe, close up. */
-function globeLink({ target }: HangarModel): string {
+function globeLink({ target }: Pick<HangarModel, "target">): string {
   const which = typeof target === "number" ? `sat=${target}` : `craft=${target}`;
   return `${BASE}?${which}&view=close`;
 }
@@ -103,9 +103,9 @@ export function Hangar({ first }: HangarProps) {
                   same. Fly to one:
                 </p>
                 <ul>
-                  {chosen.fleet.map(({ noradId, name }) => (
-                    <li key={noradId}>
-                      <a className="button" href={`${BASE}?sat=${noradId}&view=close`}>
+                  {chosen.fleet.map(({ target, name }) => (
+                    <li key={target}>
+                      <a className="button" href={globeLink({ target })}>
                         {name}
                       </a>
                     </li>

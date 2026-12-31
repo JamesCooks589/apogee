@@ -21,7 +21,7 @@ export interface HangarModel {
   /** How far to zoom in from fitting all of it, for ones with long thin booms. */
   zoom?: number;
   /** When satellites built the same share it, all of them, to fly to any one. */
-  fleet?: { noradId: number; name: string }[];
+  fleet?: { target: number | string; name: string }[];
 }
 
 /** The rest comes from what the globe already says about each one. */
@@ -149,6 +149,10 @@ const further: { slug: string; size: string; by: string; at: string; zoom?: numb
         "2.4 m across and 1.8 m tall. Its longest wire antennas really reach 50 m out each side, drawn short here",
       ],
       ["dscovr", "About 7 m across its solar panels, on a body 1.9 m long"],
+      [
+        "lro",
+        "4.3 m across its solar panels, and 3.9 m tall, almost as tall as a double-decker bus",
+      ],
     ] as const
   ).map(([slug, size]) => ({
     slug,
@@ -160,11 +164,17 @@ const further: { slug: string; size: string; by: string; at: string; zoom?: numb
   })),
 ];
 
-/** Every satellite with this model, if there's more than one. */
+/** Every satellite and spacecraft with this model, if there's more than one. */
 function fleetOf(file: string): HangarModel["fleet"] {
-  const fleet = Object.entries(models)
-    .filter(([, model]) => model.file === file)
-    .map(([noradId, { name }]) => ({ noradId: Number(noradId), name: name ?? noradId }))
+  const fleet = [
+    ...Object.entries(models)
+      .filter(([, model]) => model.file === file)
+      .map(([noradId, { name }]) => ({ target: Number(noradId), name: name ?? noradId })),
+    // THEMIS B and C, which went on to the Moon.
+    ...crafts
+      .filter(({ model }) => model?.file === file)
+      .map(({ slug, name }) => ({ target: slug, name })),
+  ]
     // In the order of their names, with CYGNSS 2 before CYGNSS 10.
     .sort((one, other) => one.name.localeCompare(other.name, "en", { numeric: true }));
   return fleet.length > 1 ? fleet : undefined;

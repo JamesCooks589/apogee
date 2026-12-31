@@ -17,6 +17,7 @@ import {
   atMoonAt,
   boostAt,
   facingAxes,
+  falling,
   homingAt,
   METRE,
   rollAt,
@@ -217,7 +218,7 @@ type Destination =
   | { reach: number }
   | { region: Region }
   | { closeUp: number; noradId: number; model: CraftModel }
-  | { craft: number; leaving: boolean; along?: boolean };
+  | { craft: number; leaving: boolean; along?: boolean; close?: boolean };
 type CloseUpDestination = Extract<Destination, { closeUp: number }>;
 type Flight = Exclude<Destination, CloseUpDestination> & {
   /** Where it started, and how L1 or L2 was seen then. */
@@ -269,6 +270,13 @@ const DOT_SIZE = 8;
 
 /** Closer than this, the view is of one spacecraft rather than of everything around it. */
 const CLOSE = 1;
+/** The same for one orbiting the Moon, about 60 km. */
+const CLOSE_AT_MOON = 0.01;
+/**
+ * On the way in to something orbiting the Moon, or out, the camera goes round the Moon to here first,
+ * about 1,000 km out from it in the direction it's looked at from, so it never passes through the Moon.
+ */
+const OFF_MOON_CRAFT = 0.15;
 
 /**
  * Where the camera starts: off to one side of the Sun, so day, night and the line between them are
@@ -350,7 +358,12 @@ export function createScene(
     flight = undefined;
     next = undefined;
     onward = undefined;
+    closeAfter = undefined;
   };
+  /** Something orbiting the Moon to go in to once the view gets to the Moon. */
+  let closeAfter: number | undefined;
+  /** Where the camera was when a flight in to or out from something orbiting the Moon began. */
+  let moonStart: { fromMoon: Vector3; fromCraft: Vector3 } | undefined;
   /** The selected spacecraft, when it has a model. Or the Moon, for that and anything orbiting it. */
   let subject: number | undefined;
   /** What zooming in leads to, from when all of L1 or L2 was last in view. */
@@ -358,6 +371,15 @@ export function createScene(
   let isSelected = false;
   let isAtMoon = false;
   let model: CraftModel | undefined;
+  /**
+   * Something orbiting the Moon that the view has gone in to, and how far: from 0, turning around the
+   * Moon, to 1, turning around it. And how far it was when the flight that's changing that began.
+   */
+  let moonCraft: number | undefined;
+  /** The spacecraft out past the Moon that's selected, if one is. */
+  let chosen: number | undefined;
+  let closeness = 0;
+  let closenessFrom = 0;
   /** Which spacecraft that is, and which one is loading. */
   let modelOf: number | undefined;
   let loadingOf: number | undefined;
@@ -366,6 +388,8 @@ export function createScene(
   const reachOf = (craft: number | undefined) =>
     (craft === undefined ? undefined : craftById(craft)?.model?.reach) ?? 1;
   let isClose = false;
+  /** Whether the model shown is of something orbiting the Moon. */
+  let isModelAtMoon = false;
   let disposed = false;
   /** From the scene's axes to ones where the camera's up is up. */
   const roll = new Quaternion();
@@ -537,6 +561,21 @@ export function createScene(
   };
 
   const modelAxes = new Matrix4();
+  /** Its y axis up from the Moon, and z as near the way it's going as that allows. */
+  const moonFacing = (time: number, craft: number) => {
+    const [here, moonAt, later] = [new Vector3(), new Vector3(), new Vector3()];
+    if (
+      !deepSpace?.locate(craft, time, here) ||
+      !deepSpace.locate(MOON, time, moonAt) ||
+      !deepSpace.locate(craft, time + 10_000, later)
+    ) {
+      return modelAxes.identity();
+    }
+    const up = here.clone().sub(moonAt).normalize();
+    const ahead = later.sub(here);
+    ahead.addScaledVector(up, -ahead.dot(up)).normalize();
+    return modelAxes.makeBasis(up.clone().cross(ahead), up, ahead);
+  };
   let aimAt: (time: number) => Aim | undefined = () => undefined;
   /**
    * Which way a model points. Webb looks at what's on its schedule. Until that's known, it's square to
@@ -547,6 +586,7 @@ export function createScene(
     if (facing === "sun" || facing === "north") {
       return facingAxes(facing, sunAxes(time, modelAxes), modelAxes);
     }
+    if (facing === "moon" && craft !== undefined) return moonFacing(time, craft);
     const looking =
       aimAt(time)?.direction ?? new Vector3().setFromMatrixColumn(sunAxes(time, modelAxes), 2);
     return webbAxes(sunDirection(time), looking, modelAxes);
@@ -645,17 +685,29 @@ export function createScene(
     if (homing !== undefined && deepSpace?.locate(homing, time, point)) {
       target.lerp(point, homingAt(distance, stage.distance));
     }
+    const toMoon = homing === MOON;
+    // Part of the way, or all of it, from the Moon to what's orbiting it.
+    const craftPoint = new Vector3();
+    const hasCraft =
+      toMoon &&
+      closeness > 0 &&
+      moonCraft !== undefined &&
+      Boolean(deepSpace?.locate(moonCraft, time, craftPoint));
+    if (hasCraft) target.add(craftPoint.clone().sub(point).multiplyScalar(closeness));
     camera.position.add(target).sub(controls.target);
     controls.target.copy(target);
-    const toMoon = homing === MOON;
     const rolled = homing === undefined ? 0 : toMoon ? atMoonAt(distance) : rollAt(distance);
     const up = toMoon ? moonPole(time) : sunDirection(time).negate();
     setUp(rolled > 0 ? turnBetween(NORTH, up, rolled) : NORTH);
-    const isNear = homing !== undefined && !toMoon && distance < CLOSE;
+    const isNearMoonCraft =
+      hasCraft && closeness > 0.98 && modelOf === moonCraft && distance < CLOSE_AT_MOON;
+    const isNear = (homing !== undefined && !toMoon && distance < CLOSE) || isNearMoonCraft;
     if (model) {
-      model.object.visible = isNear && modelOf === homing;
-      if (model.object.visible) model.place(point, turnModel(time), sunDirection(time));
+      model.object.visible = isNear && (modelOf === homing || isNearMoonCraft);
+      const at = isNearMoonCraft ? craftPoint : point;
+      if (model.object.visible) model.place(at, turnModel(time), sunDirection(time));
     }
+    isModelAtMoon = isNearMoonCraft;
     if ((toMoon && distance < AT_MOON) !== isAtMoon) {
       isAtMoon = !isAtMoon;
       onMoon(isAtMoon);
@@ -720,9 +772,15 @@ export function createScene(
 
   /** In and out by ratio, while turning straight to the new direction whichever way is up. */
   const flyCraft = (going: Extract<Flight, { craft: number }>, progress: number) => {
+    if (moonStart && !going.leaving && (going.close || closenessFrom > 0)) {
+      return flyAtMoon(going, progress, moonStart);
+    }
     const eased = MathUtils.smootherstep(progress, 0, 1);
     const { from, direction, leaving } = going;
-    const isMoon = homeOf(going.craft) === MOON;
+    const isMoon = homeOf(going.craft) === MOON && !going.close;
+    closeness = going.close
+      ? closenessFrom + (1 - closenessFrom) * eased
+      : closenessFrom * (1 - eased);
     // The Moon is round, so on a phone on its side it would reach the buttons below.
     const below = isMoon && height < 480 ? 200 : 130;
     const reach = isMoon ? moonReach(going.craft) : reachOf(going.craft) * METRE;
@@ -742,6 +800,68 @@ export function createScene(
       .copy(turnBetween(direction, towards, eased))
       .multiplyScalar(from.radius * (distance / from.radius) ** eased)
       .add(controls.target);
+  };
+
+  /** Round from one direction to another and in or out by ratio, a share of the way. */
+  const around = (from: Vector3, to: Vector3, share: number) =>
+    turnBetween(from.clone().normalize(), to.clone().normalize(), share).multiplyScalar(
+      from.length() * (to.length() / from.length()) ** share,
+    );
+
+  /**
+   * In to something orbiting the Moon, or out from it. Each goes by way of a point well off it, on the
+   * side it's seen from: round the Moon to there, then straight in. Or straight out, then round.
+   */
+  const flyAtMoon = (
+    going: Extract<Flight, { craft: number }>,
+    progress: number,
+    start: NonNullable<typeof moonStart>,
+  ) => {
+    const now = clock.now();
+    const craft = going.close ? going.craft : moonCraft;
+    const [moonAt, craftAt] = [new Vector3(), new Vector3()];
+    if (
+      craft === undefined ||
+      !deepSpace?.locate(MOON, now, moonAt) ||
+      !deepSpace.locate(craft, now, craftAt)
+    ) {
+      return;
+    }
+    const seenFrom = CLOSE_VIEWPOINT.clone().applyMatrix4(turnModel(now, craft));
+    const off = craftAt.clone().addScaledVector(seenFrom, OFF_MOON_CRAFT).sub(moonAt);
+    const position = new Vector3();
+    if (going.close) {
+      const split = 0.5;
+      if (progress < split) {
+        const share = MathUtils.smootherstep(progress, 0, split);
+        closeness = closenessFrom + (1 - closenessFrom) * share;
+        position.copy(moonAt).add(around(start.fromMoon, off, share));
+      } else {
+        const share = MathUtils.smootherstep(progress, split, 1);
+        closeness = 1;
+        const reach = reachOf(craft) * METRE;
+        const end = Math.max(reach * fitting(130), reach * CLOSEST);
+        position
+          .copy(craftAt)
+          .addScaledVector(seenFrom, OFF_MOON_CRAFT * (end / OFF_MOON_CRAFT) ** share);
+      }
+    } else {
+      const split = 0.45;
+      if (progress < split) {
+        const share = MathUtils.smootherstep(progress, 0, split);
+        closeness = closenessFrom;
+        const to = seenFrom.clone().multiplyScalar(OFF_MOON_CRAFT);
+        position.copy(craftAt).add(around(start.fromCraft, to, share));
+      } else {
+        const share = MathUtils.smootherstep(progress, split, 1);
+        closeness = closenessFrom * (1 - share);
+        const below = height < 480 ? 200 : 130;
+        const whole = Math.max(moonReach(going.craft) * fitting(below), MOON_CLOSEST * 1.5);
+        position.copy(moonAt).add(around(off, off.clone().setLength(whole), share));
+      }
+    }
+    controls.target.copy(moonAt).addScaledVector(craftAt.sub(moonAt), closeness);
+    camera.position.copy(position);
   };
 
   const destination = (going: Flight): Spherical | undefined => {
@@ -778,8 +898,9 @@ export function createScene(
   const lengthOf = (going: Flight) => {
     // Coming back takes as long as going.
     if ("craft" in going) {
-      if (going.leaving) return LEAVE_TIME;
-      if (homeOf(going.craft) === MOON) {
+      // Out from something orbiting the Moon, by way of the point off it.
+      if (going.leaving || (moonStart && !going.close)) return LEAVE_TIME;
+      if (homeOf(going.craft) === MOON && !going.close) {
         return going.from.radius < AT_MOON ? FLIGHT_TIME : MOON_FLIGHT_TIME;
       }
       return going.from.radius < 1000 * METRE ? ALONG_TIME : APPROACH_TIME;
@@ -790,11 +911,35 @@ export function createScene(
     return isFar && isThere ? SETTLE_TIME : REGION_FLIGHT_TIME;
   };
 
-  const take = (going: Exclude<Destination, CloseUpDestination>) => {
+  const take = (destination: Exclude<Destination, CloseUpDestination>) => {
+    let going = destination;
+    // Out from something orbiting the Moon first, clear of the Moon, then on.
+    const isUpClose = homing === MOON && closeness > 0 && moonCraft !== undefined;
+    if (isUpClose && "craft" in going && going.leaving) {
+      onward = next;
+      next = going;
+      going = { craft: MOON, leaving: false };
+    }
+    moonStart = undefined;
+    const isMoonFlight = "craft" in going && (going.close === true || isUpClose);
+    const [moonAt, craftAt] = [new Vector3(), new Vector3()];
+    const craft = "craft" in going && going.close ? going.craft : moonCraft;
+    if (
+      isMoonFlight &&
+      craft !== undefined &&
+      deepSpace?.locate(MOON, clock.now(), moonAt) &&
+      deepSpace.locate(craft, clock.now(), craftAt)
+    ) {
+      moonStart = {
+        fromMoon: camera.position.clone().sub(moonAt),
+        fromCraft: camera.position.clone().sub(craftAt),
+      };
+    }
     if ("region" in going) region = going.region;
     const from = cameraOffset();
     const direction = new Vector3().subVectors(camera.position, controls.target).normalize();
     isAlong = "craft" in going && going.along === true;
+    closenessFrom = closeness;
     flight = { ...going, from, direction, stage, started: performance.now() };
   };
 
@@ -919,7 +1064,7 @@ export function createScene(
       : 0;
     // A dot until there's something to see instead.
     const strength =
-      id === homing && id !== MOON
+      (id === homing && id !== MOON) || (id === moonCraft && isModelAtMoon)
         ? 1 - MathUtils.smoothstep(size, 6, 20)
         : (deepSpace?.strength(id) ?? 0);
     if (strength < 0.01 || !deepSpace?.locate(id, clock.now(), point)) return undefined;
@@ -932,7 +1077,7 @@ export function createScene(
     const y = ((1 - point.y) / 2) * height;
     // Hidden by the model.
     const isBehind = Math.hypot(x + shift.x - width / 2, y + shift.y - height / 2) < size * 0.5;
-    if (id !== homing && isBehind) return undefined;
+    if (id !== homing && id !== moonCraft && isBehind) return undefined;
     return { x, y, strength: isBeyond ? strength * 0.6 : strength };
   };
 
@@ -955,13 +1100,20 @@ export function createScene(
       const offset = camera.position.distanceTo(controls.target);
       const toMoon = homing === MOON;
       const above = toMoon ? offset / MOON_RADIUS : camera.position.length();
-      controls.rotateSpeed = MathUtils.clamp((above - 1) / 3, 0.08, 1);
+      const isAtMoonCraft = toMoon && closeness > 0.5 && moonCraft !== undefined;
+      controls.rotateSpeed = isAtMoonCraft ? 1 : MathUtils.clamp((above - 1) / 3, 0.08, 1);
       // Faster once past most satellites, or L2 would take a hundred turns of the wheel.
-      const boost = homing === undefined || toMoon ? 0 : boostAt(offset);
+      const boost = homing === undefined || (toMoon && !isAtMoonCraft) ? 0 : boostAt(offset);
       const [slow, fast] = toMoon ? [0.2, 1.8] : [2, 3.7];
       controls.zoomSpeed = 1 + 2.5 * MathUtils.smoothstep(Math.log(offset), slow, fast) + boost;
       controls.minDistance =
-        homing === undefined ? NEAREST : toMoon ? MOON_CLOSEST : reachOf(homing) * METRE * CLOSEST;
+        homing === undefined
+          ? NEAREST
+          : isAtMoonCraft
+            ? reachOf(moonCraft) * METRE * CLOSEST
+            : toMoon
+              ? MOON_CLOSEST
+              : reachOf(homing) * METRE * CLOSEST;
       // Never pulled back in by turning a phone round, only by the visitor.
       // Flights know where they're going, and a link can start one before there's been a limit.
       controls.maxDistance = flight ? Infinity : Math.max(farthest(), offset);
@@ -970,6 +1122,11 @@ export function createScene(
       controls.update();
       slideTarget(time);
       applyShift(elapsed);
+      if (!flight && !next && closeAfter !== undefined && homing === MOON) {
+        const craft = closeAfter;
+        closeAfter = undefined;
+        if (chosen === craft) launch({ craft, leaving: false, close: true });
+      }
       if (!flight && next) {
         // A spacecraft may no longer be selected by the time the view gets there.
         const isStale =
@@ -1000,7 +1157,9 @@ export function createScene(
     const away = camera.position.distanceTo(controls.target);
     const atMoon = homing === MOON ? atMoonAt(away) : 0;
     const apart = homing === undefined ? 0 : homing === MOON ? atMoon : apartAt(away);
-    deepSpace?.update(time, camera.position, pixel, fades, { apart, moon: atMoon });
+    // Up close to something orbiting the Moon, its line no longer matches where it is, so it goes.
+    const apartAtMoon = homing === MOON ? closeness * falling(away, 0.05, 0.003) : 0;
+    deepSpace?.update(time, camera.position, pixel, fades, { apart, moon: atMoon, apartAtMoon });
     placeBeam(time, fades.l2);
     earth.update(time);
     groundTrack.update(time, camera);
@@ -1019,9 +1178,10 @@ export function createScene(
    * beam on top.
    */
   const draw = () => {
-    const shown = closeUp.shown();
+    const atMoon = isModelAtMoon && model?.object.visible ? model.object : undefined;
+    const shown = closeUp.shown() ?? atMoon;
     const closest = camera.near;
-    const start = (camera.position.length() - 1) * 1e-4;
+    const start = (shown === atMoon ? aboveMoon() : camera.position.length() - 1) * 1e-4;
     if (!shown || start <= closest) {
       renderer.render(scene, camera);
       return;
@@ -1041,6 +1201,30 @@ export function createScene(
     if (isBeamed) renderer.render(aimedBeam.object, camera);
     renderer.autoClear = true;
   };
+
+  /** In to something orbiting the Moon, by way of the Moon if the view isn't there yet. */
+  const approachAtMoon = async (craft: number) => {
+    moon.load();
+    subject = MOON;
+    isSelected = true;
+    await loadModel(craft);
+    // Something else may have been selected in the meantime.
+    if (chosen !== craft || (isClose && moonCraft === craft)) return;
+    moonCraft = craft;
+    if (homing === MOON) {
+      launch({ craft, leaving: false, close: true });
+      return;
+    }
+    // To its whole orbit first, then in.
+    closeAfter = craft;
+    launch({ region }, { craft, leaving: false });
+  };
+
+  /** How far the camera is from the Moon's surface. */
+  const aboveMoon = () =>
+    deepSpace?.locate(MOON, clock.now(), point)
+      ? camera.position.distanceTo(point) - MOON_RADIUS
+      : 0;
 
   const resize = () => {
     width = canvas.clientWidth;
@@ -1135,13 +1319,14 @@ export function createScene(
     measureOrbiter: (craft) => moon.measure(craft, clock.now()),
     flyToRegion: (place) => launch({ region: place }),
     approach: async (craft) => {
+      if (homeOf(craft) === MOON) return approachAtMoon(craft);
       subject = craft;
       await loadModel(craft);
       // Something else may have been selected in the meantime.
       if (subject !== craft || (isClose && homing === craft)) return;
-      const going: Destination = { craft, leaving: false };
       const { region } = craftById(craft)!;
       if (region === "moon") return;
+      const going: Destination = { craft, leaving: false };
       if (homing === craft) launch(going);
       else launch({ region }, going);
     },
@@ -1183,7 +1368,12 @@ export function createScene(
     },
     leave: () => {
       if (closeUp.satellite() !== undefined) leaveCloseUp();
-      if (homing !== undefined) launch({ craft: homing, leaving: true });
+      // From something orbiting the Moon, back to its whole orbit.
+      if (homing === MOON && closeness > 0 && moonCraft !== undefined) {
+        launch({ craft: moonCraft, leaving: false });
+      } else if (homing !== undefined) {
+        launch({ craft: homing, leaving: true });
+      }
     },
     followLandmarks: (onMove) => {
       const follower = () => onMove(locateLandmark);
@@ -1191,8 +1381,15 @@ export function createScene(
       return () => followers.delete(follower);
     },
     selectCraft: (craft) => {
+      chosen = craft;
+      if (craft !== closeAfter) closeAfter = undefined;
       deepSpace?.select(craft);
       isSelected = craft !== undefined;
+      if (homing === MOON && closeness > 0 && craft !== moonCraft) {
+        // Back to the Moon, or to the whole orbit of the other one there.
+        const isThere = craft !== undefined && homeOf(craft) === MOON;
+        launch({ craft: isThere ? craft : MOON, leaving: false });
+      }
       if (!isSelected && homing === MOON) return;
       const home = craft === undefined ? undefined : homeOf(craft);
       subject = home === MOON || (home && craftById(home)?.model) ? home : undefined;
