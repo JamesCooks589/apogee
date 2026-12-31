@@ -16,11 +16,22 @@ interface Target {
   name: string;
 }
 
+/** One that goes round Earth fast enough to need more than a position a day. */
+interface CloseTarget extends Target {
+  /** Hours between positions. */
+  step: number;
+  /** How far back its path needs to go. */
+  daysBefore: number;
+}
+
 /** The app needs these. Any of the others can go missing once its mission ends. */
 const REQUIRED = new Set(["Moon", "Webb"]);
 
-const TARGETS: Target[] = [
+const TARGETS: (Target | CloseTarget)[] = [
   { id: 301, name: "Moon" },
+  // In a high orbit round Earth, which takes 13.7 days. A day apart, the curve between positions
+  // misses its path by up to 5,000 km as it passes closest to Earth; six hours apart, by 35 km.
+  { id: -95, name: "TESS", step: 6, daysBefore: 31 },
   // At L2
   { id: -170, name: "Webb" },
   { id: -211, name: "Roman" },
@@ -75,6 +86,8 @@ const FROM_MOON: Table = {
 
 /** One body's positions, evenly spaced. */
 interface Track extends Target {
+  /** Hours between positions, if not 24. */
+  step?: number;
   start: string;
   /** x, y and z, then velocity. The table they came from says what they're measured in. */
   states: number[][];
@@ -115,8 +128,16 @@ export const deepSpace: Source = {
     const today = Math.floor(now.getTime() / DAY) * DAY;
     const tracks: Track[] = [];
     for (const target of TARGETS) {
-      const track = await readTrack(target, today - DAYS_BEFORE * DAY, today + DAYS_AFTER * DAY);
-      if (track) tracks.push(track);
+      const close = "step" in target ? target : undefined;
+      const from = today - (close?.daysBefore ?? DAYS_BEFORE) * DAY;
+      const table = close ? { ...FROM_EARTH, step: close.step } : FROM_EARTH;
+      const track = await readTrack(
+        { id: target.id, name: target.name },
+        from,
+        today + DAYS_AFTER * DAY,
+        table,
+      );
+      if (track) tracks.push(close ? { ...track, step: close.step } : track);
       else if (REQUIRED.has(target.name)) throw new Error(`No positions for ${target.name}`);
       else console.warn(`No positions for ${target.name}, so it's left out.`);
     }

@@ -98,6 +98,11 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
 
   const moon = file.bodies.find(({ id }) => id === MOON);
   const spacecraft = file.bodies.filter(({ id }) => id !== MOON && craftById(id));
+  // Those in a high orbit round Earth go round it in rings, and the rest in loops round L1 or L2.
+  const rings = spacecraft.flatMap((body) => {
+    const period = craftById(body.id)!.period;
+    return period ? [{ body, line: createLine(1), period: period * DAY }] : [];
+  });
   let selected: number | undefined;
 
   const moonPath = createLine(1);
@@ -130,11 +135,13 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
   const axis = createLine(1);
   setPoints(axis, new Float32Array([L_DISTANCE, 0, 0, SUN_SIGN, 0, 0]), 1);
   turning.add(axis);
-  const loops = spacecraft.map((body) => {
-    const line = createLine(1);
-    turning.add(line);
-    return { body, line };
-  });
+  const loops = spacecraft
+    .filter(({ id }) => !craftById(id)!.period)
+    .map((body) => {
+      const line = createLine(1);
+      turning.add(line);
+      return { body, line };
+    });
 
   const drawPaths = (time: number) => {
     pathTime = time;
@@ -144,9 +151,14 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
       setPoints(line, loopOf(body, time, time - LOOP), 0, chosen ? SELECTED : LINE);
       line.renderOrder = chosen ? 1 : 0;
     }
+    for (const { body, line, period } of rings) {
+      const chosen = body.id === selected;
+      setPoints(line, ringOf(body, time, period), 1, chosen ? SELECTED : LINE);
+      line.renderOrder = chosen ? 1 : 0;
+    }
   };
 
-  object.add(globe.object, moonPath, turning, glow);
+  object.add(globe.object, moonPath, turning, glow, ...rings.map(({ line }) => line));
 
   const axes = new Matrix4();
   const point = new Vector3();
@@ -215,6 +227,11 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
         const dim = selected !== undefined && body.id !== selected;
         line.material.opacity = (dim ? 0.4 : 0.9) * next.l2;
       }
+      for (const { body, line } of rings) {
+        const dim = selected !== undefined && body.id !== selected;
+        // Seen with the Moon's orbit, which it's inside.
+        line.material.opacity = (dim ? 0.4 : 0.9) * next.moon * (1 - apart);
+      }
 
       glow.visible = next.glow > 0;
       // Otherwise it would shine through a spacecraft in front of it.
@@ -249,7 +266,7 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
     dispose: () => {
       glowGeometry.dispose();
       glow.material.dispose();
-      for (const line of [moonPath, axis, ...loops.map(({ line }) => line)]) {
+      for (const line of [moonPath, axis, ...[...loops, ...rings].map(({ line }) => line)]) {
         line.geometry.dispose();
         line.material.dispose();
       }

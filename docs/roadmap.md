@@ -30,7 +30,7 @@ As many models as we can, each loaded only when you get close.
 - [ ] NASA's models of the spacecraft out past the Moon
   - [x] At L1 and L2: Roman, SOHO, ACE, Wind and DSCOVR, each turned the way it really flies. Deep space can now load any spacecraft's model, not only Webb's
   - [x] Around the Moon: LRO, and ARTEMIS-P1 and P2 on the THEMIS model. The view slides from the Moon to the spacecraft and follows it round. The hangar's THEMIS card lists the two ARTEMIS probes too, since they're THEMIS B and C
-  - [ ] TESS, in its high orbit, with its path from Horizons, since CelesTrak's active list has no orbit for it. Its model is ready
+  - [x] TESS, in its high orbit, with its path from Horizons, since CelesTrak's active list has no orbit for it. Its positions are six hours apart, because a day apart would miss its path by up to 5,000 km as it swings closest to Earth
   - [ ] What Roman is looking at, like Webb. STScI will make weekly schedules, but hasn't said whether or when they'll be public. Check again once its science starts
 - [ ] Terra, if it's back on the active list: its file is missing its pictures, so it needs plain colours instead
 - [ ] Starlink V1, from Sketchfab with a credit

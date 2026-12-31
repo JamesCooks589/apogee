@@ -149,6 +149,7 @@ const further: { slug: string; size: string; by: string; at: string; zoom?: numb
         "2.4 m across and 1.8 m tall. Its longest wire antennas really reach 50 m out each side, drawn short here",
       ],
       ["dscovr", "About 7 m across its solar panels, on a body 1.9 m long"],
+      ["tess", "3.9 m across its solar panels, on a body about 1.5 m tall"],
       [
         "lro",
         "4.3 m across its solar panels, and 3.9 m tall, almost as tall as a double-decker bus",

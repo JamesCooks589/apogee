@@ -40,6 +40,33 @@ describe("where things are", () => {
   });
 });
 
+describe("one that goes round Earth fast", () => {
+  // JPL's answers for TESS six hours apart, as it passes closest to Earth on 22 December 2026.
+  const from = Date.parse("2026-12-22T06:00:00Z");
+  const tess: Body = {
+    id: -95,
+    name: "TESS",
+    start: new Date(from).toISOString(),
+    step: 6,
+    states: [
+      [8411, 57904, 71097, -204511, -59646, 79964],
+      [-41800, 37082, 82437, -190492, -102267, 11792],
+    ],
+  };
+
+  it("curves between positions a step apart", () => {
+    const point = new Vector3();
+    expect(bodyAt(tess, from + DAY / 4, point)).toBe(true);
+    expect(point.distanceTo(inScene(tess.states[1]!))).toBeLessThan(1e-9);
+    expect(bodyAt(tess, from + DAY / 4 + 1, point)).toBe(false);
+
+    // And where JPL has it half way, at 09:00.
+    bodyAt(tess, from + DAY / 8, point);
+    const real = inScene([-17151, 48833, 78923]);
+    expect(point.distanceTo(real) * EARTH_RADIUS_KM).toBeLessThan(100);
+  });
+});
+
 describe("axes that turn with the Sun", () => {
   it("point away from the Sun, and put Webb out near L2", () => {
     const away = new Vector3(1, 0, 0).applyMatrix4(sunAxes(start, new Matrix4()));
