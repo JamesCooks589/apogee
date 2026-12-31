@@ -92,7 +92,9 @@ export function CraftPanel({
         {fullName !== name && <p className="nickname">{fullName}</p>}
         <p>
           {purpose}
-          {region === "moon" ? !isMoon && ", in lunar orbit" : `, at ${regions[region].name}`}
+          {region === "moon" && !isMoon && ", in lunar orbit"}
+          {region === "earth" && ", in a high orbit round Earth"}
+          {region !== "moon" && region !== "earth" && `, at ${regions[region].name}`}
         </p>
         <button type="button" className="close" aria-label="Close" onClick={onClose}>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -200,7 +202,10 @@ export function CraftPanel({
           {!isMoon &&
             region === "moon" &&
             `The Moon${orbit ? `, every ${hours(orbit.period)}` : ""}`}
-          {region !== "moon" && `${regions[region].name}, about once every six months`}
+          {region === "earth" && `Earth, every ${craft.period} days`}
+          {region !== "moon" &&
+            region !== "earth" &&
+            `${regions[region].name}, about once every six months`}
         </dd>
         {isMoon && (
           <>
@@ -219,9 +224,10 @@ export function CraftPanel({
           </>
         )}
       </dl>
-      {region !== "moon" && (
+      {region !== "moon" && region !== "earth" && (
         <p className="band-note">The line behind it is the path it has taken.</p>
       )}
+      {region === "earth" && <p className="band-note">The line round Earth is its orbit.</p>}
       <p className="sources">
         Position from NASA’s <a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a>
         {region === "moon" && (

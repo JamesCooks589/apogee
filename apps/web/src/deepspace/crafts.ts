@@ -4,7 +4,7 @@ import { MOON } from "./positions";
 /** Where a spacecraft is: L1 is towards the Sun from Earth, and L2 is away from it. */
 export type Region = "l1" | "l2";
 
-/** A spacecraft too far out to orbit Earth, or the Moon. */
+/** A spacecraft too far out for the satellites' orbits, round L1, L2 or the Moon, or high round Earth. */
 export interface Craft {
   /** Its number in JPL's Horizons system. */
   id: number;
@@ -14,7 +14,9 @@ export interface Craft {
   fullName: string;
   /** Anything else people might search for. */
   also?: string;
-  region: Region | "moon";
+  region: Region | "moon" | "earth";
+  /** Days to go round Earth, for one in a high orbit round it. */
+  period?: number;
   /** A few words, such as "Infrared telescope". */
   purpose: string;
   text: string;
@@ -163,6 +165,18 @@ export const crafts: Craft[] = [
     purpose: "Solar storm warnings",
     text: "Watches for eruptions on the Sun and measures the solar wind, to warn of storms that can disrupt power grids, radio and satellites.",
     mission: { launched: "2025-09-24", from: KENNEDY, operator: "NOAA" },
+  },
+  {
+    id: -95,
+    slug: "tess",
+    name: "TESS",
+    fullName: "Transiting Exoplanet Survey Satellite",
+    region: "earth",
+    period: 13.7,
+    purpose: "Finding planets",
+    text: "Watches hundreds of thousands of nearby stars for the tiny dip in light as a planet passes in front of one, and has found thousands of possible planets. Its orbit takes it out almost as far as the Moon, which keeps it steady: it goes round twice for each time the Moon goes round once.",
+    mission: { launched: "2018-04-18", from: CAPE, operator: "NASA, with MIT" },
+    model: { file: "models/tess.glb", reach: 2.1, facing: "sun" },
   },
   {
     id: MOON,

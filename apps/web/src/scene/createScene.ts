@@ -1324,11 +1324,12 @@ export function createScene(
       await loadModel(craft);
       // Something else may have been selected in the meantime.
       if (subject !== craft || (isClose && homing === craft)) return;
-      const { region } = craftById(craft)!;
-      if (region === "moon") return;
+      const place = craftById(craft)!.region;
+      if (place === "moon") return;
       const going: Destination = { craft, leaving: false };
       if (homing === craft) launch(going);
-      else launch({ region }, going);
+      // One high round Earth is in view from either side.
+      else launch({ region: place === "earth" ? region : place }, going);
     },
     approachSatellite: async (satellite, noradId) => {
       const model = await closeUp.load(noradId);

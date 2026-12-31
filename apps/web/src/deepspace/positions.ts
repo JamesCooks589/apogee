@@ -2,7 +2,8 @@ import { Matrix4, Vector3 } from "three";
 import { EARTH_RADIUS_KM } from "../satellites/keyframe";
 import { sunDirection } from "../scene/sky";
 
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 
 /** The Moon, or a spacecraft too far out to orbit Earth. */
 export interface Body {
@@ -11,9 +12,18 @@ export interface Body {
   name: string;
   /** The day of the first position. */
   start: string;
-  /** Position in km and velocity in km a day, from Earth's centre, for midnight on each day. */
+  /** Hours between positions, if not 24. */
+  step?: number;
+  /** Position in km and velocity in km a day, from Earth's centre, from midnight on. */
   states: number[][];
 }
+
+/** Time between positions. */
+const stepOf = (body: Body) => (body.step ?? 24) * HOUR;
+
+/** The time of the last position. */
+export const lastOf = (body: Body) =>
+  Date.parse(body.start) + (body.states.length - 1) * stepOf(body);
 
 /** As written by server/horizons.ts. */
 export interface DeepSpaceFile {
@@ -30,24 +40,27 @@ export const MOON = 301;
 export const L_DISTANCE = 1_500_000 / EARTH_RADIUS_KM;
 
 /**
- * Where a body is, in the scene's axes and Earth radii, on a smooth curve between the daily
- * positions. Returns false if the time is outside the ones we have.
+ * Where a body is, in the scene's axes and Earth radii, on a smooth curve between its positions.
+ * Returns false if the time is outside the ones we have.
  */
 export function bodyAt(body: Body, time: number, target: Vector3): boolean {
-  const day = (time - Date.parse(body.start)) / DAY;
-  const index = Math.min(Math.floor(day), body.states.length - 2);
+  const step = stepOf(body);
+  const steps = (time - Date.parse(body.start)) / step;
+  const index = Math.min(Math.floor(steps), body.states.length - 2);
   const from = body.states[index];
   const to = body.states[index + 1];
-  const t = day - index;
+  const t = steps - index;
   if (!from || !to || t > 1) return false;
+  // Velocities are a day's worth, so a step's worth is a share of that.
+  const days = step / DAY;
   const t2 = t * t;
   const t3 = t2 * t;
   const [x, y, z] = [0, 1, 2].map(
     (axis) =>
       ((2 * t3 - 3 * t2 + 1) * from[axis]! +
-        (t3 - 2 * t2 + t) * from[axis + 3]! +
+        (t3 - 2 * t2 + t) * from[axis + 3]! * days +
         (3 * t2 - 2 * t3) * to[axis]! +
-        (t3 - t2) * to[axis + 3]!) /
+        (t3 - t2) * to[axis + 3]! * days) /
       EARTH_RADIUS_KM,
   );
   target.set(x!, z!, -y!);
@@ -72,7 +85,7 @@ export function sunAxes(time: number, target: Matrix4): Matrix4 {
  * No two times round are quite the same, so the ends are bent to meet, on the far side from the body.
  */
 export function ringOf(body: Body, time: number, period: number): Float32Array {
-  const last = Date.parse(body.start) + (body.states.length - 1) * DAY;
+  const last = lastOf(body);
   // Close to the last position there is, more of it is from before.
   const end = Math.min(time + period / 2, last);
   const points = trace(body, end - period, end, () => undefined);
@@ -108,7 +121,7 @@ function trace(
 ): Float32Array {
   // A spacecraft's path can't go back further than its launch.
   const first = Date.parse(body.start);
-  const end = Math.max(first, Math.min(to, first + (body.states.length - 1) * DAY));
+  const end = Math.max(first, Math.min(to, lastOf(body)));
   const points = new Float32Array(PATH_POINTS * 3);
   const point = new Vector3();
   for (let i = 0; i < PATH_POINTS; i++) {

@@ -115,6 +115,12 @@ const shapes = {
   // Its solar cells and the cup that catches the solar wind face the Sun, and its camera looks back
   // at Earth from the other side. About 7 m across.
   dscovr: { toMetres: turned(X, minus(Z), Y, 7 / 266.4) },
+  // Its solar cells face the Sun, and its four cameras look the other way. 3.9 m across its solar
+  // panels. The foil on its body and camera hood is silver.
+  tess: {
+    toMetres: turned(X, minus(Y), minus(Z), 3.9 / 7.39),
+    wrinkled: { materials: /^(reflector|foil_silver)$/, colour: [0.55, 0.56, 0.58] },
+  },
 };
 
 const models = [
@@ -224,6 +230,10 @@ const models = [
     ],
     ["roman", "Nancy Grace Roman Space Telescope (B)/Nancy Grace Roman Space Telescope (B)"],
     ["lro", "Lunar Reconnaissance Orbiter (A)/Lunar Reconnaissance Orbiter (A)"],
+    [
+      "tess",
+      "Transiting Exoplanet Survey Satellite (TESS) (B)/Transiting Exoplanet Survey Satellite (TESS) (B)",
+    ],
     ["soho", "Solar and Heliospheric Observatory/Solar and Heliospheric Observatory"],
     ["ace", "Advanced Composition Explorer/Advanced Composition Explorer"],
     ["wind", "Wind/Wind"],
@@ -379,7 +389,11 @@ async function build(model) {
     if (extension.extensionName === "KHR_draco_mesh_compression") extension.dispose();
   }
   for (const material of root.listMaterials()) {
-    if (!model.foil) material.setNormalTexture(null);
+    // Some files give a normal map as the colour, which comes out purple.
+    if (model.wrinkled?.materials.test(material.getName())) {
+      material.setNormalTexture(material.getBaseColorTexture()).setBaseColorTexture(null);
+      material.setBaseColorFactor([...model.wrinkled.colour, 1]);
+    } else if (!model.foil) material.setNormalTexture(null);
     material.setMetallicRoughnessTexture(null).setOcclusionTexture(null).setEmissiveTexture(null);
     material.setDoubleSided(true);
     if (material.getAlphaMode() === "BLEND") material.setAlphaMode("MASK");

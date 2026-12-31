@@ -372,6 +372,8 @@ export function App() {
   const goToCraft = (id: number) => {
     setOver(false);
     const place = craftById(id)!.region;
+    // One high round Earth is in view from either side.
+    if (place === "earth") return goToRegion(region, id);
     if (place !== "moon") return goToRegion(place, id);
     setSelected(undefined);
     setCraft(id);
