@@ -27,12 +27,13 @@ export interface Craft {
 /**
  * In public/models. reach is about how far it reaches from its centre, in metres. Webb turns to what
  * it's looking at. The rest keep their y axis towards the Sun, or up from the plane of Earth's orbit
- * for ones that spin on that, and z towards the other.
+ * for ones that spin on that, and z towards the other. Or for one that watches the Moon, y up from it
+ * and z ahead.
  */
 export interface CraftModelFile {
   file: string;
   reach: number;
-  facing: "aim" | "sun" | "north";
+  facing: "aim" | "sun" | "north" | "moon";
 }
 
 const CAPE = "Cape Canaveral, Florida";
@@ -181,6 +182,7 @@ export const crafts: Craft[] = [
     purpose: "Mapping the Moon",
     text: "Has photographed the Moon since 2009, sharply enough to show the tracks left by Apollo astronauts. Its pictures and heights made the map of the Moon you see here.",
     mission: { launched: "2009-06-18", from: CAPE, operator: "NASA" },
+    model: { file: "models/lro.glb", reach: 3, facing: "moon" },
   },
   {
     id: -155,
@@ -213,6 +215,7 @@ export const crafts: Craft[] = [
     purpose: "Measuring the solar wind",
     text: "One of a pair that measures how the solar wind flows past the Moon. They spent their first years studying the northern lights from Earth orbit, then moved here in 2011. They aren’t part of NASA’s Artemis landings.",
     mission: { launched: "2007-02-17", from: CAPE, operator: "NASA and UC Berkeley" },
+    model: { file: "models/themis.glb", reach: 2, facing: "north" },
   },
   {
     id: -193,
@@ -224,6 +227,7 @@ export const crafts: Craft[] = [
     purpose: "Measuring the solar wind",
     text: "The other half of the pair with ARTEMIS-P1. Measuring in two places at once shows how the solar wind changes as it passes the Moon.",
     mission: { launched: "2007-02-17", from: CAPE, operator: "NASA and UC Berkeley" },
+    model: { file: "models/themis.glb", reach: 2, facing: "north" },
   },
 ];
 
