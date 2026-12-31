@@ -1,9 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import { storyAddress } from "../story/stories";
-import { hangar, type HangarModel } from "./hangarModels";
+import {
+  hangar,
+  places,
+  visitorsIn,
+  withoutModelIn,
+  type HangarModel,
+  type Place,
+} from "./hangarModels";
 import { HangarView } from "./HangarView";
 
 const BASE = import.meta.env.BASE_URL;
+
+/** For a satellite that shares a model with ones somewhere else. */
+const placeNames: Record<Place, string> = {
+  earth: "round Earth",
+  l1: "at L1",
+  l2: "at L2",
+  moon: "at the Moon",
+};
+
+const list = new Intl.ListFormat("en", { type: "conjunction" });
 
 /** Its place on the globe, close up. */
 function globeLink({ target }: Pick<HangarModel, "target">): string {
@@ -43,15 +60,38 @@ export function Hangar({ first }: HangarProps) {
     window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
   }, [chosen]);
 
-  const group = (where: HangarModel["where"], title: string) => (
-    <section aria-labelledby={`hangar-${where}`}>
-      <h2 id={`hangar-${where}`}>{title}</h2>
-      <ul className="hangar-list">
-        {hangar
-          .filter((model) => model.where === where)
-          .map((model) => (
-            <li key={model.slug}>
-              <button type="button" aria-pressed={model === chosen} onClick={() => choose(model)}>
+  const card = (model: HangarModel) => (
+    <li key={model.slug}>
+      <button type="button" aria-pressed={model === chosen} onClick={() => choose(model)}>
+        <img
+          src={`${BASE}models/thumbs/${model.slug}.webp`}
+          alt=""
+          width={240}
+          height={180}
+          loading="lazy"
+        />
+        <span className="hangar-name">{model.name}</span>
+        <span className="hangar-purpose">{model.purpose}</span>
+        {model.fleet && <span className="hangar-count">{model.fleet.length} built alike</span>}
+      </button>
+    </li>
+  );
+
+  const group = ({ place, title, about, also }: (typeof places)[number]) => {
+    const models = hangar.filter((model) => model.where === place);
+    const visitors = visitorsIn(place);
+    const missing = withoutModelIn(place);
+    if (!models.length && !visitors.length) return null;
+    return (
+      <section key={place} aria-labelledby={`hangar-${place}`}>
+        <h2 id={`hangar-${place}`}>{title}</h2>
+        <p className="hangar-about">{about}</p>
+        <ul className="hangar-list">
+          {models.map(card)}
+          {/* Not a second copy: a way to the model they share, filed where the rest are. */}
+          {visitors.map(({ model, names }) => (
+            <li key={`${model.slug}-here`}>
+              <button type="button" className="hangar-visitor" onClick={() => choose(model)}>
                 <img
                   src={`${BASE}models/thumbs/${model.slug}.webp`}
                   alt=""
@@ -59,14 +99,29 @@ export function Hangar({ first }: HangarProps) {
                   height={180}
                   loading="lazy"
                 />
-                <span className="hangar-name">{model.name}</span>
-                <span className="hangar-purpose">{model.purpose}</span>
+                <span className="hangar-name">{list.format(names)}</span>
+                <span className="hangar-purpose">
+                  {model.away ?? `Built the same as ${model.name}`}
+                </span>
+                <span className="hangar-count">See the {model.name} model</span>
               </button>
             </li>
           ))}
-      </ul>
-    </section>
-  );
+        </ul>
+        {missing.length > 0 && (
+          <p className="hangar-missing">
+            {also}, without a model yet:{" "}
+            {missing.map(({ slug, name }, index) => (
+              <span key={slug}>
+                {index > 0 && (index === missing.length - 1 ? " and " : ", ")}
+                <a href={`${BASE}?craft=${slug}`}>{name}</a>
+              </span>
+            ))}
+          </p>
+        )}
+      </section>
+    );
+  };
 
   return (
     <div className="hangar">
@@ -98,15 +153,23 @@ export function Hangar({ first }: HangarProps) {
                 className="hangar-fleet"
                 aria-label={`Fly to one of the ${chosen.name} satellites`}
               >
-                <p>
-                  {chosen.fleet.length === 2 ? "Both" : `All ${chosen.fleet.length}`} are built the
-                  same. Fly to one:
+                <p className="hangar-alike">
+                  <strong>
+                    Not a stand-in:{" "}
+                    {chosen.fleet.length === 2 ? "both" : `all ${chosen.fleet.length}`} were built
+                    to this design.
+                  </strong>{" "}
+                  {chosen.alike}
                 </p>
+                <p>Fly to one:</p>
                 <ul>
-                  {chosen.fleet.map(({ target, name }) => (
+                  {chosen.fleet.map(({ target, name, where }) => (
                     <li key={target}>
                       <a className="button" href={globeLink({ target })}>
                         {name}
+                        {where !== chosen.where && (
+                          <span className="hangar-away">{placeNames[where]}</span>
+                        )}
                       </a>
                     </li>
                   ))}
@@ -130,10 +193,7 @@ export function Hangar({ first }: HangarProps) {
               project.
             </p>
           </article>
-          <div className="hangar-all">
-            {group("earth", "Around Earth")}
-            {group("beyond", "Further out")}
-          </div>
+          <div className="hangar-all">{places.map(group)}</div>
         </div>
       </main>
     </div>
