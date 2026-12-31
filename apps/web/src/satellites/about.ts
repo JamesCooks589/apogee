@@ -160,6 +160,10 @@ const notable: Record<number, Notable> = {
     purpose: "Earth science",
     text: "Measures water in the soil and salt in the sea.",
   },
+  39574: {
+    purpose: "Weather",
+    text: "Measures rain and snow around the world, with a radar that sees inside storms in 3D. Other satellites’ rain measurements are matched to its own, so together they map rain every half hour.",
+  },
   41240: {
     purpose: "Earth science",
     text: "Measures sea level around the world to within a few centimetres.",

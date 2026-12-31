@@ -57,6 +57,7 @@ export const closeBoostAt = (distance: number) => 5 * (1 - falling(distance, 0.0
 
 /**
  * The start of what the camera can show. Closer in it has to start closer, but depth only has so many
- * steps, and the Earth still has to hide what's behind it.
+ * steps, and the Earth still has to hide what's behind it. Down to 5 cm, for models small enough to
+ * hold: the model is drawn on its own, after the rest, so the Earth's depths aren't squeezed by it.
  */
-export const nearAt = (distance: number) => MathUtils.clamp(distance * 0.05, 1 * METRE, 0.01);
+export const nearAt = (distance: number) => MathUtils.clamp(distance * 0.05, 0.05 * METRE, 0.01);

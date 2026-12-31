@@ -74,6 +74,12 @@ const satellites: {
       [37849, "suomi-npp", "Suomi NPP", "4.2 m long, about as long as a car"],
       [46984, "sentinel-6", "Sentinel-6", "5.1 m long, 4.2 m wide and 2.3 m tall"],
       [41240, "jason-3", "Jason-3", "About 10 m across its solar panels, on a body 1 m across"],
+      [
+        39574,
+        "gpm",
+        "GPM",
+        "6.5 m tall from the tip of its lower solar wing to its antenna, and 3,850 kg",
+      ],
     ] as const
   ).map(([noradId, slug, name, size]) => ({
     noradId,
@@ -112,6 +118,7 @@ const satellites: {
         "TDRS 11",
         "21 m across its solar panels, with two 4.6 m dishes",
       ],
+      [41887, "cygnss", "CYGNSS", "CYGFM01", "1.6 m across its solar panels, and 29 kg"],
     ] as const
   ).map(([noradId, slug, name, known, size]) => ({
     noradId,
@@ -157,7 +164,9 @@ const further: { slug: string; size: string; by: string; at: string; zoom?: numb
 function fleetOf(file: string): HangarModel["fleet"] {
   const fleet = Object.entries(models)
     .filter(([, model]) => model.file === file)
-    .map(([noradId, { name }]) => ({ noradId: Number(noradId), name: name ?? noradId }));
+    .map(([noradId, { name }]) => ({ noradId: Number(noradId), name: name ?? noradId }))
+    // In the order of their names, with CYGNSS 2 before CYGNSS 10.
+    .sort((one, other) => one.name.localeCompare(other.name, "en", { numeric: true }));
   return fleet.length > 1 ? fleet : undefined;
 }
 

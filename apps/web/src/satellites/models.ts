@@ -32,6 +32,7 @@ export const models: Record<
         [40059, "oco-2"],
         [37849, "suomi-npp"],
         [41240, "jason"],
+        [39574, "gpm"],
         // Those built the same share a model, and the hangar lists them by these names.
         [39084, "landsat-8", "Landsat 8"],
         [49260, "landsat-8", "Landsat 9"],
@@ -52,6 +53,13 @@ export const models: Record<
         [39070, "tdrs-later", "TDRS 11"],
         [39504, "tdrs-later", "TDRS 12"],
         [42915, "tdrs-later", "TDRS 13"],
+        [41887, "cygnss", "CYGNSS 1"],
+        [41886, "cygnss", "CYGNSS 2"],
+        [41891, "cygnss", "CYGNSS 3"],
+        [41885, "cygnss", "CYGNSS 4"],
+        [41884, "cygnss", "CYGNSS 5"],
+        [41890, "cygnss", "CYGNSS 7"],
+        [41888, "cygnss", "CYGNSS 8"],
       ] as const
     ).map(([noradId, file, name]: readonly [number, string, string?]) => [
       noradId,

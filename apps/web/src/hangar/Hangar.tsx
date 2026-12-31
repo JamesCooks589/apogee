@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { storyAddress } from "../story/stories";
 import { hangar, type HangarModel } from "./hangarModels";
 import { HangarView } from "./HangarView";
@@ -22,19 +22,26 @@ export function Hangar({ first }: HangarProps) {
     () => hangar.find(({ slug }) => slug === first) ?? hangar[0]!,
   );
   const story = storyAddress(chosen.target);
+  /** Whether the visitor picked one, rather than it being the first shown. */
+  const picked = useRef(false);
 
   const choose = (model: HangarModel) => {
+    picked.current = true;
     setChosen(model);
     const url = new URL(window.location.href);
     url.searchParams.set("model", model.slug);
     window.history.replaceState(window.history.state, "", url);
-    // On phones the list is below the view, so go back up to it.
-    const view = document.querySelector(".hangar-chosen");
-    if (view && view.getBoundingClientRect().top < 0) {
-      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      view.scrollIntoView({ behavior: still ? "instant" : "smooth" });
-    }
   };
+
+  // On phones the list is below the view, so go back up to the top, where the model is. Once the new
+  // one's words are in, so the page doesn't change height on the way.
+  useEffect(() => {
+    if (!picked.current) return;
+    const view = document.querySelector(".hangar-chosen");
+    if (!view || view.getBoundingClientRect().top >= 0) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+  }, [chosen]);
 
   const group = (where: HangarModel["where"], title: string) => (
     <section aria-labelledby={`hangar-${where}`}>

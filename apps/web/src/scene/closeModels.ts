@@ -122,4 +122,9 @@ export const closeModels: Record<number, CloseModel> = {
   // Relays in geostationary orbit, with their dishes towards Earth.
   ...Object.fromEntries([19548, 21639, 22314, 23613].map((tdrs) => [tdrs, level(10)])),
   ...Object.fromEntries([26388, 39070, 39504, 42915].map((tdrs) => [tdrs, level(12)])),
+  39574: level(6),
+  // Small enough to hold, with their antennas looking down at the sea.
+  ...Object.fromEntries(
+    [41884, 41885, 41886, 41887, 41888, 41890, 41891].map((cygnss) => [cygnss, level(1)]),
+  ),
 };
