@@ -19,9 +19,20 @@ export const models: Record<
     basic?: boolean;
     /** Whose sizes those are. */
     sizes?: string;
+    /** For a basic shape of one satellite: who runs it, who hasn't endorsed this. */
+    owner?: string;
   }
 > = {
   25544: { file: "models/station.glb", source: "https://github.com/nasa/NASA-3D-Resources" },
+  // No model of it to download, so a basic shape.
+  48274: {
+    file: "models/tiangong.glb",
+    source: "https://en.wikipedia.org/wiki/Tiangong_space_station",
+    by: "Apogee, from the sizes China has published",
+    sizes: "the sizes China has published",
+    owner: "The China Manned Space Agency",
+    basic: true,
+  },
   20580: { file: "models/hubble.glb", source: "https://science.nasa.gov/mission/hubble/" },
   25867: {
     file: "models/chandra.glb",
