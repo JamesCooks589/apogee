@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { regions, WEBB, type Region } from "./deepspace/crafts";
+import { models } from "./satellites/models";
 import { LightNote } from "./LightNote";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 
@@ -63,7 +64,11 @@ export function Caption({
             "It’s lit from where the Sun really is"
           )}
         </span>
-        <span>Model from NASA</span>
+        <span>
+          {selected && noradId !== undefined && models[noradId]?.basic
+            ? "A basic shape for illustration, built from SpaceX’s sizes"
+            : "Model from NASA"}
+        </span>
       </p>
     );
   }

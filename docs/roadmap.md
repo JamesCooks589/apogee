@@ -34,8 +34,10 @@ As many models as we can, each loaded only when you get close.
   - [ ] What Roman is looking at, like Webb. STScI will make weekly schedules, but hasn't said whether or when they'll be public. Check again once its science starts
 - [ ] Terra, if it's back on the active list: its file is missing its pictures, so it needs plain colours instead
 - [ ] Starlink V1, from Sketchfab with a credit
-- [ ] Simple built shapes for the big fleets: Starlink V2 Mini, OneWeb, Kuiper, Qianfan and Guowang
-  - In the hangar, a shared model lists every satellite that uses it (MMS shows all four). A fleet of thousands can't list them all: show "See one live" (the nearest or a random one) and a link that filters the globe to that fleet
+- [ ] Simple built shapes for the big fleets: Starlink V2 Mini, OneWeb, Kuiper, Qianfan and Guowang. Labelled everywhere as basic shapes for illustration, built from published sizes. `pnpm built-models` makes them
+  - [x] Starlink V2 Mini, for every Starlink whose design in GCAT is 2M, 2MO or 2M D (about 8,000). Its hangar card's "See one live" picks one at random, from a `?fleet=` link
+  - [ ] A link that filters the globe to one fleet, which needs a filter by design
+  - [ ] OneWeb, Kuiper, Qianfan and Guowang, once their published sizes are checked
 - [ ] Hear back from ESA. Asked on 30 December 2026 for every Sci-Fleet model, and any added later. Use them once they say yes, with the credit they ask for
 - [ ] A model of Tiangong, built from its real sizes, since no free one exists
 - [x] A hangar: one place to see every model, which also helps people find them, at `/hangar`. After adding a model, run `pnpm hangar-thumbs` with the site running to make its picture

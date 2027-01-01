@@ -17,6 +17,7 @@ import {
   isOverInLink,
   isStoryInLink,
   linkTo,
+  fleetInLink,
   satelliteInLink,
   timeInLink,
 } from "./link";
@@ -29,11 +30,11 @@ import { ViewControls } from "./ViewControls";
 import { Search } from "./Search";
 import { TargetMark } from "./TargetMark";
 import { useMoment, useSchedule } from "./ScheduleNow";
-import { readCatalog, type CatalogEntry } from "./satellites/catalog";
+import { readCatalog, type CatalogEntry, type CatalogFile } from "./satellites/catalog";
 import { countOrbits, groups, groupSatellites, reachOf } from "./satellites/groups";
 import type { Landmark } from "./deepspace/createDeepSpace";
 import { loadCatalog, loadDeepSpace, loadOrbiters, loadWebbSchedule } from "./satellites/loadData";
-import { models } from "./satellites/models";
+import { addFleetShape, fleetOf, models } from "./satellites/models";
 import type { SatelliteInfo } from "./satellites/createSatellites";
 import { createClock, isWithinReach } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
@@ -79,6 +80,13 @@ function loadFont(): Promise<unknown> {
   return Promise.race([font, patience]);
 }
 
+/** The catalogue, with each Starlink given its fleet's shape from the design it names. */
+function readWithShapes(file: CatalogFile): Map<number, CatalogEntry> {
+  const read = readCatalog(file);
+  for (const [noradId, { designCode }] of read) addFleetShape(noradId, designCode);
+  return read;
+}
+
 export function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState<SceneHandle>();
@@ -121,6 +129,8 @@ export function App() {
   /** Spacecraft are only worth waiting for when the link is to one. */
   const [craftReady, setCraftReady] = useState(linkedSlug === undefined);
   const [linkedId] = useState(() => satelliteInLink(window.location.href));
+  /** A fleet in a link such as ?fleet=starlink-v2-mini, to show one of. */
+  const [linkedFleet] = useState(() => fleetInLink(window.location.href));
   const [linkedStory] = useState(() => isStoryInLink(window.location.href));
   const [linkedTime] = useState(() => timeInLink(window.location.href));
   const [tooFar] = useState(() => linkedTime !== undefined && !isWithinReach(linkedTime));
@@ -310,7 +320,7 @@ export function App() {
     catalogRequested.current = true;
     setCatalog(undefined);
     loadCatalog(import.meta.env.BASE_URL).then(
-      (file) => setCatalog(readCatalog(file)),
+      (file) => setCatalog(readWithShapes(file)),
       (error: unknown) => {
         console.error(error);
         catalogRequested.current = false;
@@ -380,6 +390,43 @@ export function App() {
     scene?.visitMoon(id);
   };
 
+  /** Loads the catalogue now, for a link that needs it, rather than once something asks. */
+  const catalogNow = () => {
+    catalogRequested.current = true;
+    return loadCatalog(import.meta.env.BASE_URL).then(
+      (file) => {
+        const read = readWithShapes(file);
+        setCatalog(read);
+        return read;
+      },
+      (error: unknown) => {
+        console.error(error);
+        catalogRequested.current = false;
+        setCatalog("failed");
+        return undefined;
+      },
+    );
+  };
+
+  /** Shows one of a fleet from a link, up close if asked. Any one will do: they're built alike. */
+  const showOneOf = (fleet: string) => {
+    catalogNow()
+      .then((read) => {
+        if (!read || !info) return;
+        const members = [...read]
+          .filter(([noradId, { designCode }]) => {
+            return fleetOf(designCode)?.slug === fleet && info.find(noradId) !== undefined;
+          })
+          .map(([noradId]) => noradId);
+        const noradId = members[Math.floor(Math.random() * members.length)];
+        if (noradId === undefined) return;
+        const satellite = info.find(noradId)!;
+        goTo(satellite);
+        if (linkedClose) return scene?.approachSatellite(satellite, noradId);
+      })
+      .catch((error: unknown) => console.error(error));
+  };
+
   const onDone = () => {
     markVisited();
     setLoading(false);
@@ -390,9 +437,17 @@ export function App() {
       // Without the model, the view stays on the whole Earth.
       if (linkedClose && linkedId! in models) {
         scene?.approachSatellite(linked, linkedId!).catch((error: unknown) => console.error(error));
+      } else if (linkedClose) {
+        // Its shape may come from the catalogue, as a Starlink's does.
+        catalogNow()
+          .then(() => {
+            if (linkedId! in models) return scene?.approachSatellite(linked, linkedId!);
+          })
+          .catch((error: unknown) => console.error(error));
       }
     } else if (info) setMissing(linkedId);
     if (linkedOver) lookUp();
+    if (linkedFleet !== undefined) showOneOf(linkedFleet);
     const linkedCraft = crafts.find(({ slug }) => slug === linkedSlug);
     if (!linkedCraft || !landmarks) return;
     goToCraft(linkedCraft.id);

@@ -37,6 +37,8 @@ export interface CatalogEntry {
   operatorClass: string;
   /** Which design of Starlink it is, and how wide. */
   design: string | undefined;
+  /** GCAT's code for that design, such as 2MO. */
+  designCode: string;
   status: string | undefined;
   /** Which rocket took it up, such as "Falcon 9". */
   rocket: string | undefined;
@@ -277,6 +279,7 @@ function readRow(row: CatalogRow): CatalogEntry {
     categories: category ? category.split("/") : [],
     operatorClass,
     design: designs[design],
+    designCode: design,
     status: nameFor(statuses, status),
     stopped: stopped || undefined,
     rocket: rocket || undefined,

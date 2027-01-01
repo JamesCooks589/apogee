@@ -96,6 +96,12 @@ const facingSun = (reach: number) => pointing(reach, (sun) => sun);
 const NORTH = new Vector3(0, 1, 0);
 const spinning = (reach: number) => pointing(reach, () => NORTH);
 
+/** For the fleets' simple shapes, by file, since each is shared by thousands. */
+export const fleetCloseModels: Record<string, CloseModel> = {
+  // 29.5 m across its wings.
+  "models/starlink-v2-mini.glb": level(15),
+};
+
 /** By catalogue number. */
 export const closeModels: Record<number, CloseModel> = {
   25544: station,
