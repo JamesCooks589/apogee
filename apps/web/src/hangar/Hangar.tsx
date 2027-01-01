@@ -155,10 +155,9 @@ export function Hangar({ first }: HangarProps) {
             <p className="hangar-size">{chosen.size}.</p>
             {chosen.basic && (
               <p className="hangar-basic">
-                <strong>A basic model, for illustration.</strong> It’s built from the sizes SpaceX
-                has published, so it’s the right size, but its layout is simplified and it has none
-                of the real details. Thousands were built to this design, so one shape stands for
-                all of them.
+                <strong>A basic model, for illustration.</strong> It’s built from {chosen.sizes}, so
+                it’s about the right size, but its layout is simplified and it has none of the real
+                details. So many were built to this design that one shape stands for all of them.
               </p>
             )}
             {chosen.fleet && (
@@ -213,7 +212,7 @@ export function Hangar({ first }: HangarProps) {
             </div>
             <p className="hangar-credit">
               {chosen.basic ? "Shape" : "Model"}: <a href={chosen.credit.at}>{chosen.credit.by}</a>.{" "}
-              {chosen.basic ? "SpaceX doesn’t" : "NASA doesn’t"} endorse this project.
+              {chosen.owner ?? "NASA"} doesn’t endorse this project.
             </p>
           </article>
           <div className="hangar-all">{places.map(group)}</div>

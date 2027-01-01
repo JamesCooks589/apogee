@@ -100,6 +100,8 @@ const spinning = (reach: number) => pointing(reach, () => NORTH);
 export const fleetCloseModels: Record<string, CloseModel> = {
   // 29.5 m across its wings.
   "models/starlink-v2-mini.glb": level(15),
+  // 5 m across its panels.
+  "models/oneweb.glb": level(3),
 };
 
 /** By catalogue number. */

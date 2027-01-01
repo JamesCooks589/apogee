@@ -83,7 +83,7 @@ function loadFont(): Promise<unknown> {
 /** The catalogue, with each Starlink given its fleet's shape from the design it names. */
 function readWithShapes(file: CatalogFile): Map<number, CatalogEntry> {
   const read = readCatalog(file);
-  for (const [noradId, { designCode }] of read) addFleetShape(noradId, designCode);
+  for (const [noradId, entry] of read) addFleetShape(noradId, entry);
   return read;
 }
 
@@ -427,8 +427,8 @@ export function App() {
       .then((read) => {
         if (!read || !info) return;
         const members = [...read]
-          .filter(([noradId, { designCode }]) => {
-            return fleetOf(designCode)?.slug === fleet && info.find(noradId) !== undefined;
+          .filter(([noradId, entry]) => {
+            return fleetOf(entry)?.slug === fleet && info.find(noradId) !== undefined;
           })
           .map(([noradId]) => noradId);
         const noradId = members[Math.floor(Math.random() * members.length)];

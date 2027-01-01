@@ -79,6 +79,16 @@ it("picks out a fleet by design, all of them Starlinks", () => {
   });
 });
 
+it("picks out OneWeb's first generation by who runs them and what they weigh", () => {
+  const fleet = indexOf("oneweb");
+  expect(isFleet(fleet)).toBe(true);
+  expect(isListed(fleet)).toBe(true);
+  expect(grouping.counts[fleet]).toBeGreaterThan(500);
+  grouping.members(fleet).forEach((isShown, satellite) => {
+    if (isShown) expect(rows[satellite]![1]).toMatch(/^ONEWEB/);
+  });
+});
+
 it("picks out the small fleets by their models, and keeps them out of the list", () => {
   const tdrs = indexOf("tdrs");
   expect(isFleet(tdrs)).toBe(true);
@@ -91,6 +101,7 @@ it("picks out the small fleets by their models, and keeps them out of the list",
 
 it.each([
   ["v2 mini", "starlink-v2-mini"],
+  ["OneWeb", "oneweb"],
   ["Internet", "internet"],
   ["tv", "communications"],
   ["telescope", "science"],

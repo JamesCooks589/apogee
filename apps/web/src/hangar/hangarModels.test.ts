@@ -62,6 +62,11 @@ describe("the hangar", () => {
     expect(starlink?.basic).toBe(true);
     expect(starlink?.fleetSlug).toBe("starlink-v2-mini");
     expect(starlink?.credit.by).toMatch(/SpaceX/);
+    expect(starlink?.owner).toBe("SpaceX");
+    const oneweb = hangar.find(({ slug }) => slug === "oneweb");
+    expect(oneweb?.basic).toBe(true);
+    expect(oneweb?.owner).toBe("Eutelsat OneWeb");
+    expect(oneweb?.sizes).toMatch(/reported/);
   });
 
   it("says something about every one", () => {

@@ -62,6 +62,9 @@ export interface HangarModel {
   fleetSlug?: string;
   /** A simple shape built from published sizes, for illustration, rather than a real model. */
   basic?: boolean;
+  /** For a basic shape: whose sizes it's built from, and who runs the fleet. */
+  sizes?: string;
+  owner?: string;
 }
 
 /** What to say about each big fleet's simple shape. */
@@ -70,6 +73,11 @@ const fleetCards: Record<string, { purpose: string; text: string; size: string }
     purpose: "Internet",
     text: "SpaceX’s Starlinks launched since 2023, now most of the fleet. Each serves about four times as many users as the ones before, and lasers pass signals between them in orbit.",
     size: "About 29 m across its two solar wings, on a flat body about 4.1 m by 2.7 m",
+  },
+  oneweb: {
+    purpose: "Internet",
+    text: "The first generation of OneWeb, over 600 small satellites about 1,200 km up, higher than Starlink. They bring internet to places cables don’t reach, through ground stations and dishes rather than lasers between them.",
+    size: "About 5 m across its two solar panels, on a body about 1.3 m long",
   },
 };
 
@@ -285,7 +293,7 @@ export const hangar: HangarModel[] = [
       ...alike[slug],
     };
   }),
-  ...fleets.map(({ slug, name, model }) => ({
+  ...fleets.map(({ slug, name, owner, model }) => ({
     slug,
     name,
     ...fleetCards[slug]!,
@@ -295,6 +303,8 @@ export const hangar: HangarModel[] = [
     where: "earth" as const,
     fleetSlug: slug,
     basic: true,
+    sizes: model.sizes,
+    owner,
   })),
   ...further.map(({ slug, size, by, at, zoom }) => {
     const craft = crafts.find((one) => one.slug === slug)!;
