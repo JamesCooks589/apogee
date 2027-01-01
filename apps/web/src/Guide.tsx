@@ -178,7 +178,10 @@ function GuideDialog({
         <h3>Change the view</h3>
         <ul>
           <li>Drag to turn the globe. Scroll or pinch to zoom.</li>
-          <li>Filter shows one kind of satellite, such as weather or navigation.</li>
+          <li>
+            Filter shows one kind of satellite, such as weather or navigation, or one fleet built to
+            the same design, such as Starlink’s V2 Minis.
+          </li>
           <li>
             Pick Hubble, Webb, Chandra, Landsat, Tiangong or the space station and press Read its
             story for its history and photos.

@@ -92,9 +92,25 @@ export const fleets = [
   {
     slug: "starlink-v2-mini",
     name: "Starlink V2 Mini",
+    /** To search for, in lower case. Not "starlink", which means every one. */
+    words: ["v2 mini"],
     designs: ["2M", "2MO", "2M D"],
     model: STARLINK_V2_MINI,
   },
+];
+
+/**
+ * Small fleets that make a picture on the globe, such as the relay satellites round the
+ * geostationary ring. Picked out by their models, and only in the Filter list while they're shown.
+ */
+export const smallFleets = [
+  {
+    slug: "tdrs",
+    name: "TDRS",
+    words: ["tdrs"],
+    files: ["models/tdrs-first.glb", "models/tdrs-later.glb"],
+  },
+  { slug: "cygnss", name: "CYGNSS", words: ["cygnss"], files: ["models/cygnss.glb"] },
 ];
 
 export const fleetOf = (designCode: string) =>

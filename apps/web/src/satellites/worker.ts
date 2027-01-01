@@ -13,6 +13,8 @@ export type WorkerRequest =
   | { type: "keyframe"; index: number }
   /** One satellite's whole orbit and the ground it passes over, around this time, in milliseconds since 1970. */
   | { type: "path"; satellite: number; time: number }
+  /** The whole orbits of several satellites around this time, such as a small fleet's. */
+  | { type: "paths"; id: number; satellites: number[]; time: number }
   /** When these can be seen from somewhere between two times. id comes back with the answer. */
   | {
       type: "passes";
@@ -49,6 +51,7 @@ export type WorkerMessage =
       track: Float32Array<ArrayBuffer>;
     }
   | { type: "passes"; id: number; passes: Pass[] }
+  | { type: "paths"; id: number; paths: Float32Array<ArrayBuffer>[] }
   | { type: "failed"; reason: string };
 
 const send = (message: WorkerMessage, transfer: Transferable[] = []) =>
@@ -85,6 +88,18 @@ self.addEventListener("message", async ({ data: request }: MessageEvent<WorkerRe
       points.buffer,
       track.buffer,
     ]);
+    return;
+  }
+  if (request.type === "paths") {
+    const { id, time } = request;
+    const paths = request.satellites.flatMap((index) => {
+      const orbit = satellites[index];
+      return orbit ? [computeOrbitPath(orbit, time)] : [];
+    });
+    send(
+      { type: "paths", id, paths },
+      paths.map((path) => path.buffer),
+    );
     return;
   }
   if (request.type === "passes") {

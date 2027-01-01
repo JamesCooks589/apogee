@@ -31,7 +31,7 @@ import { Search } from "./Search";
 import { TargetMark } from "./TargetMark";
 import { useMoment, useSchedule } from "./ScheduleNow";
 import { readCatalog, type CatalogEntry, type CatalogFile } from "./satellites/catalog";
-import { countOrbits, groups, groupSatellites, reachOf } from "./satellites/groups";
+import { countOrbits, groups, groupSatellites, isFleet, reachOf } from "./satellites/groups";
 import type { Landmark } from "./deepspace/createDeepSpace";
 import { loadCatalog, loadDeepSpace, loadOrbiters, loadWebbSchedule } from "./satellites/loadData";
 import { addFleetShape, fleetOf, models } from "./satellites/models";
@@ -167,7 +167,13 @@ export function App() {
   const filter = useMemo(() => {
     if (!info || !grouping || group === undefined) return undefined;
     const shown = grouping.members(group);
-    return { shown, count: grouping.counts[group]!, orbitCounts: countOrbits(info, shown) };
+    return {
+      shown,
+      count: grouping.counts[group]!,
+      orbitCounts: countOrbits(info, shown),
+      // A small fleet is easier to see, and to see as one, with its orbits drawn.
+      withOrbits: groups[group]?.noradIds !== undefined,
+    };
   }, [info, grouping, group]);
 
   useEffect(() => {
@@ -280,6 +286,11 @@ export function App() {
 
   useEffect(() => {
     scene?.filter(filter?.shown);
+    const members: number[] = [];
+    filter?.shown.forEach((isShown, satellite) => {
+      if (isShown) members.push(satellite);
+    });
+    scene?.showOrbits(filter?.withOrbits ? members : undefined);
   }, [scene, filter]);
 
   // Some groups are far beyond the usual view. With something selected, the view stays on that.
@@ -289,8 +300,10 @@ export function App() {
     fittedGroup.current = group;
     if (over) return;
     if (selected !== undefined || craft !== undefined) return;
-    if (filter && filter.count < TINY_GROUP) scene.flyTo(filter.shown.indexOf(1));
-    else scene.fitOrbits(filter ? reachOf(info, filter.shown) : 1);
+    // A fleet is there to be seen together, so its orbits are fitted however few it has.
+    if (filter && filter.count < TINY_GROUP && !isFleet(group!)) {
+      scene.flyTo(filter.shown.indexOf(1));
+    } else scene.fitOrbits(filter ? reachOf(info, filter.shown) : 1);
   }, [loading, scene, info, group, filter, selected, craft, over]);
 
   useEffect(() => {

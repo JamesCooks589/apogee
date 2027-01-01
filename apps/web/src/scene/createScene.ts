@@ -56,7 +56,7 @@ import type { Clock } from "./clock";
 import { createCloseUp, type CloseMoment } from "./createCloseUp";
 import { createEarth } from "./createEarth";
 import { createGroundTrack } from "./createGroundTrack";
-import { createOrbitLine } from "./createOrbitLine";
+import { createOrbitLine, type OrbitLine } from "./createOrbitLine";
 import { createPointer, type PointerSpot } from "./createPointer";
 import { createSight, isBlocked } from "./createSight";
 import { createStars } from "./createStars";
@@ -119,6 +119,8 @@ export interface SceneHandle {
   colorByOrbit: (colored: boolean) => void;
   /** Show only satellites with a 1 here, or all of them. */
   filter: (shown: Uint8Array<ArrayBuffer> | undefined) => void;
+  /** Draw the orbits of these satellites, such as a small fleet's, or none. */
+  showOrbits: (satellites: number[] | undefined) => void;
   /**
    * Zoom so that orbits reaching this far from Earth's centre fit, in Earth radii. It never goes
    * closer than where the page starts.
@@ -319,6 +321,9 @@ export function createScene(
   const sight = createSight();
   let watcher: { satellite: number; aimAt: (time: number) => Aim | undefined } | undefined;
   near.add(groundTrack.object, satellites.points, orbitLine.object, sight.object);
+  /** A small fleet's orbits, quieter than the selected one's. */
+  let fleetLines: OrbitLine[] = [];
+  let fleetAsked = 0;
   const beam = createBeam();
   beam.object.visible = false;
   /** The same for Hubble or Chandra, up close. */
@@ -1144,6 +1149,7 @@ export function createScene(
     // From inside the crowd, the rest would be all over the sky.
     satellites.setOpacity(arrival * fades.satellites * (1 - 0.7 * nearness));
     orbitLine.setOpacity(fades.satellites * (1 - nearness));
+    for (const line of fleetLines) line.setOpacity(fades.satellites * (1 - nearness));
     groundTrack.setOpacity(1 - nearness);
     const modelSize = closeUp.size(height);
     satellites.hideAt(closeUp.position, MathUtils.smoothstep(modelSize, DOT_SIZE / 3, DOT_SIZE));
@@ -1287,6 +1293,25 @@ export function createScene(
     restView,
     colorByOrbit: satellites.setColored,
     filter: satellites.setFilter,
+    showOrbits: (indices) => {
+      const asked = ++fleetAsked;
+      for (const line of fleetLines) {
+        near.remove(line.object);
+        line.dispose();
+      }
+      fleetLines = [];
+      if (!indices?.length) return;
+      void satellites.findPaths(indices, clock.now()).then((paths) => {
+        // Something else was asked for in the meantime.
+        if (asked !== fleetAsked) return;
+        fleetLines = paths.map((points) => {
+          const line = createOrbitLine({ color: "#98a0a6", strength: 0.45, width: 1 });
+          line.show(points as Float32Array<ArrayBuffer>);
+          near.add(line.object);
+          return line;
+        });
+      });
+    },
     fitOrbits: (reach) => {
       launch({ reach });
     },
@@ -1499,6 +1524,7 @@ export function createScene(
       earth.dispose();
       satellites.dispose();
       orbitLine.dispose();
+      for (const line of fleetLines) line.dispose();
       sight.dispose();
       groundTrack.dispose();
       deepSpace?.dispose();

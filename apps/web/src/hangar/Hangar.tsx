@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { smallFleets } from "../satellites/models";
 import { storyAddress } from "../story/stories";
 import {
   hangar,
@@ -40,6 +41,8 @@ export function Hangar({ first }: HangarProps) {
     () => hangar.find(({ slug }) => slug === first) ?? hangar[0]!,
   );
   const story = storyAddress(chosen.target);
+  /** A small fleet worth seeing together on the globe, if it's one of those. */
+  const together = smallFleets.find(({ files }) => files.includes(chosen.file));
   /** Whether the visitor picked one, rather than it being the first shown. */
   const picked = useRef(false);
 
@@ -190,6 +193,16 @@ export function Hangar({ first }: HangarProps) {
               {!chosen.fleet && (
                 <a className="button" href={globeLink(chosen)}>
                   {chosen.fleetSlug ? "See one live" : "See it live"}
+                </a>
+              )}
+              {together && (
+                <a className="button" href={`${BASE}?show=${together.slug}`}>
+                  Show every {together.name} on the globe
+                </a>
+              )}
+              {chosen.fleetSlug && (
+                <a className="button" href={`${BASE}?show=${chosen.fleetSlug}`}>
+                  Show all of them
                 </a>
               )}
               {story && (
