@@ -23,6 +23,11 @@ export function craftInLink(href: string): string | undefined {
   return new URL(href).searchParams.get("craft") ?? undefined;
 }
 
+/** The landing site in a link such as ?site=apollo-11, if there is one. */
+export function siteInLink(href: string): string | undefined {
+  return new URL(href).searchParams.get("site") ?? undefined;
+}
+
 /** The fleet in a link such as ?fleet=starlink-v2-mini, to show one of, if there is one. */
 export function fleetInLink(href: string): string | undefined {
   return new URL(href).searchParams.get("fleet") ?? undefined;
@@ -46,7 +51,10 @@ export function isStoryInLink(href: string): boolean {
 /** A close look at a spacecraft, what's over the visitor, or a satellite's story. */
 export type LinkView = "close" | "over" | "story";
 
-/** What a link points at: a satellite's catalogue number, or the name of a spacecraft further out. */
+/**
+ * What a link points at: a satellite's catalogue number, the name of a spacecraft further out, or a
+ * landing site, such as site:apollo-11.
+ */
 export type LinkTarget = number | string | undefined;
 
 /**
@@ -58,8 +66,12 @@ export function linkTo(href: string, target: LinkTarget, group?: string, view?: 
   url.searchParams.delete("at");
   // Once one of a fleet is picked, the link is to that one.
   url.searchParams.delete("fleet");
-  if (typeof target === "string") url.searchParams.set("craft", target);
+  const site =
+    typeof target === "string" && target.startsWith("site:") ? target.slice(5) : undefined;
+  if (typeof target === "string" && !site) url.searchParams.set("craft", target);
   else url.searchParams.delete("craft");
+  if (site) url.searchParams.set("site", site);
+  else url.searchParams.delete("site");
   if (view) url.searchParams.set("view", view);
   else url.searchParams.delete("view");
   if (noradId === undefined) url.searchParams.delete("sat");

@@ -4,6 +4,7 @@ import {
   BufferGeometry,
   Color,
   Group,
+  MathUtils,
   Matrix4,
   Points,
   ShaderMaterial,
@@ -12,18 +13,29 @@ import {
 import { EARTH_RADIUS_KM } from "../satellites/keyframe";
 import { sunDirection } from "../scene/sky";
 import { craftById, regions, type Region } from "./crafts";
+import { siteBySlug, siteDirection, sites } from "../landing/sites";
 import { MOON_RADIUS, type Moon } from "./createMoon";
 import type { Fades } from "./depth";
 import { createLine, LINE, SELECTED, setPoints } from "./lines";
+import { moonAxes } from "./moonTurn";
 import { bodyAt, L_DISTANCE, loopOf, MOON, ringOf, sunAxes, type DeepSpaceFile } from "./positions";
 
 /** Something worth a name once you're zoomed out. */
 export interface Landmark {
-  id: number | "earth" | "sun" | Region;
+  id: number | "earth" | "sun" | Region | SiteId;
   name: string;
   /** A spacecraft, which can be selected. */
   craft?: boolean;
 }
+
+/** A landing site on the Moon, as a landmark. */
+export type SiteId = `site:${string}`;
+
+export const isSite = (id: Landmark["id"]): id is SiteId =>
+  typeof id === "string" && id.startsWith("site:");
+
+/** Which site a landmark is. */
+export const slugOf = (id: SiteId) => id.slice("site:".length);
 
 /** How far in the view has gone to look at one thing, from 0 to 1. */
 export interface Closeness {
@@ -167,10 +179,24 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
   let atMoon = 0;
   /** The same, but not faded up close to what's orbiting it: for the Moon itself. */
   let nearMoon = 0;
+  const camera = new Vector3();
+  let lastTime = 0;
+  const sitePoint = new Vector3();
+  const siteCentre = new Vector3();
+  const moonAxesNow = new Matrix4();
+  const upward = new Vector3();
+  const towardsCamera = new Vector3();
 
   const locate: DeepSpace["locate"] = (id, time, target) => {
     if (id === "earth") {
       target.set(0, 0, 0);
+      return true;
+    }
+    if (isSite(id)) {
+      const site = siteBySlug(slugOf(id));
+      if (!site || !moon || !bodyAt(moon, time, centre)) return false;
+      siteDirection(site, target).applyMatrix4(moonAxes(time, moonAxesNow));
+      target.multiplyScalar(MOON_RADIUS).add(centre);
       return true;
     }
     if (typeof id === "string") {
@@ -193,6 +219,7 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
       { id: "earth", name: "Earth" },
       ...(moon ? [{ id: MOON, name: "Moon", craft: true }] : []),
       ...spacecraft.map(({ id }) => ({ id, name: craftById(id)!.name, craft: true })),
+      ...(moon ? sites.map(({ slug, name }) => ({ id: `site:${slug}` as const, name })) : []),
       { id: "l1", name: regions.l1.name },
       { id: "l2", name: regions.l2.name },
       { id: "sun", name: "To the Sun" },
@@ -203,10 +230,20 @@ export function createDeepSpace(file: DeepSpaceFile, globe: Moon): DeepSpace {
       if (id === "earth") return fades.moon;
       // Once it fills the view it doesn't need a name.
       if (id === MOON) return fades.moon * (1 - nearMoon);
+      if (isSite(id)) {
+        // Only up close, and fading out towards the edge, where the names would crowd together.
+        if (!moon || atMoon < 0.01 || !locate(id, lastTime, sitePoint)) return 0;
+        if (!bodyAt(moon, lastTime, siteCentre)) return 0;
+        upward.subVectors(sitePoint, siteCentre).normalize();
+        towardsCamera.subVectors(camera, sitePoint).normalize();
+        return atMoon * MathUtils.smoothstep(upward.dot(towardsCamera), 0.15, 0.45);
+      }
       return typeof id === "number" && craftById(id)?.region === "moon" ? atMoon : fades.l2;
     },
-    update: (time, camera, pixel, whole, { apart, moon: near, apartAtMoon }) => {
+    update: (time, cameraAt, pixel, whole, { apart, moon: near, apartAtMoon }) => {
       nearMoon = near;
+      lastTime = time;
+      camera.copy(cameraAt);
       atMoon = near * (1 - apartAtMoon);
       const next = { ...whole, l2: whole.l2 * (1 - apart) };
       fades = next;

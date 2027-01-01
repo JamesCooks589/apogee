@@ -79,7 +79,7 @@ export function Welcome({
     },
     {
       title: "Go further out",
-      text: "Keep zooming out, or press Deep space, for the Moon and the telescopes a million miles away. Webb’s panel shows what it’s looking at this week.",
+      text: "Keep zooming out, or press Deep space, for the Moon, with every place anything has landed, and the telescopes a million miles away. Webb’s panel shows what it’s looking at this week.",
       tries: [onWebb && { label: "See what Webb is looking at", run: onWebb }],
       hint: "deep",
     },

@@ -64,9 +64,12 @@ Each with sources, a timeline, launch photos, a closing line and one interactive
 
 ## 6. Landing sites, built once for every world
 
-- [ ] One shared format for a landing site: name, place, date, mission, whether it still works, photo and a story link
+- [x] One shared format for a landing site: name, place, date, who sent it, whether a crew went, what's still working and where its position comes from (`landing/sites.ts`). Photos and story links still to come
 - [ ] One way of marking sites on any world, and drawing rover tracks from their waypoints
-- [ ] The Moon first: Apollo, Luna, Surveyor, Chang'e 3 to 6, Chandrayaan-3 and the recent commercial landers
+  - [x] On the Moon: dots on its surface once you're there, fading out before its edge. Picking one, from the dot or the Moon's panel, turns the view to look down on it, with a link such as `?site=apollo-11`
+  - [ ] Rover tracks, such as Lunokhod's and Yutu-2's
+- [x] The Moon first: every landing that touched down in one piece, 28 of them, from Luna 9 to Athena. Positions of the older ones from LRO's camera team, to within metres
+- [ ] See a site up close: the Apollo lunar module from NASA's free models, at its real size on the ground
 
 ## 7. The solar system
 

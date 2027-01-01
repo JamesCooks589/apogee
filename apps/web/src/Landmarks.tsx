@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import type { Landmark } from "./deepspace/createDeepSpace";
+import { isSite, slugOf, type Landmark } from "./deepspace/createDeepSpace";
 import { placeNames, type Box, type Label, type Side } from "./deepspace/labels";
 import { MOON } from "./deepspace/positions";
 import type { SceneHandle } from "./scene/createScene";
@@ -11,6 +11,9 @@ interface LandmarksProps {
   /** The spacecraft that's selected. */
   selected: number | undefined;
   onChoose: (craft: number) => void;
+  /** The landing site that's chosen, if one is. */
+  site: string | undefined;
+  onSite: (slug: string) => void;
 }
 
 interface Item {
@@ -47,7 +50,7 @@ function nearest(items: HTMLElement[], x: number, y: number): HTMLElement | unde
 const isEmpty = (id: Landmark["id"]) => id !== "earth" && id !== MOON;
 
 /** Names for what's out past the satellites: the Moon, L1, L2 and the spacecraft there. */
-export function Landmarks({ scene, landmarks, selected, onChoose }: LandmarksProps) {
+export function Landmarks({ scene, landmarks, selected, onChoose, site, onSite }: LandmarksProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -57,7 +60,8 @@ export function Landmarks({ scene, landmarks, selected, onChoose }: LandmarksPro
       return { landmark, element, name, width: 0, height: 0, side: undefined };
     });
     // The selected one gets the best place for its name, then the other spacecraft.
-    const rank = ({ id, craft }: Landmark) => (id === selected ? 0 : craft ? 1 : 2);
+    const rank = ({ id, craft }: Landmark) =>
+      id === selected || id === `site:${site}` ? 0 : craft ? 1 : isSite(id) ? 3 : 2;
     items.sort((a, b) => rank(a.landmark) - rank(b.landmark));
 
     let covered: Box[] = [];
@@ -98,7 +102,7 @@ export function Landmarks({ scene, landmarks, selected, onChoose }: LandmarksPro
         if (item.element.dataset.side !== side) item.element.dataset.side = side;
       });
     });
-  }, [scene, landmarks, selected]);
+  }, [scene, landmarks, selected, site]);
 
   const press = (event: React.MouseEvent, id: number) => {
     const onDot = (event.target as Element).closest(".craft-dot") !== null;
@@ -110,7 +114,25 @@ export function Landmarks({ scene, landmarks, selected, onChoose }: LandmarksPro
   return (
     <div ref={ref}>
       {landmarks.map(({ id, name, craft }) =>
-        craft ? (
+        isSite(id) ? (
+          <button
+            key={id}
+            type="button"
+            className="landmark craft site"
+            aria-pressed={slugOf(id) === site}
+            aria-label={`${name} landing site`}
+            hidden
+            onClick={() => onSite(slugOf(id))}
+            onWheel={({ nativeEvent }) =>
+              document
+                .querySelector("canvas")
+                ?.dispatchEvent(new WheelEvent(nativeEvent.type, nativeEvent))
+            }
+          >
+            <span className="craft-dot" />
+            <span className="landmark-name">{name}</span>
+          </button>
+        ) : craft ? (
           <button
             key={id}
             type="button"

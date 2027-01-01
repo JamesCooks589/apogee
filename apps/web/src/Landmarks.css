@@ -140,3 +140,27 @@
 .cross::after {
   transform: rotate(90deg);
 }
+
+/* Landing sites: smaller and quieter than spacecraft, as there are many close together. */
+.site {
+  font-size: 13px;
+}
+
+.site .landmark-name {
+  color: var(--text-quiet);
+}
+
+.site:is(:hover, :focus-visible, [aria-pressed="true"]) .landmark-name {
+  color: var(--text);
+}
+
+.site .craft-dot::before {
+  inset: 11.5px;
+  border: 1.5px solid var(--text);
+  background: none;
+}
+
+.site[aria-pressed="true"] .craft-dot::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}

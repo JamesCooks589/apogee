@@ -27,8 +27,14 @@ import {
 import { createBeam } from "../deepspace/createBeam";
 import { createMoon, MOON_RADIUS, type OrbiterReadings } from "../deepspace/createMoon";
 import { moonAxes } from "../deepspace/moonTurn";
+import { siteBySlug, siteDirection } from "../landing/sites";
 import type { OrbitersFile } from "../deepspace/orbiters";
-import { createDeepSpace, type DeepSpace, type Landmark } from "../deepspace/createDeepSpace";
+import {
+  createDeepSpace,
+  isSite,
+  type DeepSpace,
+  type Landmark,
+} from "../deepspace/createDeepSpace";
 import { depthAt, fadesAt, frame, type Framing } from "../deepspace/depth";
 import { craftById, WEBB, type Region } from "../deepspace/crafts";
 import type { CraftModel } from "../deepspace/loadCraftModel";
@@ -132,6 +138,8 @@ export interface SceneHandle {
   addOrbiters: (file: OrbitersFile) => Landmark[];
   /** Move to the Moon, to see it or something orbiting it. */
   visitMoon: (craft: number) => void;
+  /** Once at the Moon, turn to look down on this landing site, and keep it in view. Or stop. */
+  faceSite: (slug: string | undefined) => void;
   /** How something orbiting the Moon is doing, if that's known. */
   measureOrbiter: (craft: number) => OrbiterReadings | undefined;
   /** Move to where Earth, L1 or L2 and everything around it is in view. */
@@ -261,6 +269,10 @@ const MOON_ABOVE = 0.22;
 /** How much to fit in the view of the Moon, and the closest to go, from its centre. */
 const MOON_REACH = MOON_RADIUS * 1.3;
 const MOON_CLOSEST = MOON_RADIUS * 1.15;
+/** Sites nearer the poles than this are seen from a little towards the equator, to stay in view. */
+const SITE_VIEW_LATITUDE = 60;
+/** How long turning to a landing site takes to get most of the way, in milliseconds. */
+const SITE_TURN = 350;
 /** Closer than this, the view is of the Moon rather than of everything around Earth. */
 const AT_MOON = 25;
 
@@ -404,10 +416,30 @@ export function createScene(
   let isDeep = false;
   /** How visible everything but Earth is while the page is loading. */
   let arrival = 1;
+  /** The landing site to keep in view, until the visitor turns away. */
+  let facing: string | undefined;
   controls.addEventListener("start", () => {
     moved = true;
+    facing = undefined;
     stopFlying();
   });
+
+  const turnToSite = (time: number, elapsed: number) => {
+    const site = siteBySlug(facing);
+    if (!site) return;
+    const latitude = MathUtils.clamp(site.lat, -SITE_VIEW_LATITUDE, SITE_VIEW_LATITUDE);
+    const wanted = siteDirection({ ...site, lat: latitude }).applyMatrix4(
+      moonAxes(time, new Matrix4()),
+    );
+    const offset = new Vector3().subVectors(camera.position, controls.target);
+    const distance = offset.length();
+    const share = 1 - Math.exp(-elapsed / SITE_TURN);
+    const turn = new Quaternion().slerp(
+      new Quaternion().setFromUnitVectors(offset.normalize(), wanted),
+      share,
+    );
+    camera.position.copy(controls.target).addScaledVector(offset.applyQuaternion(turn), distance);
+  };
 
   const restView = (): ScreenCircle => ({
     x: width / 2,
@@ -1073,7 +1105,8 @@ export function createScene(
         ? 1 - MathUtils.smoothstep(size, 6, 20)
         : (deepSpace?.strength(id) ?? 0);
     if (strength < 0.01 || !deepSpace?.locate(id, clock.now(), point)) return undefined;
-    const isBeyond = isAtMoon && isBehindMoon(point);
+    // Sites on the Moon fade out by themselves before they go round its edge.
+    const isBeyond = isAtMoon && !isSite(id) && isBehindMoon(point);
     // Orbits still show on the far side, only fainter.
     if (isBeyond && !(typeof id === "number" && homeOf(id) === MOON)) return undefined;
     point.applyMatrix4(viewProjection);
@@ -1123,6 +1156,7 @@ export function createScene(
       // Flights know where they're going, and a link can start one before there's been a limit.
       controls.maxDistance = flight ? Infinity : Math.max(farthest(), offset);
       if (flight) flyTowards(flight, now);
+      else if (facing && homing === MOON && closeness === 0) turnToSite(time, elapsed);
       turnAlong(time);
       controls.update();
       slideTarget(time);
@@ -1340,6 +1374,10 @@ export function createScene(
       const needed = moonReach(craft) / halfView;
       const { radius } = cameraOffset();
       if (flight || craft === MOON || radius < needed || radius > needed * 4) launch(going);
+    },
+    faceSite: (slug) => {
+      facing = slug;
+      if (slug) moon.load();
     },
     measureOrbiter: (craft) => moon.measure(craft, clock.now()),
     flyToRegion: (place) => launch({ region: place }),

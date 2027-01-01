@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { regions, WEBB, type Craft } from "./deepspace/crafts";
 import { MOON } from "./deepspace/positions";
+import { sites } from "./landing/sites";
 import type { Moment, Schedule } from "./deepspace/schedule";
 import type { Clock } from "./scene/clock";
 import type { SceneHandle } from "./scene/createScene";
@@ -28,6 +29,8 @@ interface CraftPanelProps {
   /** Open the page about its history. */
   onStory: () => void;
   onClose: () => void;
+  /** For the Moon: show one of its landing sites. */
+  onSite?: (slug: string) => void;
 }
 
 const UPDATE_EVERY = 250;
@@ -72,6 +75,7 @@ export function CraftPanel({
   onExpand,
   onStory,
   onClose,
+  onSite,
 }: CraftPanelProps) {
   const ref = useRef<HTMLElement>(null);
   const { distance, orbit } = useReadings(scene, craft.id);
@@ -148,6 +152,31 @@ export function CraftPanel({
             </>
           )}
         </dl>
+      )}
+
+      {isMoon && onSite && (
+        <>
+          {[true, false].map((crewed) => (
+            <section
+              key={String(crewed)}
+              className="here"
+              aria-label={crewed ? "Crewed landings" : "Robotic landings"}
+            >
+              <h3>{crewed ? "Where people have landed" : "Where robots have landed"}</h3>
+              <ul>
+                {sites
+                  .filter((site) => site.crewed === crewed)
+                  .map(({ slug, name }) => (
+                    <li key={slug}>
+                      <button type="button" onClick={() => onSite(slug)}>
+                        {name}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))}
+        </>
       )}
 
       {isWebb && close && (along || moment?.now?.ra !== undefined) && (
