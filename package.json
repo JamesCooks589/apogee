@@ -28,6 +28,7 @@
     "stories": "node scripts/stories.mjs",
     "deep-field": "node scripts/deep-field.mjs",
     "webb-model": "node scripts/webb-model.mjs",
+    "built-models": "node scripts/built-models.mjs",
     "satellite-models": "node scripts/satellite-models.mjs",
     "hangar-thumbs": "node scripts/hangar-thumbs.mjs"
   },

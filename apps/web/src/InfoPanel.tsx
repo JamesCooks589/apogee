@@ -323,7 +323,17 @@ export function InfoPanel({
         <a href="https://planet4589.org/space/gcat">GCAT</a> (CC BY 4.0)
         {hasModel && (
           <>
-            , and model from <a href={models[noradId]!.source}>NASA</a>
+            , and{" "}
+            {models[noradId]!.basic ? (
+              <>
+                a basic shape for illustration, built from{" "}
+                <a href={models[noradId]!.source}>SpaceX’s published sizes</a>
+              </>
+            ) : (
+              <>
+                model from <a href={models[noradId]!.source}>NASA</a>
+              </>
+            )}
           </>
         )}
       </p>

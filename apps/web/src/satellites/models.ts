@@ -11,6 +11,10 @@ export const models: Record<
     source: string;
     sunlit?: string;
     /** For ones that share a model. */ name?: string;
+    /** Who made it, if not NASA. */
+    by?: string;
+    /** A simple shape built from published sizes, rather than a model of the real thing. */
+    basic?: boolean;
   }
 > = {
   25544: { file: "models/station.glb", source: "https://github.com/nasa/NASA-3D-Resources" },
@@ -73,3 +77,31 @@ export const models: Record<
     ]),
   ),
 };
+
+/** For the big fleets with no model to download: simple shapes, by the design in the catalogue. */
+const STARLINK_V2_MINI = {
+  file: "models/starlink-v2-mini.glb",
+  source:
+    "https://spaceflightnow.com/2023/02/26/spacex-unveils-first-batch-of-larger-upgraded-starlink-satellites/",
+  by: "Apogee, from SpaceX’s published sizes",
+  basic: true,
+  sunlit: LIT,
+};
+/** The big fleets with a simple shape, and the designs in the catalogue that have it. */
+export const fleets = [
+  {
+    slug: "starlink-v2-mini",
+    name: "Starlink V2 Mini",
+    designs: ["2M", "2MO", "2M D"],
+    model: STARLINK_V2_MINI,
+  },
+];
+
+export const fleetOf = (designCode: string) =>
+  fleets.find(({ designs }) => designs.includes(designCode));
+
+/** Gives a satellite its fleet's shape, once the catalogue says which design it is. */
+export function addFleetShape(noradId: number, designCode: string) {
+  const fleet = fleetOf(designCode);
+  if (fleet && !(noradId in models)) models[noradId] = fleet.model;
+}

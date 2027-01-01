@@ -194,7 +194,8 @@ function GuideDialog({
           </li>
           <li>
             Press Hangar to see every 3D model in one place, sorted by where each one is, and turn
-            each one round.
+            each one round. Most Starlinks have a basic shape too, built from SpaceX’s published
+            sizes for illustration.
           </li>
           <li>
             Keep zooming out, or press Deep space, to see the Moon and the spacecraft beyond it.

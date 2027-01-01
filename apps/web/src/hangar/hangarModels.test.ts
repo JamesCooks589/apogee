@@ -57,6 +57,13 @@ describe("the hangar", () => {
     for (const model of hangar) if (model.fleet) expect(model.alike, model.slug).toBeTruthy();
   });
 
+  it("labels the fleets' simple shapes as basic, and links to one of the fleet", () => {
+    const starlink = hangar.find(({ slug }) => slug === "starlink-v2-mini");
+    expect(starlink?.basic).toBe(true);
+    expect(starlink?.fleetSlug).toBe("starlink-v2-mini");
+    expect(starlink?.credit.by).toMatch(/SpaceX/);
+  });
+
   it("says something about every one", () => {
     for (const model of hangar) {
       for (const field of [model.name, model.purpose, model.text, model.size, model.credit.by]) {

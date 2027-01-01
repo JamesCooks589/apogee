@@ -11,7 +11,7 @@ import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { falling, METRE, turnBetween } from "../deepspace/approach";
 import type { CraftModel } from "../deepspace/loadCraftModel";
 import { models } from "../satellites/models";
-import { closeModels, type CloseModel } from "./closeModels";
+import { closeModels, fleetCloseModels, type CloseModel } from "./closeModels";
 import {
   closeBoostAt,
   FARTHEST_CLOSE,
@@ -72,7 +72,8 @@ export function createCloseUp({
   isStill,
   onClose,
 }: Deps) {
-  const loaded = new Map<number, Promise<CraftModel>>();
+  /** By file, since satellites built alike share one. */
+  const loaded = new Map<string, Promise<CraftModel>>();
   let disposed = false;
 
   let current:
@@ -101,12 +102,13 @@ export function createCloseUp({
       .transformDirection(axes.clone().transpose());
 
   const load = (noradId: number): Promise<CraftModel> => {
-    const known = loaded.get(noradId);
+    const { file } = models[noradId]!;
+    const known = loaded.get(file);
     if (known) return known;
     const loading = import("../deepspace/loadCraftModel").then(({ loadCraftModel }) =>
-      loadCraftModel(import.meta.env.BASE_URL + models[noradId]!.file, renderer),
+      loadCraftModel(import.meta.env.BASE_URL + file, renderer),
     );
-    loaded.set(noradId, loading);
+    loaded.set(file, loading);
     loading.then(
       (model) => {
         if (disposed) return model.dispose();
@@ -114,7 +116,7 @@ export function createCloseUp({
         scene.add(model.object);
       },
       // So that it's tried again next time.
-      () => loaded.delete(noradId),
+      () => loaded.delete(file),
     );
     return loading;
   };
@@ -204,7 +206,8 @@ export function createCloseUp({
 
     /** Sets off. The camera has to be where it can see the satellite, looking at Earth's centre. */
     enter: (satellite: number, noradId: number, model: CraftModel, moment: CloseMoment) => {
-      current = { satellite, spec: closeModels[noradId]!, model, flight: undefined };
+      const spec = closeModels[noradId] ?? fleetCloseModels[models[noradId]!.file]!;
+      current = { satellite, spec, model, flight: undefined };
       position.copy(moment.position);
       orbitAxes(position, moment.velocity, orbit);
       lastTurn.setFromRotationMatrix(orbit);

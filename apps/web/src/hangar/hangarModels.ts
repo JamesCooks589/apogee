@@ -1,7 +1,7 @@
 import { describe } from "../satellites/about";
 import { crafts } from "../deepspace/crafts";
 import { MOON } from "../deepspace/positions";
-import { models } from "../satellites/models";
+import { fleets, models } from "../satellites/models";
 
 /** Where the hangar files a model: round Earth, at L1 or L2, or round the Moon. */
 export type Place = "earth" | "l1" | "l2" | "moon";
@@ -58,7 +58,20 @@ export interface HangarModel {
   alike?: string;
   /** Who those somewhere else are, for a pointer to this model from there. */
   away?: string;
+  /** For a fleet of thousands: links show one of them, rather than listing them all. */
+  fleetSlug?: string;
+  /** A simple shape built from published sizes, for illustration, rather than a real model. */
+  basic?: boolean;
 }
+
+/** What to say about each big fleet's simple shape. */
+const fleetCards: Record<string, { purpose: string; text: string; size: string }> = {
+  "starlink-v2-mini": {
+    purpose: "Internet",
+    text: "SpaceX’s Starlinks launched since 2023, now most of the fleet. Each serves about four times as many users as the ones before, and lasers pass signals between them in orbit.",
+    size: "About 29 m across its two solar wings, on a flat body about 4.1 m by 2.7 m",
+  },
+};
 
 /** For the models that are shared. */
 const alike: Record<string, { alike: string; away?: string }> = {
@@ -272,6 +285,17 @@ export const hangar: HangarModel[] = [
       ...alike[slug],
     };
   }),
+  ...fleets.map(({ slug, name, model }) => ({
+    slug,
+    name,
+    ...fleetCards[slug]!,
+    file: model.file,
+    credit: { by: model.by, at: model.source },
+    target: slug,
+    where: "earth" as const,
+    fleetSlug: slug,
+    basic: true,
+  })),
   ...further.map(({ slug, size, by, at, zoom }) => {
     const craft = crafts.find((one) => one.slug === slug)!;
     return {

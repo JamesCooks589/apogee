@@ -192,6 +192,17 @@
   color: var(--text);
 }
 
+.hangar .hangar-basic {
+  padding: 10px 12px;
+  border: 1px dashed var(--line-bright);
+  border-radius: 6px;
+  color: var(--text-quiet);
+}
+
+.hangar-basic strong {
+  color: var(--text);
+}
+
 .hangar-away {
   margin-left: 0.35em;
   color: var(--text-quiet);

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { readCatalog, type CatalogFile } from "./catalog";
+import { addFleetShape, models } from "./models";
 import type { Snapshot } from "./snapshot";
 
 const read = (name: string) =>
@@ -20,6 +21,7 @@ it("puts names to the codes", () => {
     operatorClass: "C",
     rocket: "Space Shuttle",
     design: undefined,
+    designCode: "",
     stopped: undefined,
     status: "Operational",
     dockedTo: undefined,
@@ -43,6 +45,26 @@ it("knows the design of every Starlink", () => {
   expect(catalog.get(44714)?.design).toBe("V1.0, about 9 m wide");
 });
 
+it("gives each V2 Mini its fleet's shape, and no other Starlink", () => {
+  const before = { ...models };
+  try {
+    const counts = new Map<string, number>();
+    for (const [noradId, { designCode }] of catalog) {
+      addFleetShape(noradId, designCode);
+      const file = models[noradId]?.file;
+      if (designCode && file) counts.set(designCode, (counts.get(designCode) ?? 0) + 1);
+    }
+    expect(counts.get("2MO")).toBeGreaterThan(1000);
+    expect(counts.get("2M D")).toBeGreaterThan(100);
+    expect(counts.has("1.5")).toBe(false);
+    expect(counts.has("3")).toBe(false);
+    // The ones with a real model keep it.
+    expect(models[25544]?.file).toBe("models/station.glb");
+  } finally {
+    for (const key of Object.keys(models)) if (!(key in before)) delete models[Number(key)];
+  }
+});
+
 it("spots docked spacecraft, and shows codes it doesn't know", () => {
   const entries = readCatalog({
     fetchedAt: "",
@@ -59,6 +81,7 @@ it("spots docked spacecraft, and shows codes it doesn't know", () => {
     operatorClass: "",
     rocket: undefined,
     design: undefined,
+    designCode: "",
     stopped: undefined,
     status: undefined,
     dockedTo: 25544,

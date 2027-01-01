@@ -23,6 +23,11 @@ export function craftInLink(href: string): string | undefined {
   return new URL(href).searchParams.get("craft") ?? undefined;
 }
 
+/** The fleet in a link such as ?fleet=starlink-v2-mini, to show one of, if there is one. */
+export function fleetInLink(href: string): string | undefined {
+  return new URL(href).searchParams.get("fleet") ?? undefined;
+}
+
 /** Whether a link such as ?craft=webb&view=close starts with a close look. */
 export function isCloseInLink(href: string): boolean {
   return new URL(href).searchParams.get("view") === "close";
@@ -51,6 +56,8 @@ export function linkTo(href: string, target: LinkTarget, group?: string, view?: 
   const url = new URL(href);
   const noradId = typeof target === "number" ? target : undefined;
   url.searchParams.delete("at");
+  // Once one of a fleet is picked, the link is to that one.
+  url.searchParams.delete("fleet");
   if (typeof target === "string") url.searchParams.set("craft", target);
   else url.searchParams.delete("craft");
   if (view) url.searchParams.set("view", view);

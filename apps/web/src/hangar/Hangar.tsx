@@ -22,8 +22,9 @@ const placeNames: Record<Place, string> = {
 
 const list = new Intl.ListFormat("en", { type: "conjunction" });
 
-/** Its place on the globe, close up. */
-function globeLink({ target }: Pick<HangarModel, "target">): string {
+/** Its place on the globe, close up, or one of its fleet's. */
+function globeLink({ target, fleetSlug }: Pick<HangarModel, "target" | "fleetSlug">): string {
+  if (fleetSlug) return `${BASE}?fleet=${fleetSlug}&view=close`;
   const which = typeof target === "number" ? `sat=${target}` : `craft=${target}`;
   return `${BASE}?${which}&view=close`;
 }
@@ -73,6 +74,7 @@ export function Hangar({ first }: HangarProps) {
         <span className="hangar-name">{model.name}</span>
         <span className="hangar-purpose">{model.purpose}</span>
         {model.fleet && <span className="hangar-count">{model.fleet.length} built alike</span>}
+        {model.fleetSlug && <span className="hangar-count">Thousands built alike</span>}
       </button>
     </li>
   );
@@ -148,6 +150,14 @@ export function Hangar({ first }: HangarProps) {
             <p className="hangar-purpose">{chosen.purpose}</p>
             <p>{chosen.text}</p>
             <p className="hangar-size">{chosen.size}.</p>
+            {chosen.basic && (
+              <p className="hangar-basic">
+                <strong>A basic model, for illustration.</strong> It’s built from the sizes SpaceX
+                has published, so it’s the right size, but its layout is simplified and it has none
+                of the real details. Thousands were built to this design, so one shape stands for
+                all of them.
+              </p>
+            )}
             {chosen.fleet && (
               <nav
                 className="hangar-fleet"
@@ -179,7 +189,7 @@ export function Hangar({ first }: HangarProps) {
             <div className="hangar-actions">
               {!chosen.fleet && (
                 <a className="button" href={globeLink(chosen)}>
-                  See it live
+                  {chosen.fleetSlug ? "See one live" : "See it live"}
                 </a>
               )}
               {story && (
@@ -189,8 +199,8 @@ export function Hangar({ first }: HangarProps) {
               )}
             </div>
             <p className="hangar-credit">
-              Model: <a href={chosen.credit.at}>{chosen.credit.by}</a>. NASA doesn’t endorse this
-              project.
+              {chosen.basic ? "Shape" : "Model"}: <a href={chosen.credit.at}>{chosen.credit.by}</a>.{" "}
+              {chosen.basic ? "SpaceX doesn’t" : "NASA doesn’t"} endorse this project.
             </p>
           </article>
           <div className="hangar-all">{places.map(group)}</div>
