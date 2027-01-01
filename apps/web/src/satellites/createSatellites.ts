@@ -65,6 +65,8 @@ export interface Satellites {
   trackPath: (satellite: number | undefined) => void;
   /** When any of these can be seen from somewhere between two times, soonest first. */
   findPasses: (satellites: number[], place: Place, from: number, until: number) => Promise<Pass[]>;
+  /** The whole orbits of these satellites around this time, as for trackPath. */
+  findPaths: (satellites: number[], time: number) => Promise<Float32Array[]>;
   setOpacity: (opacity: number) => void;
   /** Hide the dots in one place by this much, from 0 to 1, for a model that takes their place. */
   hideAt: (place: Vector3, amount: number) => void;
@@ -152,6 +154,7 @@ const fragmentShader = /* glsl */ `
 
 /** Groups smaller than this get bigger dots, so they aren't lost against Earth. */
 const SMALL_GROUP = 1000;
+const FEW = 50;
 
 /**
  * Orbits slowly turn, so a path is redrawn once the satellite is this share of the way round it. The
@@ -216,6 +219,7 @@ export function createSatellites(onPath: (points: Float32Array, track: Track) =>
   };
 
   const searches = new Map<number, (passes: Pass[]) => void>();
+  const pathSearches = new Map<number, (paths: Float32Array[]) => void>();
   let lastSearch = 0;
 
   let tracked: number | undefined;
@@ -318,6 +322,10 @@ export function createSatellites(onPath: (points: Float32Array, track: Track) =>
         heights = { satellite: data.satellite, lowest: data.lowest, highest: data.highest };
         onPath(data.points, { points: data.track, time: data.time, span: data.span });
       }
+      if (data.type === "paths") {
+        pathSearches.get(data.id)?.(data.paths);
+        pathSearches.delete(data.id);
+      }
       if (data.type === "passes") {
         searches.get(data.id)?.(data.passes);
         searches.delete(data.id);
@@ -357,6 +365,12 @@ export function createSatellites(onPath: (points: Float32Array, track: Track) =>
         const place = { latitude, longitude };
         request({ type: "passes", id, satellites: stations, place, from, until });
       }),
+    findPaths: (indices, time) =>
+      new Promise((resolve) => {
+        const id = ++lastSearch;
+        pathSearches.set(id, resolve);
+        request({ type: "paths", id, satellites: indices, time });
+      }),
     setOpacity: (opacity) => {
       material.uniforms.opacity!.value = opacity;
     },
@@ -372,7 +386,8 @@ export function createSatellites(onPath: (points: Float32Array, track: Track) =>
       attribute.copyArray(shown);
       attribute.needsUpdate = true;
       const count = shown.reduce((sum, value) => sum + value, 0);
-      material.uniforms.dotScale!.value = count < SMALL_GROUP ? 1.6 : 1;
+      // A handful could be lost among the stars.
+      material.uniforms.dotScale!.value = count < FEW ? 2.4 : count < SMALL_GROUP ? 1.6 : 1;
     },
     shown: () => shownOnly,
     setColored: (colored) => {

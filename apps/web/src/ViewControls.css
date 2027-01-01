@@ -79,6 +79,14 @@
   margin-left: auto;
 }
 
+.filters .filters-heading {
+  margin: 8px 0 2px;
+  padding: 8px 14px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text-quiet);
+  font-size: 12px;
+}
+
 .filters p {
   margin: 0;
   padding: 8px 14px;

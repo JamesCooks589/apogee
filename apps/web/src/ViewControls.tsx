@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { groups } from "./satellites/groups";
+import { Fragment, useState, type ReactNode } from "react";
+import { groups, isFleet, isListed } from "./satellites/groups";
 import { orbitTypes } from "./satellites/orbitTypes";
 import "./ViewControls.css";
 
@@ -79,22 +79,30 @@ export function ViewControls({
               {groupCounts ? "The details couldn’t load. Close this and try again." : "Loading…"}
             </p>
           ) : (
-            [undefined, ...groups.keys()].map((option) => (
-              <label key={option ?? "all"}>
-                <input
-                  type="radio"
-                  name="group"
-                  checked={group === option}
-                  onChange={() => choose(option)}
-                />
-                <span className="name">
-                  {option === undefined ? "All satellites" : groups[option]!.name}
-                </span>
-                <span className="count">
-                  {(option === undefined ? total : groupCounts[option]!).toLocaleString("en")}
-                </span>
-              </label>
-            ))
+            [undefined, ...groups.keys()]
+              .filter((option) => option === undefined || option === group || isListed(option))
+              .map((option, index, shown) => (
+                <Fragment key={option ?? "all"}>
+                  {/* The fleets, picked out by design, come after a heading of their own. */}
+                  {option !== undefined && isFleet(option) && !isFleet(shown[index - 1]!) && (
+                    <p className="filters-heading">Fleets</p>
+                  )}
+                  <label>
+                    <input
+                      type="radio"
+                      name="group"
+                      checked={group === option}
+                      onChange={() => choose(option)}
+                    />
+                    <span className="name">
+                      {option === undefined ? "All satellites" : groups[option]!.name}
+                    </span>
+                    <span className="count">
+                      {(option === undefined ? total : groupCounts[option]!).toLocaleString("en")}
+                    </span>
+                  </label>
+                </Fragment>
+              ))
           )}
         </fieldset>
       )}

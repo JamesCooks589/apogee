@@ -36,7 +36,8 @@ As many models as we can, each loaded only when you get close.
 - [ ] Starlink V1, from Sketchfab with a credit
 - [ ] Simple built shapes for the big fleets: Starlink V2 Mini, OneWeb, Kuiper, Qianfan and Guowang. Labelled everywhere as basic shapes for illustration, built from published sizes. `pnpm built-models` makes them
   - [x] Starlink V2 Mini, for every Starlink whose design in GCAT is 2M, 2MO or 2M D (about 8,000). Its hangar card's "See one live" picks one at random, from a `?fleet=` link
-  - [ ] A link that filters the globe to one fleet, which needs a filter by design
+  - [x] A filter for fleets: Starlink V2 Mini is under "Fleets" in the Filter list, with `?show=starlink-v2-mini` links and "Show all of them" on its hangar card
+  - [x] Small fleets that make a picture, TDRS (both generations) and CYGNSS, from "Show every … on the globe" on their hangar cards. They're only in the Filter list while shown, with bigger dots and every member's orbit drawn
   - [ ] OneWeb, Kuiper, Qianfan and Guowang, once their published sizes are checked
 - [ ] Hear back from ESA. Asked on 30 December 2026 for every Sci-Fleet model, and any added later. Use them once they say yes, with the credit they ask for
 - [ ] A model of Tiangong, built from its real sizes, since no free one exists

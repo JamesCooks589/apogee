@@ -1,6 +1,7 @@
 import { describe } from "./about";
 import type { CatalogEntry } from "./catalog";
 import type { SatelliteInfo } from "./createSatellites";
+import { fleets, models, smallFleets } from "./models";
 import { EARTH_RADIUS_KM } from "./keyframe";
 import { orbitFacts } from "./orbitFacts";
 import { simplify } from "./search";
@@ -13,9 +14,16 @@ export interface Group {
   purposes: string[];
   /** Other words people might search for, in lower case. */
   words: string[];
+  /** For a big fleet: the designs in the catalogue that belong to it. */
+  designs?: string[];
+  /** For a small fleet: its satellites. It's only in the Filter list while it's shown. */
+  noradIds?: number[];
 }
 
-/** What visitors can filter by. Every satellite is in exactly one. */
+/**
+ * What visitors can filter by. Every satellite is in exactly one of the groups by purpose. The fleets
+ * after them pick out satellites built to one design, from among those.
+ */
 export const groups: Group[] = [
   {
     id: "internet",
@@ -84,7 +92,30 @@ export const groups: Group[] = [
     purposes: ["Military communications", "Missile warning", "Purpose not published"],
   },
   { id: "other", name: "Everything else", words: [], purposes: [] },
+  ...fleets.map(({ slug, name, words, designs }) => ({
+    id: slug,
+    name,
+    words,
+    purposes: [],
+    designs,
+  })),
+  ...smallFleets.map(({ slug, name, words, files }) => ({
+    id: slug,
+    name,
+    words,
+    purposes: [],
+    noradIds: Object.entries(models)
+      .filter(([, { file }]) => files.includes(file))
+      .map(([noradId]) => Number(noradId)),
+  })),
 ];
+
+/** Whether it's a fleet, picked out by design, rather than a group by purpose. */
+export const isFleet = (group: number) =>
+  groups[group]?.designs !== undefined || groups[group]?.noradIds !== undefined;
+
+/** Whether it's in the Filter list when it isn't the one shown. */
+export const isListed = (group: number) => groups[group]?.noradIds === undefined;
 
 const indexOf = (id: string) => groups.findIndex((group) => group.id === id);
 const MILITARY = indexOf("military");
@@ -130,9 +161,24 @@ export function groupSatellites(
     const { noradId, name } = satellites.details(satellite);
     return groupOf(noradId, name, catalog.get(noradId));
   });
-  const counts = groups.map(() => 0);
+  const designs = Array.from({ length: satellites.count }, (_, satellite) => {
+    return catalog.get(satellites.details(satellite).noradId)?.designCode ?? "";
+  });
+  const members = (group: number): Uint8Array<ArrayBuffer> => {
+    const { designs: fleet, noradIds } = groups[group] ?? {};
+    if (noradIds) {
+      return Uint8Array.from({ length: satellites.count }, (_, satellite) =>
+        noradIds.includes(satellites.details(satellite).noradId) ? 1 : 0,
+      );
+    }
+    if (!fleet) return all.map((own) => (own === group ? 1 : 0));
+    return Uint8Array.from(designs, (design) => (fleet.includes(design) ? 1 : 0));
+  };
+  const counts = groups.map((_, group) =>
+    isFleet(group) ? members(group).reduce((sum, value) => sum + value, 0) : 0,
+  );
   for (const group of all) counts[group]!++;
-  return { counts, members: (group) => all.map((own) => (own === group ? 1 : 0)) };
+  return { counts, members };
 }
 
 /** Satellites of each orbit type among those shown, in the order of orbitTypes. */

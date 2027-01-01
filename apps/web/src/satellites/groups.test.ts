@@ -2,7 +2,16 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { readCatalog, type CatalogFile } from "./catalog";
 import type { SatelliteInfo } from "./createSatellites";
-import { countOrbits, findGroup, groupOf, groups, groupSatellites, reachOf } from "./groups";
+import {
+  countOrbits,
+  findGroup,
+  groupOf,
+  groups,
+  groupSatellites,
+  isFleet,
+  isListed,
+  reachOf,
+} from "./groups";
 import type { Snapshot } from "./snapshot";
 
 const read = (file: string) =>
@@ -45,7 +54,8 @@ it("puts every satellite in one group, and leaves none empty", () => {
   const weather = indexOf("weather");
   const shown = grouping.members(weather);
   const sum = (counts: number[]) => counts.reduce((total, count) => total + count, 0);
-  expect(sum(grouping.counts)).toBe(rows.length);
+  const byPurpose = grouping.counts.filter((_, group) => !isFleet(group));
+  expect(sum(byPurpose)).toBe(rows.length);
   expect(Math.min(...grouping.counts)).toBeGreaterThan(5);
   expect(shown.filter(Boolean)).toHaveLength(grouping.counts[weather]!);
   expect(sum(countOrbits(info, shown))).toBe(grouping.counts[weather]);
@@ -58,7 +68,29 @@ it("knows how far out a group goes", () => {
   expect(navigation).toBeLessThan(7);
 });
 
+it("picks out a fleet by design, all of them Starlinks", () => {
+  const fleet = indexOf("starlink-v2-mini");
+  expect(isFleet(fleet)).toBe(true);
+  const shown = grouping.members(fleet);
+  expect(grouping.counts[fleet]).toBeGreaterThan(5000);
+  expect(shown.filter(Boolean)).toHaveLength(grouping.counts[fleet]!);
+  shown.forEach((isShown, satellite) => {
+    if (isShown) expect(rows[satellite]![1]).toMatch(/^STARLINK/);
+  });
+});
+
+it("picks out the small fleets by their models, and keeps them out of the list", () => {
+  const tdrs = indexOf("tdrs");
+  expect(isFleet(tdrs)).toBe(true);
+  expect(isListed(tdrs)).toBe(false);
+  expect(isListed(indexOf("starlink-v2-mini"))).toBe(true);
+  // Both generations.
+  expect(grouping.counts[tdrs]).toBe(8);
+  expect(grouping.counts[indexOf("cygnss")]).toBe(7);
+});
+
 it.each([
+  ["v2 mini", "starlink-v2-mini"],
   ["Internet", "internet"],
   ["tv", "communications"],
   ["telescope", "science"],

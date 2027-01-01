@@ -10,13 +10,19 @@ export interface OrbitLine {
   dispose: () => void;
 }
 
-const STRENGTH = 0.85;
-
-/** The selected satellite's orbit. WebGL's own lines are always one pixel thin, so this isn't one. */
-export function createOrbitLine(): OrbitLine {
+/**
+ * The selected satellite's orbit, or quieter, one of a small fleet's. WebGL's own lines are always one
+ * pixel thin, so this isn't one.
+ */
+export function createOrbitLine({
+  color = "#ff6a2b",
+  strength = 0.85,
+  width = 1.5,
+} = {}): OrbitLine {
+  const STRENGTH = strength;
   const material = new LineMaterial({
-    color: "#ff6a2b",
-    linewidth: 1.5,
+    color,
+    linewidth: width,
     transparent: true,
     opacity: STRENGTH,
     depthWrite: false,
