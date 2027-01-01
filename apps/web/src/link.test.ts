@@ -8,6 +8,7 @@ import {
   linkTo,
   satelliteInLink,
   shareLink,
+  siteInLink,
   timeInLink,
 } from "./link";
 
@@ -93,4 +94,11 @@ it("links to a satellite's story", () => {
   expect(isStoryInLink(link)).toBe(true);
   expect(isCloseInLink(link)).toBe(false);
   expect(linkTo(link, 20580)).toBe(`${site}?sat=20580`);
+});
+
+it("links to a landing site on the Moon, in place of a spacecraft", () => {
+  expect(siteInLink(`${site}?site=apollo-11`)).toBe("apollo-11");
+  expect(siteInLink(site)).toBeUndefined();
+  expect(linkTo(`${site}?craft=moon`, "site:apollo-11")).toBe(`${site}?site=apollo-11`);
+  expect(linkTo(`${site}?site=apollo-11`, "moon")).toBe(`${site}?craft=moon`);
 });

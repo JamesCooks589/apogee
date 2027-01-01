@@ -212,7 +212,9 @@ function GuideDialog({
             follow round the Moon.
           </li>
           <li>
-            Press Moon, once you’re zoomed out, for a closer look and the spacecraft orbiting it.
+            Press Moon, once you’re zoomed out, for a closer look, the spacecraft orbiting it and
+            every place anything has landed, from the Apollo crews to the robots of 2025. Pick a
+            landing site, on the Moon or in its panel, to turn and look down on it.
           </li>
           <li>Colour by orbit shows how high each one flies.</li>
           <li>Press the date to jump up to 30 days either way, or speed time up beside it.</li>

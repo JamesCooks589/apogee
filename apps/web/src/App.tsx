@@ -19,8 +19,11 @@ import {
   linkTo,
   fleetInLink,
   satelliteInLink,
+  siteInLink,
   timeInLink,
 } from "./link";
+import { siteBySlug } from "./landing/sites";
+import { SitePanel } from "./SitePanel";
 import { Marker } from "./Marker";
 import { OverPanel } from "./over/OverPanel";
 import { PlaceMark } from "./over/PlaceMark";
@@ -106,6 +109,8 @@ export function App() {
   const [atMoon, setAtMoon] = useState(false);
   /** The selected spacecraft, by its Horizons number. Never at the same time as a satellite. */
   const [craft, setCraft] = useState<number>();
+  /** The landing site chosen on the Moon, which only counts while the Moon is selected. */
+  const [site, setSite] = useState<string>();
   const schedule = useSchedule(loadWebbSchedule, craft === WEBB);
   const [colored, setColored] = useState(false);
   const [hovered, setHovered] = useState<number>();
@@ -124,7 +129,9 @@ export function App() {
   const [searched, setSearched] = useState(0);
   const fittedGroup = useRef<number>(undefined);
   // The satellite this page was opened on, and the same number if it turns out not to exist.
-  const [linkedSlug] = useState(() => craftInLink(window.location.href));
+  const [linkedSite] = useState(() => siteBySlug(siteInLink(window.location.href))?.slug);
+  /** A landing site is on the Moon, so the link is to the Moon too. */
+  const [linkedSlug] = useState(() => (linkedSite ? "moon" : craftInLink(window.location.href)));
   const [linkedClose] = useState(() => isCloseInLink(window.location.href));
   /** Spacecraft are only worth waiting for when the link is to one. */
   const [craftReady, setCraftReady] = useState(linkedSlug === undefined);
@@ -284,6 +291,12 @@ export function App() {
     scene?.colorByOrbit(colored);
   }, [scene, colored]);
 
+  // Picking something else lets the view go where it likes again.
+  const facedSite = craft === MOON ? siteBySlug(site)?.slug : undefined;
+  useEffect(() => {
+    if (facedSite === undefined) scene?.faceSite(undefined);
+  }, [scene, facedSite]);
+
   useEffect(() => {
     scene?.filter(filter?.shown);
     const members: number[] = [];
@@ -348,13 +361,14 @@ export function App() {
     const details = selected === undefined ? undefined : info?.details(selected);
     const groupId = group === undefined ? undefined : groups[group]!.id;
     const distant = craft === undefined ? undefined : craftById(craft);
-    const target = details?.noradId ?? distant?.slug;
+    const shown = distant?.id === MOON ? siteBySlug(site) : undefined;
+    const target = details?.noradId ?? (shown ? `site:${shown.slug}` : distant?.slug);
     const view = isCovered ? "story" : close ? "close" : isLookingUp ? "over" : undefined;
     const href = linkTo(window.location.href, target, groupId, view);
     if (href !== window.location.href) window.history.replaceState(window.history.state, "", href);
-    const name = details?.name ?? distant?.name;
+    const name = details?.name ?? shown?.name ?? distant?.name;
     document.title = story ? `${story.title} · Apogee` : name ? `${name} · Apogee` : TITLE;
-  }, [loading, selected, craft, close, isCovered, story, isLookingUp, info, group]);
+  }, [loading, selected, craft, site, close, isCovered, story, isLookingUp, info, group]);
 
   const goTo = (satellite: number) => {
     setCraft(undefined);
@@ -394,6 +408,7 @@ export function App() {
 
   const goToCraft = (id: number) => {
     setOver(false);
+    setSite(undefined);
     const place = craftById(id)!.region;
     // One high round Earth is in view from either side.
     if (place === "earth") return goToRegion(region, id);
@@ -401,6 +416,13 @@ export function App() {
     setSelected(undefined);
     setCraft(id);
     scene?.visitMoon(id);
+  };
+
+  /** Goes to the Moon, if the view isn't there, and turns to look down on one of its landing sites. */
+  const goToSite = (slug: string) => {
+    if (craft !== MOON || !atMoon) goToCraft(MOON);
+    setSite(slug);
+    scene?.faceSite(slug);
   };
 
   /** Loads the catalogue now, for a link that needs it, rather than once something asks. */
@@ -463,6 +485,7 @@ export function App() {
     if (linkedFleet !== undefined) showOneOf(linkedFleet);
     const linkedCraft = crafts.find(({ slug }) => slug === linkedSlug);
     if (!linkedCraft || !landmarks) return;
+    if (linkedSite) return goToSite(linkedSite);
     goToCraft(linkedCraft.id);
     setReading(linkedStory);
     if (!linkedClose || !linkedCraft.model) return;
@@ -480,6 +503,7 @@ export function App() {
   const iss = info?.find(ISS);
   const hubble = info?.find(HUBBLE);
   const distant = craft === undefined ? undefined : craftById(craft);
+  const shownSite = craft === MOON ? siteBySlug(site) : undefined;
   /** At the Moon, or on the way there. */
   const moonward = atMoon || distant?.region === "moon";
   const selectedName = selected === undefined ? undefined : info?.details(selected).name;
@@ -528,7 +552,14 @@ export function App() {
           <PlaceMark scene={scene} place={placeState.place} />
         )}
         {scene && landmarks && !loading && (
-          <Landmarks scene={scene} landmarks={landmarks} selected={craft} onChoose={goToCraft} />
+          <Landmarks
+            scene={scene}
+            landmarks={landmarks}
+            selected={craft}
+            onChoose={goToCraft}
+            site={shownSite?.slug}
+            onSite={goToSite}
+          />
         )}
         {scene && close && craft === WEBB && moment?.now?.target && (
           <TargetMark scene={scene} name={kindOf(moment.now)} />
@@ -620,7 +651,22 @@ export function App() {
               onClose={() => setOver(false)}
             />
           )}
-          {scene && distant && (
+          {scene && distant && shownSite && (
+            <SitePanel
+              key={shownSite.slug}
+              scene={scene}
+              clock={clock}
+              site={shownSite}
+              expanded={expanded}
+              onExpand={setExpanded}
+              onBack={() => {
+                setSite(undefined);
+                scene.faceSite(undefined);
+              }}
+              onClose={() => setCraft(undefined)}
+            />
+          )}
+          {scene && distant && !shownSite && (
             <CraftPanel
               key={distant.id}
               scene={scene}
@@ -633,6 +679,7 @@ export function App() {
               onExpand={setExpanded}
               onStory={() => openStory()}
               onClose={() => setCraft(undefined)}
+              onSite={goToSite}
             />
           )}
           <ViewControls
