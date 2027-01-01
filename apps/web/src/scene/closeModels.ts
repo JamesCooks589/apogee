@@ -107,6 +107,8 @@ export const fleetCloseModels: Record<string, CloseModel> = {
 /** By catalogue number. */
 export const closeModels: Record<number, CloseModel> = {
   25544: station,
+  // 58 m along its lab modules' wings.
+  48274: level(30),
   20580: hubble,
   25867: chandra,
   27424: level(10),

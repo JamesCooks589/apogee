@@ -1,4 +1,4 @@
-// Builds simple shapes for the big fleets that have no model to download, from the sizes their
+// Builds simple shapes for the big fleets, and Tiangong, that have no model to download, from the sizes their
 // makers have published or that are reported for them. They're for illustration: about the right
 // size, with a simplified layout and none of the details.
 // Usage: pnpm built-models
@@ -17,7 +17,17 @@ const finishes = {
   antenna: { colour: [0.035, 0.035, 0.04], metal: 0.1, rough: 0.7 },
   cells: { colour: [0.015, 0.022, 0.06], metal: 0.3, rough: 0.35 },
   frame: { colour: [0.45, 0.46, 0.48], metal: 0.6, rough: 0.5 },
+  // Tiangong's white blankets, and the copper-brown backs of its wings.
+  white: { colour: [0.72, 0.72, 0.7], metal: 0.05, rough: 0.7 },
+  backing: { colour: [0.3, 0.1, 0.035], metal: 0.4, rough: 0.5 },
+  wingCells: { colour: [0.025, 0.012, 0.02], metal: 0.15, rough: 0.55 },
 };
+
+/** A tube along x, y or z (0, 1 or 2), from one place to another, narrowing if the radii differ. */
+const tube = (finish, axis, [from, to], [startRadius, endRadius], centre = [0, 0, 0]) => ({
+  finish,
+  tube: { axis, from, to, startRadius, endRadius: endRadius ?? startRadius, centre },
+});
 
 /** A box between two corners, in metres. */
 const box = (finish, [x0, y0, z0], [x1, y1, z1]) => ({
@@ -104,10 +114,160 @@ function oneweb() {
   return parts;
 }
 
+/**
+ * A solar wing of two strips side by side, as Tiangong's and its visitors' are, lying flat with its
+ * cells up. It runs along z from near to far, centred on x, with a mast down the gap.
+ */
+function wing(parts, x, [near, far], stripWidth, gap) {
+  const [z0, z1] = near < far ? [near, far] : [far, near];
+  for (const side of [-1, 1]) {
+    const [inner, outer] = [x + side * (gap / 2), x + side * (gap / 2 + stripWidth)];
+    const [x0, x1] = inner < outer ? [inner, outer] : [outer, inner];
+    parts.push(box("wingCells", [x0, 0, z0], [x1, 0.03, z1]));
+    parts.push(box("backing", [x0, -0.03, z0], [x1, 0, z1]));
+    // Thin bands across it, so it reads as panels.
+    const bands = Math.round((z1 - z0) / 4.5);
+    for (let band = 1; band < bands; band++) {
+      const z = z0 + (band * (z1 - z0)) / bands;
+      parts.push(box("frame", [x0, -0.035, z - 0.08], [x1, 0.035, z + 0.08]));
+    }
+  }
+  parts.push(box("frame", [x - 0.08, -0.08, z0], [x + 0.08, 0.08, z1]));
+}
+
+/** A wing that runs along x instead: the same, turned a quarter. */
+function wingAcross(parts, z, [near, far], stripWidth, gap) {
+  const turned = [];
+  wing(turned, z, [near, far], stripWidth, gap);
+  for (const { finish, min, max } of turned) {
+    parts.push({ finish, min: [min[2], min[1], min[0]], max: [max[2], max[1], max[0]] });
+  }
+}
+
+/**
+ * Tiangong, China's space station, in the same axes. Its three modules make a T: Tianhe along the
+ * way it flies, 16.6 m long, with Wentian and Mengtian, 17.9 m each, out to the sides from the
+ * round hub at its front. All three are 4.2 m across at most. Each lab carries two 27 m solar
+ * wings at its outer end, over 55 m from tip to tip, each of two strips with 110 m² between them.
+ * Tianhe's own two wings, a little over 12 m each, run beside the labs. A Shenzhou crew ship (9 m)
+ * at the front and a Tianzhou cargo ship (10.6 m) at the back, as there usually are. Where the
+ * narrower sections and Tianhe's wings go is from photos, such as CMSA's from above in 2023.
+ */
+function tiangong() {
+  // Lengths along each module follow the drawing in the Tiangong story (story/TiangongDocking.tsx).
+  const hub = 1.4;
+  const front = hub;
+  const back = front - 16.6;
+  const parts = [
+    // The round hub, drawn as a short, wide tube, with Tianhe behind it.
+    tube("white", 2, [-hub, hub], [hub]),
+    tube("white", 2, [front - 5.6, -hub], [1.4]),
+    tube("white", 2, [front - 6, front - 5.6], [1.4, 2.1]),
+    tube("white", 2, [front - 13.4, front - 6], [2.1]),
+    tube("white", 2, [front - 13.8, front - 13.4], [2.1, 1.4]),
+    tube("white", 2, [back, front - 13.8], [1.4]),
+  ];
+  // Tianhe's two wings, out to the sides beside the labs.
+  for (const side of [-1, 1]) {
+    parts.push(
+      box("frame", [side > 0 ? 1.4 : -3.6, -0.08, -7.1], [side > 0 ? 3.6 : -1.4, 0.08, -6.9]),
+    );
+    wingAcross(parts, -7, [side * 3.6, side * 15], 2.4, 0.6);
+  }
+  // The labs, one each side: narrow by the hub, wide in the middle, narrower at the far end.
+  for (const side of [-1, 1]) {
+    const at = (distance) => side * (hub + distance);
+    const length = 17.9;
+    const stretch = (from, to) => (side > 0 ? [at(from), at(to)] : [at(to), at(from)]);
+    const radii = (start, end) => (side > 0 ? [start, end] : [end, start]);
+    parts.push(tube("white", 0, stretch(0, 1), [1]));
+    parts.push(tube("white", 0, stretch(1, 1.4), radii(1, 2.1)));
+    parts.push(tube("white", 0, stretch(1.4, 12.2), [2.1]));
+    parts.push(tube("white", 0, stretch(12.2, 12.6), radii(2.1, 1.5)));
+    parts.push(tube("white", 0, stretch(12.6, length), [1.5]));
+    // Two 27 m wings near the far end, ahead and behind, turned to face up.
+    const wingAt = at(17);
+    const gap = 2;
+    parts.push(box("frame", [wingAt - 0.15, -0.15, -gap], [wingAt + 0.15, 0.15, gap]));
+    for (const direction of [-1, 1]) {
+      wing(parts, wingAt, [direction * gap, direction * (gap + 27)], 2.05, 1.2);
+    }
+  }
+  // Shenzhou at the front: orbital module, the capsule crews ride home in, and service module.
+  const shenzhou = front;
+  parts.push(tube("white", 2, [shenzhou, shenzhou + 2.8], [1.1]));
+  parts.push(tube("body", 2, [shenzhou + 2.8, shenzhou + 5.3], [1.0, 1.3]));
+  parts.push(tube("white", 2, [shenzhou + 5.3, shenzhou + 8.3], [1.4]));
+  for (const side of [-1, 1])
+    wingAcross(parts, shenzhou + 6.8, [side * 1.4, side * 8.5], 0.75, 0.3);
+  // Tianzhou at the back.
+  parts.push(tube("white", 2, [back - 10.6, back], [1.675]));
+  for (const side of [-1, 1]) wingAcross(parts, back - 8.6, [side * 1.7, side * 7.5], 0.85, 0.3);
+  return parts;
+}
+
 const shapes = [
   { name: "starlink-v2-mini", parts: starlinkV2Mini() },
   { name: "oneweb", parts: oneweb() },
+  { name: "tiangong", parts: tiangong() },
 ];
+
+/** A tube's side and ends, with smooth sides and flat ends. */
+function tubeGeometry({ axis, from, to, startRadius, endRadius, centre }) {
+  const SIDES = 32;
+  const positions = [];
+  const normals = [];
+  const indices = [];
+  const [u, v] = [(axis + 1) % 3, (axis + 2) % 3];
+  const point = (along, radius, angle) => {
+    const p = [...centre];
+    p[axis] += along;
+    p[u] += radius * Math.cos(angle);
+    p[v] += radius * Math.sin(angle);
+    return p;
+  };
+  // Sloping sides lean their normals along the axis.
+  const slope = (startRadius - endRadius) / (to - from);
+  for (let side = 0; side <= SIDES; side++) {
+    const angle = (side / SIDES) * Math.PI * 2;
+    for (const [along, radius] of [
+      [from, startRadius],
+      [to, endRadius],
+    ]) {
+      positions.push(...point(along, radius, angle));
+      const normal = [0, 0, 0];
+      normal[axis] = slope;
+      normal[u] = Math.cos(angle);
+      normal[v] = Math.sin(angle);
+      const length = Math.hypot(...normal);
+      normals.push(...normal.map((n) => n / length));
+    }
+    if (side < SIDES) {
+      const a = side * 2;
+      indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+  for (const [along, radius, sign] of [
+    [from, startRadius, -1],
+    [to, endRadius, 1],
+  ]) {
+    const middle = positions.length / 3;
+    positions.push(...point(along, 0, 0));
+    const normal = [0, 0, 0];
+    normal[axis] = sign;
+    normals.push(...normal);
+    for (let side = 0; side <= SIDES; side++) {
+      positions.push(...point(along, radius, (side / SIDES) * Math.PI * 2));
+      normals.push(...normal);
+      if (side < SIDES) {
+        const a = middle + 1 + side;
+        if (sign > 0) indices.push(middle, a, a + 1);
+        else indices.push(middle, a + 1, a);
+      }
+    }
+  }
+  return { positions, normals, indices };
+}
 
 /** The six faces of a box, each with its own corners so that the edges stay sharp. */
 function boxGeometry({ min, max }) {
@@ -141,6 +301,23 @@ function boxGeometry({ min, max }) {
   return { positions, normals, indices };
 }
 
+/** Whether two boxes share any space, more than touching. */
+const overlap = (one, other) =>
+  [0, 1, 2].every(
+    (axis) => one.min[axis] < other.max[axis] - 1e-6 && other.min[axis] < one.max[axis] - 1e-6,
+  );
+
+// Solar cells never cross each other, which is easy to get wrong when moving wings about.
+for (const { name, parts } of shapes) {
+  const cells = parts.filter(({ finish }) => finish === "cells" || finish === "wingCells");
+  cells.forEach((one, index) => {
+    for (const other of cells.slice(index + 1)) {
+      if (overlap(one, other))
+        throw new Error(`${name}: solar cells overlap at ${one.min} and ${other.min}`);
+    }
+  });
+}
+
 const io = new NodeIO();
 for (const { name, parts } of shapes) {
   const document = new Document();
@@ -156,7 +333,9 @@ for (const { name, parts } of shapes) {
     if (!boxes.length) continue;
     const all = { positions: [], normals: [], indices: [] };
     for (const part of boxes) {
-      const { positions, normals, indices } = boxGeometry(part);
+      const { positions, normals, indices } = part.tube
+        ? tubeGeometry(part.tube)
+        : boxGeometry(part);
       const offset = all.positions.length / 3;
       all.positions.push(...positions);
       all.normals.push(...normals);

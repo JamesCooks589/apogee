@@ -67,6 +67,11 @@ describe("the hangar", () => {
     expect(oneweb?.basic).toBe(true);
     expect(oneweb?.owner).toBe("Eutelsat OneWeb");
     expect(oneweb?.sizes).toMatch(/reported/);
+    // Tiangong is one station, not a fleet, but its shape is basic too.
+    const tiangong = hangar.find(({ slug }) => slug === "tiangong");
+    expect(tiangong?.basic).toBe(true);
+    expect(tiangong?.fleetSlug).toBeUndefined();
+    expect(tiangong?.owner).toMatch(/China/);
   });
 
   it("says something about every one", () => {

@@ -132,6 +132,13 @@ const satellites: {
     by: "NASA 3D Resources, simplified",
   },
   {
+    noradId: 48274,
+    slug: "tiangong",
+    name: "Tiangong",
+    size: "About 58 m across its lab modules’ solar wings, and 17 m along each module",
+    by: "Apogee, from the sizes China has published",
+  },
+  {
     noradId: 20580,
     slug: "hubble",
     name: "Hubble",
@@ -289,6 +296,9 @@ export const hangar: HangarModel[] = [
       target: noradId,
       where: "earth" as const,
       zoom,
+      basic: model.basic,
+      sizes: model.sizes,
+      owner: model.owner,
       fleet: fleetOf(model.file),
       ...alike[slug],
     };

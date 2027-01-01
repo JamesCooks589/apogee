@@ -157,7 +157,9 @@ export function Hangar({ first }: HangarProps) {
               <p className="hangar-basic">
                 <strong>A basic model, for illustration.</strong> It’s built from {chosen.sizes}, so
                 it’s about the right size, but its layout is simplified and it has none of the real
-                details. So many were built to this design that one shape stands for all of them.
+                details.
+                {chosen.fleetSlug &&
+                  " So many were built to this design that one shape stands for all of them."}
               </p>
             )}
             {chosen.fleet && (

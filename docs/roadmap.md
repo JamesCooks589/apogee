@@ -42,7 +42,7 @@ As many models as we can, each loaded only when you get close.
   - [x] Small fleets that make a picture, TDRS (both generations) and CYGNSS, from "Show every … on the globe" on their hangar cards. They're only in the Filter list while shown, with bigger dots and every member's orbit drawn
   - [ ] OneWeb, Kuiper, Qianfan and Guowang, once their published sizes are checked
 - [ ] Hear back from ESA. Asked on 30 December 2026 for every Sci-Fleet model, and any added later. Use them once they say yes, with the credit they ask for
-- [ ] A model of Tiangong, built from its real sizes, since no free one exists
+- [x] A basic shape of Tiangong, built from the sizes China has published (17 m modules, 4.2 m across, 27 m wings on the labs), since no free model exists. White modules and two-strip wings as in photos, with a Shenzhou and a Tianzhou docked as there usually are. Labelled as an illustration, with its hangar card and close view
 - [x] A hangar: one place to see every model, which also helps people find them, at `/hangar`. After adding a model, run `pnpm hangar-thumbs` with the site running to make its picture
   - [x] Its models sorted into round Earth, L1, L2 and the Moon. Each model is filed once, and a shared one is pointed to from wherever else its satellites are (ARTEMIS at the Moon points to THEMIS). Shared models say they really were built alike, so they aren't stand-ins
 
