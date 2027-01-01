@@ -66,7 +66,7 @@ export function Caption({
         </span>
         <span>
           {selected && noradId !== undefined && models[noradId]?.basic
-            ? "A basic shape for illustration, built from SpaceX’s sizes"
+            ? `A basic shape for illustration, built from ${models[noradId]!.sizes}`
             : "Model from NASA"}
         </span>
       </p>

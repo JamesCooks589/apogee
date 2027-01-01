@@ -49,8 +49,9 @@ it("gives each V2 Mini its fleet's shape, and no other Starlink", () => {
   const before = { ...models };
   try {
     const counts = new Map<string, number>();
-    for (const [noradId, { designCode }] of catalog) {
-      addFleetShape(noradId, designCode);
+    for (const [noradId, entry] of catalog) {
+      const { designCode } = entry;
+      addFleetShape(noradId, entry);
       const file = models[noradId]?.file;
       if (designCode && file) counts.set(designCode, (counts.get(designCode) ?? 0) + 1);
     }
@@ -58,6 +59,10 @@ it("gives each V2 Mini its fleet's shape, and no other Starlink", () => {
     expect(counts.get("2M D")).toBeGreaterThan(100);
     expect(counts.has("1.5")).toBe(false);
     expect(counts.has("3")).toBe(false);
+    // OneWeb's first generation, and nothing else.
+    const onewebs = [...catalog].filter(([id]) => models[id]?.file === "models/oneweb.glb");
+    expect(onewebs.length).toBeGreaterThan(600);
+    for (const [, { operator }] of onewebs) expect(operator).toMatch(/OneWeb/);
     // The ones with a real model keep it.
     expect(models[25544]?.file).toBe("models/station.glb");
   } finally {

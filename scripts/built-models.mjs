@@ -1,5 +1,6 @@
 // Builds simple shapes for the big fleets that have no model to download, from the sizes their
-// makers have published. They're for illustration: the right size and layout, not the details.
+// makers have published or that are reported for them. They're for illustration: about the right
+// size, with a simplified layout and none of the details.
 // Usage: pnpm built-models
 //
 // Only needed to change how they look: the results are committed.
@@ -64,7 +65,49 @@ function starlinkV2Mini() {
   return parts;
 }
 
-const shapes = [{ name: "starlink-v2-mini", parts: starlinkV2Mini() }];
+/**
+ * OneWeb's first generation, in the same axes. Reported as a body about 1.3 m long and 1 m across,
+ * with two solar panels about 5 m from tip to tip; no sheet from OneWeb gives more. The Ku-band
+ * antennas for users and the Ka-band ones for ground stations face Earth; their layout is a guess
+ * from photos.
+ */
+function oneweb() {
+  const [halfWidth, halfHeight, halfLength] = [0.5, 0.5, 0.65];
+  const parts = [
+    box("body", [-halfWidth, -halfHeight, -halfLength], [halfWidth, halfHeight, halfLength]),
+  ];
+  const under = -halfHeight;
+  // Two Ku-band antennas, side by side along its length.
+  for (const z of [-0.33, 0.33]) {
+    parts.push(box("antenna", [-0.42, under - 0.06, z - 0.28], [0.42, under, z + 0.28]));
+  }
+  // Two smaller Ka-band antennas for the ground stations, standing below them.
+  for (const x of [-0.3, 0.3]) {
+    parts.push(box("frame", [x - 0.05, under - 0.2, -0.05], [x + 0.05, under - 0.06, 0.05]));
+    parts.push(box("antenna", [x - 0.15, under - 0.24, -0.15], [x + 0.15, under - 0.2, 0.15]));
+  }
+  // Each panel is two sheets, 2.5 m from the middle to its tip, on a short arm.
+  const [panelStart, tip, halfPanel, halfSheet] = [halfWidth + 0.2, 2.5, 0.5, 0.02];
+  for (const side of [-1, 1]) {
+    const along = (from, to) => (side > 0 ? [from, to] : [-to, -from]);
+    const [armFrom, armTo] = along(halfWidth, panelStart);
+    parts.push(box("frame", [armFrom, -0.04, -0.06], [armTo, 0.04, 0.06]));
+    const [from, to] = along(panelStart, tip);
+    parts.push(box("cells", [from, -halfSheet, -halfPanel], [to, halfSheet, halfPanel]));
+    for (const at of [panelStart, (panelStart + tip) / 2, tip]) {
+      const [left, right] = along(at - 0.02, at + 0.02);
+      parts.push(
+        box("frame", [left, -halfSheet - 0.005, -halfPanel], [right, halfSheet + 0.005, halfPanel]),
+      );
+    }
+  }
+  return parts;
+}
+
+const shapes = [
+  { name: "starlink-v2-mini", parts: starlinkV2Mini() },
+  { name: "oneweb", parts: oneweb() },
+];
 
 /** The six faces of a box, each with its own corners so that the edges stay sharp. */
 function boxGeometry({ min, max }) {

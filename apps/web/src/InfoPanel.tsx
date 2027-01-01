@@ -327,7 +327,7 @@ export function InfoPanel({
             {models[noradId]!.basic ? (
               <>
                 a basic shape for illustration, built from{" "}
-                <a href={models[noradId]!.source}>SpaceX’s published sizes</a>
+                <a href={models[noradId]!.source}>{models[noradId]!.sizes}</a>
               </>
             ) : (
               <>
